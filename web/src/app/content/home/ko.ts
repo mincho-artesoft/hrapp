@@ -6,6 +6,8 @@ export const HOME_KO: HomeCopy = {
   metaDescription:
     "iPhone과 iPad에서 iCloud·Google 캘린더, 날씨, 위젯을 이용하세요. 무료 다운로드. Premium은 Microsoft 캘린더와 Teams를 추가합니다.",
   nav: {
+    myBookings: "내 예약",
+    bookingCalendars: "약속 예약 달력",
     tour: '둘러보기',
     widgets: '위젯',
     weather: '날씨',

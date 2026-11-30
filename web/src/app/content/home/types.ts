@@ -50,6 +50,8 @@ export interface HomeCopy {
   readonly metaDescription: string;
 
   readonly nav: {
+    readonly myBookings: string;
+    readonly bookingCalendars: string;
     readonly tour: string;
     readonly widgets: string;
     readonly weather: string;

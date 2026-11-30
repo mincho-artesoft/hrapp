@@ -6,6 +6,8 @@ export const HOME_MS: HomeCopy = {
   metaDescription:
     "Kalendar iCloud dan Google, cuaca, widget pada iPhone dan iPad. Muat turun percuma; Premium menambah kalendar Microsoft dan Teams.",
   nav: {
+    myBookings: "Tempahan saya",
+    bookingCalendars: "Kalendar tempahan temu janji",
     tour: 'Lawatan',
     widgets: 'Widget',
     weather: 'Cuaca',

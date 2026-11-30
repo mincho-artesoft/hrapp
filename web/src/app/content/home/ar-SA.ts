@@ -6,6 +6,8 @@ export const HOME_AR_SA: HomeCopy = {
   metaDescription:
     "تقويمات iCloud وGoogle والطقس والأدوات على iPhone وiPad. تنزيل مجاني؛ تضيف Premium تقويمات Microsoft وTeams.",
   nav: {
+    myBookings: "حجوزاتي",
+    bookingCalendars: "تقاويم الحجز",
     tour: 'جولة',
     widgets: 'عناصر الواجهة',
     weather: 'الطقس',

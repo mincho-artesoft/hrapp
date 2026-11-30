@@ -1,6 +1,5 @@
 import { CalendarActionSheetComponent } from '../../components/calendar-native/calendar-action-sheet.component';
 import { CalendarEventTitleLocationComponent, CalendarEventRepeatFieldsComponent, CalendarEventRemovalComponent } from '../../components/calendar-native/calendar-event-editor-fields';
-import { CalendarSectionPickerComponent } from "../../components/calendar-native/calendar-section-picker.component";
 import { BookingsComponent } from '../../components/calendar-native/bookings.component';
 import { bookingTimelineEvents, bookingDisplayDate, bookingMidnight } from '../../core/booking-timeline';
 import { BookingTimelineMove, BookingWorkspace } from '../../core/booking-workspace';
@@ -50,7 +49,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 
 import { SeoService, absolute } from "../../core/seo.service";
 import { ThemeService } from "../../core/theme.service";
-import { ActiveLocaleService } from "../../core/active-locale.service";
+import { ActiveLocaleService, isBookingMode, BookingMode } from "../../core/active-locale.service";
 import {
   APP_DEVELOPER,
   SITE_URL,
@@ -203,7 +202,7 @@ const HOUR_PX = 50;
     CalendarProgressComponent,
     CalendarMonthTitleDirective,
     CalendarChoiceComponent,
-    CalendarMenuComponent, BookingsComponent, CalendarSectionPickerComponent,
+    CalendarMenuComponent, BookingsComponent,
     CalendarAccountComponent, CalendarEmailInvitationComponent,
     CalendarWeatherComponent,
   ],
@@ -293,7 +292,8 @@ export class WebCalendarPageComponent
     { value: "agenda", label: "List", symbol: "list.bullet" },
     { value: "multi", label: "MultiCalendar", symbol: "align.vertical.top" },
     { value: "weather", label: "Weather", symbol: "cloud.sun" },
-    { value: "bookings", label: "Bookings", symbol: "calendar.badge.checkmark" },
+    { value: "appointments", label: "My bookings", symbol: "calendar.badge.checkmark" },
+    { value: "availability", label: "Booking calendars", symbol: "calendar.badge.clock" },
   ];
   readonly bookingPanel = viewChild(BookingsComponent);
   private readonly bookingStore = inject(BookingWorkspace);
@@ -326,13 +326,10 @@ export class WebCalendarPageComponent
     if (this.bookingCalendar()) this.bookingRange.set({start: day, count: 1});
     else { this.selectMiniDay(day); this.setView('day'); }
   }
-  readonly bookingMode = signal("appointments");
-  readonly bookingModes = [
-    {value: "appointments", label: "My bookings"},
-    {value: "availability", label: "Booking calendars"},
-  ];
-  selectBookingMode(mode: string) {
-    if (!this.bookingModes.some(option => option.value === mode)) return;
+  readonly bookingMode = this.activeLocale.bookingMode;
+  readonly selectedMode = computed(() => this.bookingsRoute ? this.bookingMode() : this.viewMode());
+
+  private selectBookingMode(mode: BookingMode) {
     this.bookingMode.set(mode);
     this.rememberView("cc.bookings.mode", mode);
   }
@@ -898,6 +895,14 @@ export class WebCalendarPageComponent
   setStartPart(key:'startDate'|'startTime',value:string){const d=this.editorDraft();if(!d)return;const before=new Date(d.startDate+'T'+d.startTime),end=new Date(d.endDate+'T'+d.endTime);const duration=Math.max(0,end.getTime()-before.getTime());d[key]=value;const after=new Date(new Date(d.startDate+'T'+d.startTime).getTime()+duration);d.endDate=this.toInputDate(after);d.endTime=this.toInputTime(after);}
 
   setView(value: string) {
+    if (isBookingMode(value)) {
+      this.modePicker.set(false);
+      this.searchOpen.set(false);
+      this.searchText.set('');
+      const href = this.activeLocale.calendarHref('/calendar/bookings', this.locale, undefined, value);
+      void this.router.navigateByUrl(Location.stripTrailingSlash(href));
+      return;
+    }
     if(value==='menu'&&!this.isDesktop()){this.drawerOpen.set(true);this.modePicker.set(false);return;}
     if ((value === "bookings") !== this.bookingsRoute) {
       if (this.bookingsRoute) this.calendarReturnView = value as CalendarViewMode;
@@ -1678,7 +1683,7 @@ export class WebCalendarPageComponent
 
   private storedView(key: string): CalendarViewMode | null {
     const value = localStorage.getItem(key);
-    return value === "menu" || this.modes.some(m => m.value === value) ? value as CalendarViewMode : null;
+    return value === "menu" || value === "bookings" || this.modes.some(m => !isBookingMode(m.value) && m.value === value) ? value as CalendarViewMode : null;
   }
 
   async ngOnInit(): Promise<void> {
@@ -1688,7 +1693,7 @@ export class WebCalendarPageComponent
       try {
         const mode = localStorage.getItem("cc.bookings.mode");
         if (this.route.snapshot.queryParamMap.has('bookingResponse')) this.selectBookingMode('appointments');
-        else if (mode && this.bookingModes.some(option => option.value === mode)) this.bookingMode.set(mode);
+        else if (isBookingMode(mode)) this.bookingMode.set(mode);
         const menuReturn = this.storedView("cc.mac.menuReturnView");
         if (menuReturn && menuReturn !== "menu" && menuReturn !== "weather") this.lastCalendarMode = menuReturn;
         const saved = this.storedView("cc.mac.view");
@@ -1708,11 +1713,12 @@ export class WebCalendarPageComponent
 
     this.locale =
       (this.route.snapshot.data["locale"] as Locale) ?? DEFAULT_LOCALE;
+    this.applyBookingRouteMode();
     this.updateWorkspaceSection();
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
-      if (event instanceof NavigationEnd && this.routeShowsBookings() !== this.bookingsRoute) {
-        this.updateWorkspaceSection();
-      }
+      if (!(event instanceof NavigationEnd)) return;
+      this.applyBookingRouteMode();
+      if (this.routeShowsBookings() !== this.bookingsRoute) this.updateWorkspaceSection();
     });
     if (restoreBookings) {
       void this.router.navigate(["bookings"], {relativeTo: this.route, queryParamsHandling: "preserve", replaceUrl: true});
@@ -1775,6 +1781,13 @@ export class WebCalendarPageComponent
     await this.api.ensureInitialized();
     if (!this.api.isSignedInWithAccount()) this.openingState = undefined;
     this.authReady.set(true);
+  }
+
+  private applyBookingRouteMode() {
+    if (!this.routeShowsBookings()) return;
+    const params = this.route.snapshot.queryParamMap;
+    const mode = params.has('bookingResponse') ? 'appointments' : params.get('bookingMode');
+    if (isBookingMode(mode)) this.selectBookingMode(mode);
   }
 
   private routeShowsBookings(): boolean {
@@ -2650,7 +2663,7 @@ export class WebCalendarPageComponent
     const targetMode =
       this.viewMode() === "menu" ? this.lastCalendarMode : this.viewMode();
     return (
-      this.modes.find((m) => m.value === targetMode)?.symbol ?? "calendar"
+      this.modes.find((m) => m.value === (targetMode === "bookings" ? this.bookingMode() : targetMode))?.symbol ?? "calendar"
     );
   }
   calendarName(id?: string) {

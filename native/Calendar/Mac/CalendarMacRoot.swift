@@ -157,7 +157,7 @@ struct CalendarMacRoot: View {
         case 2: MacTabletYearView(store: store, year: $displayedYear, month: $displayedMonth, selectedTab: $selectedTab)
         case 3: MacTabletMultiDayView(store: store, startDate: $selectedDate, dayCount: multiDayCount, selectedTab: $selectedTab, editorTarget: $editorTarget)
         case 4: MacTabletListView(store: store, scrollRequest: listScrollRequest, editorTarget: $editorTarget)
-        case MacCalendarMode.bookings.rawValue: BookingsContent(mode: bookingMode, timelineID: $bookingTimelineID, addingSlot: $addingBookingSlot) { bookingOffer = $0 }
+        case MacCalendarMode.bookings.rawValue: BookingsContent(mode: bookingMode, timelineID: $bookingTimelineID, addingSlot: $addingBookingSlot)
                 .environmentObject(store)
         case 5: MacTabletMultiCalendarView(store: store, selectedDate: $selectedDate, editorTarget: $editorTarget)
         default: MacTabletMonthView(store: store, month: $displayedMonth, selectedDate: $selectedDate, selectedTab: $selectedTab, editorTarget: $editorTarget)
@@ -167,7 +167,8 @@ struct CalendarMacRoot: View {
         HStack(spacing: 9) {
             switch selectedTab {
             case MacCalendarMode.bookings.rawValue:
-                BookingModePicker(selection: $bookingMode)
+                BookingHeaderAction(mode: bookingMode) { bookingOffer = $0 }
+                    .frame(maxWidth: 740).frame(maxWidth: .infinity, alignment: .leading)
             case 1, 5:
                 Button {
                     displayedMonth = calendar.dateInterval(of: .month, for: selectedDate)?.start ?? selectedDate
@@ -187,7 +188,7 @@ struct CalendarMacRoot: View {
                 EmptyView()
             }
 
-            Spacer(minLength: 8)
+            if selectedTab != MacCalendarMode.bookings.rawValue { Spacer(minLength: 8) }
 
             if selectedTab != 7 && selectedTab != MacCalendarMode.bookings.rawValue {
                 Button(action: newEvent) {
@@ -229,7 +230,7 @@ struct CalendarMacRoot: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.vertical, selectedTab == MacCalendarMode.bookings.rawValue ? 4 : 8)
         .frame(minHeight: 46)
     }
 
@@ -244,7 +245,10 @@ struct CalendarMacRoot: View {
         MacCalendarModeMenu(selectedTab: selectedTab) { selectedTab = $0; viewMenuIsOpen = false }
     }
 
-    private func icon(for tab: Int) -> String { MacCalendarMode(rawValue: tab)?.symbol ?? "calendar" }
+    private func icon(for tab: Int) -> String {
+        if tab == MacCalendarMode.bookings.rawValue && bookingMode == .availability { return CalendarHeaderMode.bookingCalendars.symbol }
+        return MacCalendarMode(rawValue: tab)?.symbol ?? "calendar"
+    }
     private var multiDayRangeTitle: String {
         let formatter = MacCalendarFormatting.dateFormatter()
         return "\(formatter.string(from: selectedDate)) - \(formatter.string(from: rangeEnd))"

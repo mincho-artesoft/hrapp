@@ -507,6 +507,7 @@ struct BookingGridItem: Identifiable, Equatable {
 
 struct BookingGuestGrid: View {
     let title: String
+    var showsTitle = true
     let blocks: [BookingGridItem]
     let dates: [Date]
     let changeRange: (Date, Date) -> Void
@@ -531,7 +532,7 @@ struct BookingGuestGrid: View {
             let formatter = MacCalendarFormatting.dateFormatter()
             VStack(spacing: 0) {
                 CalendarScreenHeader(currentView: 3, rangeTitle: formatter.string(from: first) + " - " + formatter.string(from: last),
-                    rangeIsSelected: pickingRange, scopedTitle: title, onRange: { pickingRange.toggle() },
+                    rangeIsSelected: pickingRange, scopedTitle: title, showsScopedTitle: showsTitle, onRange: { pickingRange.toggle() },
                     onSearch: nil, onViewChange: { _ in })
                 Divider()
                 MacTabletTimelineView(store: store, dates: dates, calendars: nil, editorTarget: .constant(nil),
@@ -539,7 +540,7 @@ struct BookingGuestGrid: View {
             }
             .macCalendarRangePicker(isPresented: $pickingRange, start: first, end: last, onRangeChange: changeRange)
             #else
-            GuestPinnedDays(events: events, dates: dates, title: title, changeRange: changeRange, focusHour: focusHour, select: { action($0)?() })
+            GuestPinnedDays(events: events, dates: dates, title: title, showsTitle: showsTitle, changeRange: changeRange, focusHour: focusHour, select: { action($0)?() })
             #endif
         }
         .onChange(of: visible, initial: true) { _, blocks in
@@ -584,6 +585,7 @@ private struct GuestPinnedDays: UIViewRepresentable {
     let events: [EKEvent]
     let dates: [Date]
     let title: String
+    let showsTitle: Bool
     let changeRange: (Date, Date) -> Void
     let focusHour: Int?
     let select: (EKEvent) -> Void
@@ -591,6 +593,7 @@ private struct GuestPinnedDays: UIViewRepresentable {
     func makeUIView(context: Context) -> TwoWayPinnedMultiDayContainerView {
         let view = TwoWayPinnedMultiDayContainerView()
         view.scopedTitle = title
+        view.showsScopedTitle = showsTitle
         view.focusHour = focusHour
         view.weekView.scopedEditable = { _ in false }
         view.allDayView.scopedEditable = { _ in false }

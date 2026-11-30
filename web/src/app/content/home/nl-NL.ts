@@ -6,6 +6,8 @@ export const HOME_NL_NL: HomeCopy = {
   metaDescription:
     "iCloud- en Google-agenda’s, weer en widgets op iPhone en iPad. Gratis downloaden; Premium voegt Microsoft-agenda’s en Teams toe.",
   nav: {
+    myBookings: "Mijn boekingen",
+    bookingCalendars: "Kalenders voor het boeken van afspraken",
     tour: 'Rondleiding',
     widgets: 'Widgets',
     weather: 'Weer',

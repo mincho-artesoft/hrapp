@@ -12,7 +12,8 @@ import { Location, NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
 
 import { ScrollService } from '../../core/scroll.service';
-import { ActiveLocaleService } from '../../core/active-locale.service';
+import { CalendarLocalization } from '../../core/calendar-localization';
+import { ActiveLocaleService, isBookingMode } from '../../core/active-locale.service';
 import { ThemeService } from '../../core/theme.service';
 import { linkPath } from '../../core/locales';
 import { storeCta } from '../../core/store-cta';
@@ -37,6 +38,7 @@ export class HeaderComponent {
   readonly pageAction = input<TemplateRef<unknown>>();
   private readonly scroll = inject(ScrollService);
   private readonly themeService = inject(ThemeService);
+  private readonly localization = inject(CalendarLocalization);
   private readonly active = inject(ActiveLocaleService);
   private readonly router = inject(Router);
 
@@ -67,7 +69,8 @@ export class HeaderComponent {
       case 'compare': return this.isCompareRoute();
       case 'about': return this.active.currentPath().startsWith('/about/');
       case 'calendar': return this.isCalendarRoute();
-      case 'bookings': return this.active.currentPath().endsWith('/calendar/bookings/');
+      case 'appointments':
+      case 'availability': return this.active.calendarSection() === '/calendar/bookings' && this.active.bookingMode() === key;
       default: return false;
     }
   }
@@ -81,7 +84,10 @@ export class HeaderComponent {
     const calendarHref = this.active.calendarHref('/calendar');
     const items: NavItem[] = [
       { label: 'Web Calendar', href: calendarHref, key: 'calendar', isRoute: true },
-      { label: 'Bookings', href: this.active.calendarHref('/calendar/bookings'), key: 'bookings', isRoute: true },
+      { label: this.active.calendarSection() ? this.localization.text('My bookings') : n.myBookings,
+        href: this.active.calendarHref('/calendar/bookings', locale, undefined, 'appointments'), key: 'appointments', isRoute: true },
+      { label: this.active.calendarSection() ? this.localization.text('Booking calendars') : n.bookingCalendars,
+        href: this.active.calendarHref('/calendar/bookings', locale, undefined, 'availability'), key: 'availability', isRoute: true },
       { label: n.widgets, href: `${base}#widgets`, key: 'widgets' },
       { label: n.features, href: `${base}#features`, key: 'features' },
       { label: n.pricing, href: `${base}#pricing`, key: 'pricing' },
@@ -99,11 +105,11 @@ export class HeaderComponent {
 
   followLink(event: MouseEvent, item: NavItem): void {
     this.closeMenu();
-    if (item.key !== 'calendar' && item.key !== 'bookings') return;
+    if (item.key !== 'calendar' && !isBookingMode(item.key)) return;
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
     event.preventDefault();
-    if (!this.isActivePage(item.key)) void this.router.navigateByUrl(Location.stripTrailingSlash(item.href));
+    if (isBookingMode(item.key) || !this.isActivePage(item.key)) void this.router.navigateByUrl(Location.stripTrailingSlash(item.href));
   }
 
   toggleMenu(): void {

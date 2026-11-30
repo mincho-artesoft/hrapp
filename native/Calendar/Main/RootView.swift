@@ -881,10 +881,11 @@ extension RootView {
     case CalendarHeaderMode.bookings.rawValue:
         VStack(spacing: 0) {
             if bookingTimelineID == nil {
-                CalendarScreenHeader(currentView: selectedTab, bookingMode: $bookingMode,
+                CalendarScreenHeader(currentView: selectedTab,
+                                     bookingAction: BookingHeaderAction(mode: bookingMode) { bookingOffer = $0 },
                                      onSearch: nil, onViewChange: { selectedTab = $0 })
             }
-            BookingsContent(mode: bookingMode, timelineID: $bookingTimelineID, addingSlot: $addingBookingSlot) { bookingOffer = $0 }
+            BookingsContent(mode: bookingMode, timelineID: $bookingTimelineID, addingSlot: $addingBookingSlot)
                 .appFullScreenCover(item: $bookingOffer) { offer in
                     BookingOfferScreen(offer: offer) { bookingOffer = nil }
                 }

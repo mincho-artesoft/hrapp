@@ -18,6 +18,11 @@ import {
 } from './locales';
 import { isBrowser } from './motion';
 
+export type BookingMode = 'appointments' | 'availability';
+export function isBookingMode(value: string | null): value is BookingMode {
+  return value === 'appointments' || value === 'availability';
+}
+
 /** The site is served from an S3 website endpoint; see the note in seo.service. */
 function withSlash(path: string): string {
   return path.endsWith('/') ? path : `${path}/`;
@@ -114,9 +119,14 @@ export class ActiveLocaleService {
     return this.url() === calendar + '/bookings' ? '/calendar/bookings' : null;
   });
 
-  calendarHref(section: string, target = this.current(), language = this.workspaceLanguage()): string {
+  readonly bookingMode = signal<BookingMode>('appointments');
+
+  calendarHref(section: string, target = this.current(), language = this.workspaceLanguage(), mode = this.bookingMode()): string {
     const href = linkPath(target, section);
-    return language ? href + '?lang=' + encodeURIComponent(language) : href;
+    const params = new URLSearchParams();
+    if (language) params.set('lang', language);
+    if (section === '/calendar/bookings') params.set('bookingMode', mode);
+    return params.size ? href + '?' + params.toString() : href;
   }
 
   /**

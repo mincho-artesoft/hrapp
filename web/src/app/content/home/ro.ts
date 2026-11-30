@@ -6,6 +6,8 @@ export const HOME_RO: HomeCopy = {
   metaDescription:
     "Calendare iCloud și Google, vreme și widgeturi pe iPhone și iPad. Descărcare gratuită; Premium adaugă calendare Microsoft și Teams.",
   nav: {
+    myBookings: "Rezervările mele",
+    bookingCalendars: "Calendare de programare",
     tour: 'Tur',
     widgets: 'Widgeturi',
     weather: 'Vremea',

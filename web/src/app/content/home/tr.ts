@@ -6,6 +6,8 @@ export const HOME_TR: HomeCopy = {
   metaDescription:
     "iPhone ve iPad’de iCloud ve Google takvimleri, hava durumu ve araç takımları. Ücretsiz indirin; Premium, Microsoft takvimleri ve Teams ekler.",
   nav: {
+    myBookings: "Rezervasyonlarım",
+    bookingCalendars: "Randevu rezervasyon takvimleri",
     tour: 'Tur',
     widgets: 'Widget’lar',
     weather: 'Hava',

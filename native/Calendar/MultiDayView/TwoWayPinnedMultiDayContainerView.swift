@@ -25,6 +25,7 @@ public final class TwoWayPinnedMultiDayContainerView: UIView,
 
     var focusHour: Int?
     var scopedTitle: String?
+    var showsScopedTitle = true
     var onScopeBack: (() -> Void)?
     var onScopeAdd: (() -> Void)?
     var onScopeAvailability: (() -> Void)?
@@ -528,7 +529,7 @@ public final class TwoWayPinnedMultiDayContainerView: UIView,
         headerHost.update(in: navBar, snapshot: .init(mode: currentView,
             title: showSingleDay && !isLandscape ? appDateFormatter(template: "LLLL").string(from: fromDate) : nil,
             range: showSingleDay ? nil : dateRangeTitle, rangeIsSelected: showCalendar,
-            rtl: usesRightToLeftLayout, localeIdentifier: Locale.appFormatting.identifier, scopedTitle: scopedTitle,
+            rtl: usesRightToLeftLayout, localeIdentifier: Locale.appFormatting.identifier, scopedTitle: scopedTitle, showsScopedTitle: showsScopedTitle,
             showsAddSlot: onScopeAdd != nil && bottomScrollPadding == 0),
             hidden: isSearching,
             onTitle: { [weak self] in self?.monthLabelTapped() },

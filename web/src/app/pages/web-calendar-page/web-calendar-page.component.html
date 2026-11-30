@@ -184,24 +184,32 @@
         }
         @if (viewMode() !== "weather") {
           <header class="cal-toolbar" [class.searching]="searchOpen()">
-            <div class="cal-toolbar__left" [class.bookings-picker-container]="bookingsRoute && !bookingCalendar()">
+            <div class="cal-toolbar__left" [class.booking-header-actions]="bookingsRoute && !bookingCalendar()">
               @if (bookingsRoute && !bookingCalendar()) {
-                <cc-section-picker class="bookings-picker" label="Bookings" [columns]="2" [options]="bookingModes"
-                  [value]="bookingMode()" (valueChange)="selectBookingMode($event)" />
-              } @else {
-                @if (viewMode() === "day" || viewMode() === "multi") {
-                  <button
-                    type="button"
-                    class="month-link cal-toolbar__title"
-                    (click)="setView('month')"
-                  >
-                    {{ anchorDate() | nativeDate: "MMMM" }}
+                @if (bookingMode() === 'appointments') {
+                  <button class="booking-header-row" type="button" (click)="bookingPanel()?.openLookup()">
+                    <cc-symbol [pointSize]="18" name="magnifyingglass" />
+                    {{ 'Open booking calendar' | nativeText }}
+                  </button>
+                } @else {
+                  <button class="booking-header-row" type="button" (click)="bookingPanel()?.edit(null)">
+                    <cc-symbol [pointSize]="18" name="calendar.badge.plus" />
+                    {{ 'Create booking calendar' | nativeText }}
                   </button>
                 }
-                @if (viewMode() === "week" || bookingCalendar()) {
-                  <cc-range-picker [start]="dayKey(visibleDays()[0])" [end]="dayKey(visibleDays()[visibleDays().length-1])"
-                    [firstWeekday]="firstWeekday()" [(open)]="rangeOpen" (chooseRange)="applyRange($event)" />
-                }
+              }
+              @if (viewMode() === "day" || viewMode() === "multi") {
+                <button
+                  type="button"
+                  class="month-link cal-toolbar__title"
+                  (click)="setView('month')"
+                >
+                  {{ anchorDate() | nativeDate: "MMMM" }}
+                </button>
+              }
+              @if (viewMode() === "week" || bookingCalendar()) {
+                <cc-range-picker [start]="dayKey(visibleDays()[0])" [end]="dayKey(visibleDays()[visibleDays().length-1])"
+                  [firstWeekday]="firstWeekday()" [(open)]="rangeOpen" (chooseRange)="applyRange($event)" />
               }
             </div>
             @if (bookingCalendar(); as schedule) {
@@ -232,15 +240,15 @@
                   >
                     <cc-symbol [pointSize]="21" name="plus" />
                   </button>
+                  <button
+                    type="button"
+                    class="toolbar-icon"
+                    [attr.aria-label]="'Search events' | nativeText"
+                    (click)="searchOpen.set(!searchOpen())"
+                  >
+                    <cc-symbol [pointSize]="isDesktop() ? 21 : 22" name="magnifyingglass" />
+                  </button>
                 }
-                <button
-                  type="button"
-                  class="toolbar-icon"
-                  [attr.aria-label]="bookingsRoute ? ('Search bookings'|nativeText) : 'Search events'"
-                  (click)="searchOpen.set(!searchOpen())"
-                >
-                  <cc-symbol [pointSize]="isDesktop() ? 21 : 22" name="magnifyingglass" />
-                </button>
               }
               <div class="mode-menu-container">
                 <button
@@ -264,13 +272,13 @@
                       <button
                         type="button"
                         role="menuitemradio"
-                        [attr.aria-checked]="viewMode() === mode.value"
+                        [attr.aria-checked]="selectedMode() === mode.value"
                         (click)="setView(mode.value)"
                       >
                         <cc-symbol
                           name="checkmark"
                           [style.visibility]="
-                            viewMode() === mode.value ? 'visible' : 'hidden'
+                            selectedMode() === mode.value ? 'visible' : 'hidden'
                           "
                         /><cc-symbol [name]="mode.symbol" />{{
                           mode.label | nativeText

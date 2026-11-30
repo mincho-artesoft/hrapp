@@ -3,12 +3,15 @@ import SwiftUI
 
 // Wonek's custom view picker, shared by the calendar header and HRApp Weather.
 struct MacCalendarModeMenu: View {
+    var menuSelection = CalendarViewMenuSelection()
     let selectedTab: Int
     let onSelect: (Int) -> Void
     var body: some View {
-        MacChoiceMenu(items: MacCalendarMode.allCases.filter { $0 != .menu }.map {
+        MacChoiceMenu(items: CalendarHeaderMode.allCases.map {
             .init(id: $0.rawValue, title: $0.title, symbol: $0.symbol)
-        }, selection: selectedTab, onSelect: onSelect)
+        }, selection: menuSelection.value(for: selectedTab)) { choice in
+            menuSelection.select(choice, open: onSelect)
+        }
     }
 }
 

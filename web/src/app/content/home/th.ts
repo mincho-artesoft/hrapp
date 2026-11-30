@@ -6,6 +6,8 @@ export const HOME_TH: HomeCopy = {
   metaDescription:
     "ปฏิทิน iCloud และ Google อากาศและวิดเจ็ตบน iPhone และ iPad ดาวน์โหลดฟรี; Premium เพิ่มปฏิทิน Microsoft และ Teams",
   nav: {
+    myBookings: "การจองของฉัน",
+    bookingCalendars: "ปฏิทินการจองนัดหมาย",
     tour: 'ชมรอบ',
     widgets: 'วิดเจ็ต',
     weather: 'สภาพอากาศ',

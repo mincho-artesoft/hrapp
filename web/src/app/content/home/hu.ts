@@ -6,6 +6,8 @@ export const HOME_HU: HomeCopy = {
   metaDescription:
     "iCloud- és Google-naptárak, időjárás, widgetek iPhone-on és iPaden. Ingyenes letöltés; a Premium Microsoft-naptárakkal és Teamsszel bővít.",
   nav: {
+    myBookings: "Foglalásaim",
+    bookingCalendars: "Időpontfoglalási naptárak",
     tour: 'Bemutató',
     widgets: 'Modulok',
     weather: 'Időjárás',

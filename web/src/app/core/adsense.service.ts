@@ -26,7 +26,7 @@ export class AdsenseService {
     if (!this.browser) return;
 
     afterNextRender(() => {
-      this.syncForUrl(this.router.url || window.location.pathname);
+      this.syncForUrl(window.location.pathname);
     });
 
     this.router.events
@@ -44,6 +44,12 @@ export class AdsenseService {
   private syncForUrl(rawUrl: string): void {
     const eligible = this.isAdEligiblePath(rawUrl);
     this.doc.body?.classList.toggle('cc-no-ads', !eligible);
+    // Google keeps its privacy widget alive for the lifetime of the document.
+    // Enter the calendar in a fresh document if a previous page loaded ads.
+    if (/(^|\/)calendar(\/|$)/i.test(rawUrl.split(/[?#]/)[0]) && this.doc.getElementById(ADSENSE_SCRIPT_ID)) {
+      window.location.reload();
+      return;
+    }
     if (eligible && !this.scriptLoaded) {
       this.scheduleScriptLoad();
     }
@@ -52,6 +58,10 @@ export class AdsenseService {
   private scheduleScriptLoad(): void {
     this.scriptLoaded = true;
     const injectTag = () => {
+      if (!this.isAdEligiblePath(window.location.pathname)) {
+        this.scriptLoaded = false;
+        return;
+      }
       if (this.doc.getElementById(ADSENSE_SCRIPT_ID)) return;
       const head = this.doc.head;
       if (!head) return;

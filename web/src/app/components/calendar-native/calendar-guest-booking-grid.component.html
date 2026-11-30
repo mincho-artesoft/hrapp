@@ -1,5 +1,5 @@
 <div class="navigation">
-  <strong>{{title()}}</strong>
+  @if (offer(); as calendar) { <strong>{{calendar.title}}</strong> }
   @if(first()) {
     <cc-range-picker [start]="first()" [end]="last()" [firstWeekday]="firstWeekday()" (chooseRange)="changeRange($event)" />
   }

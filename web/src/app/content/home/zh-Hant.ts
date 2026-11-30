@@ -6,6 +6,8 @@ export const HOME_ZH_HANT: HomeCopy = {
   metaDescription:
     "在 iPhone 和 iPad 上使用 iCloud 和 Google 行事曆、天氣及小工具。免費下載；Premium 增加 Microsoft 行事曆和 Teams。",
   nav: {
+    myBookings: "我的預訂",
+    bookingCalendars: "預約日曆",
     tour: '導覽',
     widgets: '小工具',
     weather: '天氣',

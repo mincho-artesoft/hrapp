@@ -6,6 +6,8 @@ export const HOME_IT: HomeCopy = {
   metaDescription:
     "Calendari iCloud e Google, meteo e widget su iPhone e iPad. Download gratuito; Premium aggiunge calendari Microsoft e Teams.",
   nav: {
+    myBookings: "Le mie prenotazioni",
+    bookingCalendars: "Calendari di prenotazione degli appuntamenti",
     tour: 'Tour',
     widgets: 'Widget',
     weather: 'Meteo',

@@ -263,8 +263,7 @@ dialog::backdrop { background: #0006; }
   padding-block: 6px;
   background: var(--cal-bg);
 }
-.booking-navigation .native-form-group { margin: 0 auto; max-width: 740px; box-sizing: border-box; }
-.booking-navigation .offer-modes { margin: 6px auto 0; }
+.booking-navigation .offer-modes { margin-inline: auto; }
 .personal-grid .booking-navigation { padding-inline: var(--form-inset); }
 
 .appointment-group { margin-bottom: 28px; }

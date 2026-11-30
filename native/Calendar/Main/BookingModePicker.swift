@@ -1,30 +1,26 @@
 import SwiftUI
 
-enum BookingViewMode: String, CaseIterable {
+enum BookingViewMode: String {
     case appointments, availability
 
     static let preferenceKey = "SelectedBookingViewMode"
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .appointments: "My bookings"
-        case .availability: "Booking calendars"
-        }
-    }
 }
 
-struct BookingModePicker: View {
-    @ObservedObject private var account = CloudAccountManager.shared
-    @Binding var selection: BookingViewMode
+/// Both choices open the bookings workspace, which retains its own saved section.
+struct CalendarViewMenuSelection: DynamicProperty {
+    @AppStorage(BookingViewMode.preferenceKey) private var bookingMode: BookingViewMode = .appointments
 
-    var body: some View {
-        if account.isSignedIn, CalendarFeedSession.existing != nil {
-            CalendarSectionPicker(selection: $selection, rows: [
-                BookingViewMode.allCases.map { .init(id: $0, title: $0.title) }
-            ])
-            .foregroundStyle(Color.primary)
-            .frame(maxWidth: 400)
-            .accessibilityLabel("Bookings")
-        } else { Text("Bookings").font(CalendarTypography.headline) }
+    func value(for tab: Int) -> Int {
+        tab == CalendarHeaderMode.bookings.rawValue && bookingMode == .availability
+            ? CalendarHeaderMode.bookingCalendars.rawValue : tab
+    }
+
+    func select(_ choice: Int, open: (Int) -> Void) {
+        switch CalendarHeaderMode(rawValue: choice) {
+        case .bookings: bookingMode = .appointments
+        case .bookingCalendars: bookingMode = .availability
+        default: open(choice); return
+        }
+        open(CalendarHeaderMode.bookings.rawValue)
     }
 }

@@ -9,6 +9,8 @@ export const HOME_JA: HomeCopy = {
   metaDescription:
     "iPhoneとiPadでiCloud・Googleのカレンダー、天気、ウィジェットを。無料でダウンロード。PremiumはMicrosoftカレンダーとTeamsを追加。",
   nav: {
+    myBookings: "私の予約",
+    bookingCalendars: "予約予約カレンダー",
     tour: 'ツアー',
     widgets: 'ウィジェット',
     weather: '天気',

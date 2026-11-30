@@ -6,6 +6,8 @@ export const HOME_CS: HomeCopy = {
   metaDescription:
     "Kalendáře iCloud a Google, počasí a widgety na iPhonu a iPadu. Stažení zdarma; Premium přidává kalendáře Microsoft a Teams.",
   nav: {
+    myBookings: "Moje rezervace",
+    bookingCalendars: "Kalendáře rezervací schůzek",
     tour: 'Prohlídka',
     widgets: 'Widgety',
     weather: 'Počasí',

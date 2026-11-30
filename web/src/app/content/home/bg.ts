@@ -7,6 +7,8 @@ export const HOME_BG: HomeCopy = {
     "iCloud и Google календари, време и джаджи на iPhone и iPad. Безплатно изтегляне; Premium добавя Microsoft календари и Teams.",
 
   nav: {
+    myBookings: "Моите резервации",
+    bookingCalendars: "Календари за резервации",
     tour: 'Обиколка',
     widgets: 'Уиджети',
     weather: 'Време',

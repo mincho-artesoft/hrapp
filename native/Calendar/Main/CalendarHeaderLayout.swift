@@ -12,7 +12,7 @@ enum CalendarHeaderLayout {
 }
 
 enum CalendarHeaderMode: Int, CaseIterable {
-    case day = 1, multiDay = 3, month = 0, year = 2, list = 4, multiCalendar = 5, weather = 6, bookings = 8
+    case day = 1, multiDay = 3, month = 0, year = 2, list = 4, multiCalendar = 5, weather = 6, bookings = 8, bookingCalendars = 9
 
     var title: String {
         switch self {
@@ -23,7 +23,8 @@ enum CalendarHeaderMode: Int, CaseIterable {
         case .list: "List"
         case .multiCalendar: "MultiCalendar"
         case .weather: "Weather"
-        case .bookings: "Bookings"
+        case .bookings: "My bookings"
+        case .bookingCalendars: "Booking calendars"
         }
     }
 
@@ -37,6 +38,7 @@ enum CalendarHeaderMode: Int, CaseIterable {
         case .multiCalendar: "align.vertical.top"
         case .weather: "cloud.sun"
         case .bookings: "calendar.badge.checkmark"
+        case .bookingCalendars: "calendar.badge.clock"
         }
     }
 }

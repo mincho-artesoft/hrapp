@@ -6,6 +6,8 @@ export const HOME_FI: HomeCopy = {
   metaDescription:
     "iCloud- ja Google-kalenterit, sää ja widgetit iPhonella ja iPadilla. Lataa ilmaiseksi; Premium lisää Microsoft-kalenterit ja Teamsin.",
   nav: {
+    myBookings: "Omat varaukseni",
+    bookingCalendars: "Ajanvarauskalenterit",
     tour: 'Kierros',
     widgets: 'Widgetit',
     weather: 'Sää',

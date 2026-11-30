@@ -6,6 +6,8 @@ export const HOME_EL: HomeCopy = {
   metaDescription:
     "Ημερολόγια iCloud και Google, καιρός και widget σε iPhone και iPad. Δωρεάν λήψη· το Premium προσθέτει ημερολόγια Microsoft και Teams.",
   nav: {
+    myBookings: "Οι κρατήσεις μου",
+    bookingCalendars: "Ημερολόγια κρατήσεων ραντεβού",
     tour: 'Ξενάγηση',
     widgets: 'Widget',
     weather: 'Καιρός',

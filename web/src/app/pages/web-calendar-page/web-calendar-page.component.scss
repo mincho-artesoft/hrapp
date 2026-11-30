@@ -3115,17 +3115,22 @@ cc-calendar-menu {
 .touch-edit-menu .edit-menu-page cc-symbol { width: 12px; height: 16px; }
 .ev-block, .allday-pill, .month-pill, .native-list-row { -webkit-touch-callout: none; }
 
-.cal-toolbar:has(.bookings-picker) { border-bottom: 0; }
-.cal-toolbar__left.bookings-picker-container {
-  flex: 1;
-  min-width: 0;
-  max-width: 400px;
-}
-.bookings-picker {
+.booking-header-actions { flex: 1; min-width: 0; }
+.booking-header-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  --section-fill: color-mix(in srgb, currentColor 12%, transparent);
-  container-type: inline-size;
-  --section-mobile-size: clamp(12px, 4.8cqi, 15px);
+  max-width: 740px;
+  min-height: 44px;
+  padding: 4px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cal-panel);
+  color: var(--cal-blue);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
 .booking-timeline .cal-toolbar__left { flex: 1; min-width: 0; }

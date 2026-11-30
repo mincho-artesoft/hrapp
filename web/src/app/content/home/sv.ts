@@ -6,6 +6,8 @@ export const HOME_SV: HomeCopy = {
   metaDescription:
     "iCloud- och Google-kalendrar, väder och widgetar på iPhone och iPad. Ladda ner gratis; Premium lägger till Microsoft-kalendrar och Teams.",
   nav: {
+    myBookings: "Mina bokningar",
+    bookingCalendars: "Tidsbokningskalendrar",
     tour: 'Rundtur',
     widgets: 'Widgetar',
     weather: 'Väder',

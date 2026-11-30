@@ -6,6 +6,8 @@ export const HOME_VI: HomeCopy = {
   metaDescription:
     "Lịch iCloud và Google, thời tiết và tiện ích trên iPhone và iPad. Tải miễn phí; Premium bổ sung lịch Microsoft và Teams.",
   nav: {
+    myBookings: "Đặt chỗ của tôi",
+    bookingCalendars: "Lịch đặt lịch hẹn",
     tour: 'Giới thiệu',
     widgets: 'Widget',
     weather: 'Thời tiết',

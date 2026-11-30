@@ -50,24 +50,10 @@
 </ng-template>
 
 <section class="workspace" [class.personal-grid]="mode() === 'appointments' && myMode() === 'grid'">
-  <header class="booking-navigation">
-    <div class="native-form-group">
-      <button type="button" class="native-form-row action" (click)="openLookup()">
-        <cc-symbol [pointSize]="18" name="magnifyingglass" />
-        {{ 'Open booking calendar' | nativeText }}
-      </button>
-    </div>
-    @if (mode() === 'appointments') {
+  @if (mode() === 'appointments') {
+    <header class="booking-navigation">
       <cc-section-picker class="offer-modes" label="Calendar views" [columns]="3" [options]="myModes" [value]="myMode()" (valueChange)="myMode.set($event)" />
-    }
-  </header>
-  @if (mode() === 'availability') {
-    <div class="native-form-group">
-      <button type="button" class="native-form-row action" (click)="edit(null)">
-        <cc-symbol [pointSize]="18" name="calendar.badge.plus" />
-        {{ 'Create booking calendar' | nativeText }}
-      </button>
-    </div>
+    </header>
   }
   @if (store.error()) {
     <div class="native-form-group">
@@ -95,7 +81,9 @@
             </div>
           </div>
           @for (r of c.requests; track r.id) {
-            <ng-container [ngTemplateOutlet]="hostRequest" [ngTemplateOutletContext]="{ $implicit:r, calendar:c }" />
+            @if (!isHistory(r)) {
+              <ng-container [ngTemplateOutlet]="hostRequest" [ngTemplateOutletContext]="{ $implicit:r, calendar:c }" />
+            }
           }
         </article>
       }

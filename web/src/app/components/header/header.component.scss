@@ -211,6 +211,7 @@
   position: fixed;
   inset: 0;
   z-index: 899;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   padding: calc(var(--header-h) + 1rem) 1rem 2rem;

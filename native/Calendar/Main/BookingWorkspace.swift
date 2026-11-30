@@ -469,16 +469,59 @@ struct BookingChangeNotice: View {
     }
 }
 
+struct BookingHeaderAction: View {
+    let mode: BookingViewMode
+    let openOffer: (BookingOffer) -> Void
+    @ObservedObject private var account = CloudAccountManager.shared
+    @State private var lookupOpen = false
+    @State private var selectedOffer: BookingOffer?
+    @State private var newCalendar: HostedBookingCalendar?
+
+    var body: some View {
+        if account.isSignedIn, let session = CalendarFeedSession.existing {
+            let title: LocalizedStringKey = mode == .appointments ? "Open booking calendar" : "Create booking calendar"
+            Button {
+                if mode == .appointments { lookupOpen = true }
+                else { newCalendar = HostedBookingCalendar() }
+            } label: {
+                Label(title, systemImage: mode == .appointments ? "magnifyingglass" : "calendar.badge.plus")
+                    .labelStyle(.titleAndIcon)
+                    .font(CalendarTypography.body)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .background(CalendarPalette.secondaryGroupedBackground, in: RoundedRectangle(cornerRadius: CalendarCorners.formSection))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.appBlue)
+            .help(Text(title))
+            .appSheet(isPresented: $lookupOpen, onDismiss: {
+                if let selectedOffer, CalendarFeedSession.isCurrent(session) {
+                    openOffer(selectedOffer)
+                }
+                selectedOffer = nil
+            }) {
+                BookingLookupSheet(session: session) { offer in
+                    guard lookupOpen else { return }
+                    selectedOffer = offer
+                    lookupOpen = false
+                }
+            }
+            .appSheet(item: $newCalendar) { BookingCalendarEditor(calendar: $0) }
+        }
+    }
+}
+
 struct BookingsContent: View {
     let mode: BookingViewMode
     @Binding var timelineID: String?
     @Binding var addingSlot: Bool
-    let openOffer: (BookingOffer) -> Void
     @ObservedObject private var manager = CloudAccountManager.shared
 
     var body: some View {
         if manager.isSignedIn, let session = CalendarFeedSession.existing {
-            SignedInBookingsContent(mode: mode, session: session, timelineID: $timelineID, addingSlot: $addingSlot, openOffer: openOffer)
+            SignedInBookingsContent(mode: mode, session: session, timelineID: $timelineID, addingSlot: $addingSlot)
                 .id(session.calendarId)
         } else {
             CalendarSharingForm { CalendarSharingSection { CloudAccountSignInContent() } }
@@ -547,9 +590,6 @@ private struct SignedInBookingsContent: View {
     @State private var slotRemoval: BookingSlotRemoval?
     @Binding var timelineID: String?
     @Binding var addingSlot: Bool
-    let openOffer: (BookingOffer) -> Void
-    @State private var lookupOpen = false
-    @State private var selectedOffer: BookingOffer?
     @State private var editing: HostedBookingCalendar?
     @State private var slotTarget: BookingSlotTarget?
     @State private var decisionPrompt: BookingDecisionPrompt?
@@ -600,15 +640,6 @@ private struct SignedInBookingsContent: View {
                     } message: { _ in Text("This event is part of a series. Update which events?") }
             } else {
                 VStack(spacing: 0) {
-                    Button { lookupOpen = true } label: {
-                        Label("Open booking calendar", systemImage: "magnifyingglass")
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .padding(.horizontal, 16)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).foregroundStyle(Color.appBlue)
-                    .background(CalendarPalette.secondaryGroupedBackground, in: RoundedRectangle(cornerRadius: CalendarCorners.formSection))
-                    .padding(.horizontal, 20).padding(.vertical, 6).frame(maxWidth: 780)
                     if mode == .appointments {
                         CalendarSectionPicker(selection: $myView, rows: [[
                             .init(id: .list, title: "List"), .init(id: .multiDay, title: "MultiDay"), .init(id: .history, title: "History")
@@ -665,18 +696,6 @@ private struct SignedInBookingsContent: View {
         }
         .onChange(of: timelineID) { recurringMove = nil; slotRemoval = nil; addingSlot = false }
         .onChange(of: mode) { timelineID = nil }
-        .appSheet(isPresented: $lookupOpen, onDismiss: {
-            if let selectedOffer, CalendarFeedSession.isCurrent(session) {
-                openOffer(selectedOffer)
-            }
-            selectedOffer = nil
-        }) {
-            BookingLookupSheet(session: session) { offer in
-                guard lookupOpen else { return }
-                selectedOffer = offer
-                lookupOpen = false
-            }
-        }
         .appSheet(item: $editing) { BookingCalendarEditor(calendar: $0) }
         .appSheet(item: $slotTarget) { target in BookingTimeEditor(calendar: target.calendar, original: target.slot, occurrence: target.occurrence, reservation: target.reservation, initialInterval: target.initialInterval, initialAllDay: target.initialAllDay) }
         .alert("Bookings", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
@@ -723,13 +742,6 @@ private struct SignedInBookingsContent: View {
 
     private var bookingList: some View {
         CalendarSharingForm {
-            if mode == .availability {
-                CalendarSharingSection(rows: true) {
-                    Button { editing = HostedBookingCalendar() } label: {
-                        Label("Create booking calendar", systemImage: "calendar.badge.plus")
-                    }.calendarSharingRowAction()
-                }
-            }
             if let message = store.error {
                 Text(verbatim: message)
                 Button("Try Again") { Task { await store.refresh() } }
@@ -740,7 +752,7 @@ private struct SignedInBookingsContent: View {
                 ForEach(store.data.calendars) { calendar in
                     CalendarSharingSection(rows: true) {
                         BookingCalendarCard(calendar: calendar, open: { timelineID = calendar.id }, edit: { editing = calendar })
-                        ForEach(calendar.requests) { request in
+                        ForEach(calendar.requests.filter { !$0.isHistory }) { request in
                             BookingHostRequestRow(calendarID: calendar.id, request: request) { failure = $0 }
                         }
                     }
@@ -764,7 +776,7 @@ private struct SignedInBookingsContent: View {
             let title = [r.calendarTitle, r.title, NSLocalizedString(status, comment: "")].compactMap { $0 }.joined(separator: " · ")
             return BookingGridItem(id: r.id, title: title, interval: r.displayedInterval, status: r.eventStatus, selectable: true)
         }
-        return BookingGuestGrid(title: NSLocalizedString("My bookings", comment: ""), blocks: blocks, dates: myRange.dates,
+        return BookingGuestGrid(title: NSLocalizedString("My bookings", comment: ""), showsTitle: false, blocks: blocks, dates: myRange.dates,
                                 changeRange: myRange.changeRange) { id in
             inspecting = store.data.appointments.first { $0.id == id }
         }

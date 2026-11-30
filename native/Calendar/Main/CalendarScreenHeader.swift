@@ -23,10 +23,11 @@ struct BookingCalendarHeaderTitle: View {
 struct CalendarScreenHeader: View {
     let currentView: Int
     var title: String? = nil
-    var bookingMode: Binding<BookingViewMode>? = nil
+    var menuSelection = CalendarViewMenuSelection()
     var rangeTitle: String? = nil
     var rangeIsSelected = false
     var scopedTitle: String? = nil
+    var showsScopedTitle = true
     var onBack: (() -> Void)? = nil
     var onAddSlot: (() -> Void)? = nil
     var onAvailability: (() -> Void)? = nil
@@ -34,6 +35,7 @@ struct CalendarScreenHeader: View {
     var controlsHidden = false
     var onTitle: (() -> Void)? = nil
     var onRange: (() -> Void)? = nil
+    var bookingAction: BookingHeaderAction? = nil
     var onSavedRegions: (() -> Void)? = nil
     let onSearch: (() -> Void)?
     let onViewChange: (Int) -> Void
@@ -46,17 +48,14 @@ struct CalendarScreenHeader: View {
                         Button(action: onBack) { icon("chevron.backward") }
                             .accessibilityLabel(Text("Back"))
                     }
-                    BookingCalendarHeaderTitle(name: scopedTitle)
+                    if showsScopedTitle { BookingCalendarHeaderTitle(name: scopedTitle) }
                 }
                 if let onSavedRegions {
                     Button(action: onSavedRegions) { icon("list.bullet") }
                         .accessibilityLabel(Text("Saved Regions"))
                         .accessibilityIdentifier("calendar-header-saved-regions")
                 }
-                if let bookingMode {
-                    BookingModePicker(selection: bookingMode)
-                    Spacer(minLength: 0)
-                } else if let rangeTitle {
+                if let rangeTitle {
                     #if os(macOS)
                     MacCalendarRangeButton(title: rangeTitle) { onRange?() }
                     Spacer(minLength: 0)
@@ -83,6 +82,8 @@ struct CalendarScreenHeader: View {
                 } else if let title {
                     Text(title).font(CalendarTypography.headline).foregroundStyle(.primary)
                     Spacer(minLength: 0)
+                } else if let bookingAction {
+                    bookingAction.frame(maxWidth: 740).frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     Spacer(minLength: 0)
                 }
@@ -105,7 +106,7 @@ struct CalendarScreenHeader: View {
                     MacCalendarMenuButton(tint: tint) { onViewChange(MacCalendarMode.menu.rawValue) }
                     #else
                     Menu {
-                        Picker("", selection: Binding(get: { currentView }, set: { onViewChange($0) })) {
+                        Picker("", selection: Binding(get: { menuSelection.value(for: currentView) }, set: { menuSelection.select($0, open: onViewChange) })) {
                             ForEach(CalendarHeaderMode.allCases, id: \.rawValue) { mode in
                                 Label(LocalizedStringKey(mode.title), systemImage: mode.symbol).tag(mode.rawValue)
                             }
@@ -113,7 +114,7 @@ struct CalendarScreenHeader: View {
                         .pickerStyle(.inline)
                         .foregroundStyle(.primary)
                     } label: {
-                        icon(CalendarHeaderMode(rawValue: currentView)?.symbol ?? "calendar")
+                        icon(CalendarHeaderMode(rawValue: menuSelection.value(for: currentView))?.symbol ?? "calendar")
                             .foregroundStyle(tint)
                     }
                     .tint(.primary)
@@ -166,6 +167,7 @@ final class CalendarScreenHeaderHost {
         let rtl: Bool
         let localeIdentifier: String
         var scopedTitle: String? = nil
+        var showsScopedTitle = true
         var showsAddSlot = false
     }
     private var snapshot: Snapshot?
@@ -179,7 +181,7 @@ final class CalendarScreenHeaderHost {
             self.snapshot = snapshot
             let root = AnyView(CalendarScreenHeader(currentView: snapshot.mode,
                 title: snapshot.title, rangeTitle: snapshot.range, rangeIsSelected: snapshot.rangeIsSelected,
-                scopedTitle: snapshot.scopedTitle, onBack: onBack,
+                scopedTitle: snapshot.scopedTitle, showsScopedTitle: snapshot.showsScopedTitle, onBack: onBack,
                 onAddSlot: snapshot.showsAddSlot ? onAddSlot : nil, onAvailability: onAvailability,
                 onTitle: onTitle, onRange: onRange, onSearch: snapshot.scopedTitle == nil ? onSearch : nil, onViewChange: onViewChange)
                 .environment(\.locale, Locale(identifier: snapshot.localeIdentifier))

@@ -6,6 +6,8 @@ export const HOME_HE: HomeCopy = {
   metaDescription:
     "יומני iCloud ו-Google, מזג אוויר ווידג׳טים ב-iPhone וב-iPad. הורדה חינם; Premium מוסיף יומני Microsoft ו-Teams.",
   nav: {
+    myBookings: "ההזמנות שלי",
+    bookingCalendars: "יומני הזמנות",
     tour: 'סיור',
     widgets: 'ווידג׳טים',
     weather: 'מזג אוויר',

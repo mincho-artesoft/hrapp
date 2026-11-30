@@ -15,6 +15,8 @@ export const HOME_EN_US: HomeCopy = {
     "Unify iCloud, Google Calendar & Outlook on iPhone and iPad with hourly weather and widgets—plus a free web calendar and public booking links.",
 
   nav: {
+    myBookings: "My bookings",
+    bookingCalendars: "Booking calendars",
     tour: 'Tour',
     widgets: 'Widgets',
     weather: 'Weather',
