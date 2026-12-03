@@ -1,0 +1,184 @@
+<!doctype html><html lang="bg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloud Calendars · Диалози</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:#f5f6fa;color:#171b29;--font-body:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button{background:none;border:0}button:focus-visible,select:focus-visible{outline:3px solid #4281ef}main{max-width:1330px;margin:auto;padding:32px 36px}nav,.top,.tools,footer,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.top,.bar,footer{justify-content:space-between}.brand{font-weight:650;letter-spacing:-.3px;display:flex;gap:10px;align-items:center}.brand svg{width:30px;height:30px}h1{font-weight:720;letter-spacing:-1.2px;font-size:clamp(28px,3vw,42px);line-height:1.12;margin:34px 0 10px}p{margin:0;color:#5e677b}.tools{margin:25px 0 20px;justify-content:space-between}nav{background:#e6e9f1;border-radius:14px;padding:4px;gap:1px}nav button{border-radius:10px;font-weight:560;padding:8px 18px}button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #172b5922;color:#184ec1}#theme,select,.arrows button{border-radius:12px;padding:9px 15px;background:#fff;border:1px solid #dce0eb}.workspace{display:grid;grid-template-columns:268px minmax(0,1fr);gap:24px}aside,.canvas{background:white;border:1px solid #e4e7ee;border-radius:22px;padding:18px}aside{max-height:675px;overflow:auto;padding:12px}input{border:0;padding:12px;background:#f3f5f9;border-radius:12px;width:100%}h3{font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#667283;margin:19px 10px 7px}aside button{display:block;text-align:left;width:100%;padding:10px;border-radius:10px;font-size:14px}aside button[aria-current=true]{background:#eaf1ff;color:#1854c7;font-weight:600}.bar{margin:3px 4px 20px}h2{margin:0;font-size:21px;letter-spacing:-.42px}.arrows{display:flex;gap:6px;align-items:center;font-size:14px}.arrows button{font-size:21px;line-height:1;padding:8px 12px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.demo{position:relative;isolation:isolate;display:grid;place-items:center;border-radius:16px;height:460px;overflow:hidden;background-color:#e5ebf9;background-image:linear-gradient(#899dc426 1px,transparent 1px),linear-gradient(90deg,#899dc426 1px,transparent 1px);background-size:100% 56px,25% 100%;color-scheme:light}.demo:before,.demo:after{content:"";position:absolute;inset:14% 26% auto 2%;height:70px;background:#b4cdf7;border-inline-start:4px solid #6093e7;border-radius:7px;z-index:-2}.demo:after{inset:auto 4% 10% 51%;height:52px;background:#a2deca;border-color:#61b79c}.dark .demo{background-color:#242834;color-scheme:dark}.dark .demo:before,.dark .demo:after{opacity:.3}.demo>i{position:absolute;inset:0;background:#0006;z-index:-1}figure{margin:0;min-width:0}figcaption{font-weight:600;padding:0 3px 9px;display:flex;justify-content:space-between;align-items:center}small{font-size:12px;color:#687489;font-weight:450}#new{color:#1956cc}footer{margin:20px 5px 1px;font-size:13px;color:#616c82}#info{max-width:760px}#count{font-variant-numeric:tabular-nums;margin-right:6px;color:#647086}.native{width:100%;height:100%;object-fit:contain;display:block;position:absolute}.demo img{width:min(100%,390px);height:auto;display:block}.demo:has(img){max-width:390px;margin:auto;height:auto;aspect-ratio:390/440}.pair:has(img) .demo{aspect-ratio:390/440;height:auto;max-width:390px;margin:auto}.old{background:light-dark(#ffffffed,#313135ee);color:light-dark(#141414,white);text-align:center;border-radius:17px;overflow:hidden;width:min(270px,92%);box-shadow:0 6px 30px #1112}.old header{padding:18px 15px}.old h2{font:600 17px/1.2 var(--font-body)}.old p{margin-top:5px;color:inherit;font-size:13px}.old .actions{display:flex;flex-wrap:wrap}.old button{border-top:1px solid #87879259;flex:1 1 100px;min-height:44px;color:light-dark(#06c,#70b4ff);padding:8px}.old button+button{border-left:1px solid #87879259}.old button.destructive{color:light-dark(#c52622,#ff726a)}.old.sheet button,.old.mac button,.old.web button{flex-basis:100%}.old.sheet h2{font-size:14px;color:light-dark(#626266,#cacacf)}.old.iphone.sheet{align-self:end;margin-bottom:12px;width:94%}.old.mac{width:260px;padding:17px;border-radius:12px}.old.mac header{padding:4px 3px 14px}.old.mac h2{font-size:14px}.old.mac button{font-size:13px;border:0;background:#8882;min-height:28px;padding:4px 8px;border-radius:7px;margin-top:5px;color:inherit}.old.mac button:first-child{background:#136ae5;color:white}.old.mac button.destructive{background:#c43638}.old.web{width:min(288px,92%);padding:10px 16px 16px;border-radius:32px}.old.web button{border:0;background:#8883;min-height:48px;border-radius:25px;margin-top:7px;color:inherit;font-weight:500}.old.web button.destructive{color:light-dark(#c52622,#ff726a)}.old.web p{font-size:15px;opacity:.7}.old.web header{text-align:left}.old.web .actions button:last-child:not(:first-child){display:none}.old.web.explicit .actions button:last-child{display:block}.demo .action-sheet{width:min(356px,calc(100% - 32px))}.demo button{cursor:default}.demo h2{letter-spacing:normal}.mobile{display:none}
+:host {
+  display: contents;
+}
+
+.action-sheet {
+  width: min(356px, 100vw - 32px);
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 24px;
+  background: light-dark(#fff, #202020);
+  color: light-dark(#161619, #fff);
+  box-shadow: 0 10px 48px rgba(0, 0, 0, 0.2);
+  font-family: var(--font-body);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.action-sheet .action-sheet__body {
+  padding: 24px 18px 18px;
+}
+.action-sheet header {
+  margin-bottom: 22px;
+}
+.action-sheet h2 {
+  margin: 0;
+  color: inherit;
+  font: 700 1.25rem/1.25 var(--font-body);
+  letter-spacing: normal;
+}
+.action-sheet h2:focus {
+  outline: none;
+}
+.action-sheet p {
+  margin: 8px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  white-space: pre-line;
+  color: light-dark(#58585f, #bdbdc5);
+}
+.action-sheet button {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #1c5cd9;
+  color: white;
+  font: 600 1rem/1.25 var(--font-body);
+  text-align: center;
+  cursor: pointer;
+}
+.action-sheet button + button {
+  margin-top: 8px;
+}
+.action-sheet .destructive {
+  background: #c42933;
+}
+.action-sheet .action-sheet__cancel {
+  background: light-dark(rgba(0, 0, 0, 0.0588235294), rgba(255, 255, 255, 0.1019607843));
+  color: inherit;
+}
+.action-sheet button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.action-sheet button:active {
+  opacity: 0.72;
+}
+.action-sheet button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+@media(max-width:1060px){main{padding:22px 18px}.workspace{display:block}aside{display:none}.mobile{display:block;width:100%;margin-bottom:15px}.canvas{padding:15px}.pair{gap:10px}}
+@media(max-width:700px){.pair{grid-template-columns:1fr;gap:16px}.pair figure:last-child{grid-row:1}nav{width:100%;justify-content:space-between}nav button{padding:8px 11px}#theme{font-size:13px;padding:7px 10px}.demo{height:400px}main{padding:18px 10px}.top,h1,main>p{margin-inline:7px}.canvas{padding:12px}.bar h2{font-size:18px}.brand{font-size:14px}}
+
+.pair.real .demo{max-width:310px;aspect-ratio:390/735;border:1px solid #e3e5ec}
+.pair.real .demo img{width:100%}
+
+main{max-width:1610px}
+.tools{margin:20px 0 14px}
+.workspace{align-items:start;gap:18px}
+aside{position:sticky;top:14px;max-height:calc(100dvh - 28px)}
+.canvas{min-width:0}
+#platforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 24px}
+.platform{min-width:0;border-top:1px solid #e6e9ef;padding-top:12px}
+.platform h3{margin:0 0 10px;font-size:17px;text-transform:none;letter-spacing:-.2px;color:#202638}
+.platform:only-child{grid-column:1/-1;width:min(100%,810px);margin:auto}
+.platform .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.platform figure:last-child{grid-row:auto}
+.platform figcaption{font-size:14px;gap:4px;flex-wrap:wrap}
+.platform figcaption small{font-size:11px}
+.platform figure:last-child figcaption{color:#1854c7}
+.platform .pair .demo{width:100%;max-width:390px;height:auto;aspect-ratio:390/440;margin:auto;container-type:inline-size;border-radius:12px}
+.platform .pair.real .demo{aspect-ratio:390/735;max-width:310px}
+.platform .pair img{width:100%}
+.demo .old,.demo .action-sheet{zoom:var(--scale,1)}
+.demo .action-sheet{width:356px}
+.demo .old{width:270px}
+.demo .old.iphone.sheet{width:358px}
+.demo .old.mac{width:260px}
+.demo .old.web{width:288px}
+@media(max-width:1250px) and (min-width:1061px),(max-width:870px){#platforms{grid-template-columns:1fr}.platform{width:min(100%,810px);margin:auto}}
+@media(max-width:550px){.platform .pair{grid-template-columns:1fr}.platform figcaption{font-size:15px}.tools{margin-inline:7px}.platform h3{text-align:center}.platform .pair figure:last-child{grid-row:auto}}
+</style>
+<main>
+<div class="top"><div class="brand"><svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="9" fill="#2162dc"/><g stroke="white" stroke-width="2"><rect x="6" y="8" width="20" height="18" rx="4"/><path d="M6 14h20M11 5v6M21 5v6M11 19h4M17 19h4"/></g></svg>Cloud Calendars</div><button id="theme">☾　Тъмна тема</button></div>
+<h1>Диалогови прозорци</h1>
+<p>Сравни стария и новия вид на потвържденията, изборите и съобщенията за грешка.</p>
+<div class="tools"><strong>Всички платформи</strong><p id="total"></p></div>
+<select class="mobile" id="pick" aria-label="Пример"></select>
+<div class="workspace"><aside><input type="search" id="search" placeholder="Търси прозорец" aria-label="Търси прозорец"><div id="list"></div></aside>
+<section class="canvas"><div class="bar"><h2 id="name"></h2><div class="arrows"><span id="count"></span><button id="prev" aria-label="Предишен">←</button><button id="next" aria-label="Следващ">→</button></div></div>
+<div id="platforms"></div>
+<footer><p>„Преди“ показва възстановки, освен при снимките от Chrome. За iPhone, iPad и Mac „След“ показва общия SwiftUI компонент при ширина 390 точки. Показани са платформите, които имат избрания прозорец.</p><span>Примерни данни · Без реални действия</span></footer></section></div>
+</main>
+<script>
+const data=[{"group": "Резервации", "name": "Запазване на час", "title": "Заяви час", "message": "Студио Лилия · 12.12.2026 г., 15:00 – 16:00", "actions": ["Заяви час", "Отмени"], "danger": false, "scope": "ipmw", "kind": "alert"}, {"group": "Резервации", "name": "Отказ на резервация", "title": "Откажи резервацията", "message": "Студио Лилия · 12.12.2026 г., 15:00 – 16:00", "actions": ["Откажи резервацията", "Запази резервацията"], "danger": true, "scope": "ipmw", "kind": "alert"}, {"group": "Резервации", "name": "Приемане на заявка", "title": "Приеми", "message": "Анна Илиева · 12.12.2026 г., 15:00 – 16:00", "actions": ["Приеми", "Отмени"], "danger": false, "scope": "ipmw", "kind": "alert"}, {"group": "Резервации", "name": "Отказ на заявка", "title": "Откажи", "message": "Анна Илиева · 12.12.2026 г., 15:00 – 16:00", "actions": ["Откажи", "Отмени"], "danger": true, "scope": "ipmw", "kind": "alert"}, {"group": "Резервации", "name": "Премахване на час", "title": "Премахване на свободния час?", "message": "", "actions": ["Премахни", "Отмени"], "danger": true, "scope": "ipmw", "kind": "sheet"}, {"group": "Резервации", "name": "Изтриване на час", "title": "Премахване на свободния час?", "message": "", "actions": ["Изтриване", "Отмени"], "danger": true, "scope": "ipmw", "kind": "sheet"}, {"group": "Резервации", "name": "Премахване от серия", "title": "Премахване на свободния час?", "message": "", "actions": ["Само това събитие", "Всички бъдещи събития", "Отмени"], "danger": true, "scope": "ipmw", "kind": "sheet"}, {"group": "Резервации", "name": "Изтриване на календар", "title": "Да се изтрие ли календарът за резервации?", "message": "", "actions": ["Изтриване", "Отмени"], "danger": true, "scope": "ipmw", "kind": "sheet"}, {"group": "Резервации", "name": "Недостъпен час", "title": "Резервации", "message": "Този час вече не е свободен.", "actions": ["ОК"], "danger": false, "scope": "ipm", "kind": "alert"}, {"group": "Събития", "name": "Изтриване на събитие", "title": "Да се изтрие ли събитието?", "message": "", "actions": ["Изтриване на събитието", "Отмени"], "danger": true, "scope": "ipmw", "kind": "sheet"}, {"group": "Събития", "name": "Промяна на серия", "title": "Повтарящо се събитие", "message": "Това събитие е част от серия. Кои събития искате да актуализирате?", "actions": ["Само това събитие", "Всички бъдещи събития", "Отмени"], "danger": false, "scope": "ipmw", "kind": "sheet"}, {"group": "Събития", "name": "Преместване от месечен изглед", "title": "Това е повтарящо се събитие.", "message": "", "actions": ["Запази само за това събитие", "Запази за бъдещи събития", "Отмени"], "danger": false, "scope": "ipmw", "kind": "sheet"}, {"group": "Събития", "name": "Отписване от събитие", "title": "Да ви отпишем ли от това събитие?", "message": "", "actions": ["Отпишете ме", "Запазете мястото ми"], "danger": true, "scope": "w", "kind": "alert"}, {"group": "Събития", "name": "Неуспешно записване", "title": "Опитайте отново.", "message": "Няма данни", "actions": ["ОК"], "danger": false, "scope": "ipm", "kind": "alert"}, {"group": "Събития", "name": "Грешка при преместване", "title": "", "message": "Няма данни", "actions": ["ОК"], "danger": false, "scope": "ip", "kind": "alert"}, {"group": "Календари", "name": "Изтриване на личен календар", "title": "Да се изтрие ли календарът?", "message": "Изтриването на този календар ще изтрие всички негови събития.", "actions": ["Изтрий календар", "Отмени"], "danger": true, "scope": "ipmw", "kind": "sheet"}, {"group": "Календари", "name": "Напускане на споделен календар", "title": "Премахване на споделения календар?", "message": "", "actions": ["Премахни", "Отмени"], "danger": true, "scope": "ipmw", "kind": "sheet"}, {"group": "Календари", "name": "Премахване от доставчика", "title": "Да се премахне ли този календар от списъка ти при доставчика?", "message": "", "actions": ["Премахни", "Отмени"], "danger": true, "scope": "w", "kind": "alert"}, {"group": "Календари", "name": "Премахване от уеб календара", "title": "Да се премахнат ли този календар и събитията му от сайта? Календарът ще остане на устройството ти.", "message": "", "actions": ["Премахни", "Отмени"], "danger": true, "scope": "w", "kind": "alert"}, {"group": "Календари", "name": "Настройки на достъпа", "title": "Необходимо е разрешение", "message": "Разрешете пълен достъп до календарите за Cloud Calendars в настройките, за да създадете iCloud календар.", "actions": ["Отвори Настройки", "Отмени"], "danger": false, "scope": "ipm", "kind": "alert"}, {"group": "Календари", "name": "Грешка при синхронизиране", "title": "Календар", "message": "Няма данни", "actions": ["ОК"], "danger": false, "scope": "ipm", "kind": "alert"}, {"group": "Календари", "name": "Грешка при изтриване", "title": "Грешка в календара", "message": "Опитайте отново.", "actions": ["ОК"], "danger": false, "scope": "m", "kind": "alert"}, {"group": "Календари", "name": "Неуспешна промяна", "title": "Календарът не може да бъде обновен", "message": "Опитайте отново.", "actions": ["ОК"], "danger": false, "scope": "ip", "kind": "alert"}, {"group": "Календари", "name": "Добавяне от прогнозата", "title": "Календар", "message": "Първо добавете календар с право за запис.", "actions": ["ОК"], "danger": false, "scope": "ipm", "kind": "alert"}, {"group": "Покани и споделяне", "name": "Достъп до събитие", "title": "Да се премахне ли достъпът?", "message": "anna@example.com", "actions": ["Премахни достъпа", "Отмени"], "danger": true, "scope": "ipmw", "kind": "sheet"}, {"group": "Покани и споделяне", "name": "Достъп до календар", "title": "Да се премахне ли достъпът до календара?", "message": "anna@example.com", "actions": ["Премахни достъпа", "Отмени"], "danger": true, "scope": "ipmw", "kind": "sheet"}, {"group": "Покани и споделяне", "name": "Промяна на покана", "title": "Поканата не може да се обнови", "message": "Опитайте отново.", "actions": ["ОК"], "danger": false, "scope": "ip", "kind": "alert"}, {"group": "Покани и споделяне", "name": "Неуспешно сканиране", "title": "Сканирането не е възможно", "message": "Опитайте отново.", "actions": ["ОК"], "danger": false, "scope": "ipm", "kind": "alert"}, {"group": "Покани и споделяне", "name": "Импорт на календар", "title": "Календарът не може да бъде добавен", "message": "Опитайте отново.", "actions": ["ОК"], "danger": false, "scope": "ip", "kind": "alert"}, {"group": "Покани и споделяне", "name": "Разрешение за импорт", "title": "Необходим е достъп до календара", "message": "Разрешете достъп до календара в Настройки, за да добавите това събитие.", "actions": ["Отвори Настройки", "Отмени"], "danger": false, "scope": "ip", "kind": "alert"}, {"group": "Покани и споделяне", "name": "Липсва календар за запис", "title": "Събитието не може да бъде добавено", "message": "Не е намерен календар с право за запис.", "actions": ["ОК"], "danger": false, "scope": "ip", "kind": "alert"}, {"group": "Покани и споделяне", "name": "Неуспешен импорт", "title": "Събитието не може да бъде добавено", "message": "Опитайте отново.", "actions": ["ОК"], "danger": false, "scope": "ip", "kind": "alert"}, {"group": "Покани и споделяне", "name": "Настройване на поща", "title": "Mail не е настроен", "message": "Добавете Mail акаунт на това устройство и опитайте отново.", "actions": ["ОК"], "danger": false, "scope": "ip", "kind": "alert"}, {"group": "Покани и споделяне", "name": "Неуспешно споделяне", "title": "Събитието не може да бъде споделено", "message": "Събитието не можа да бъде запазено в акаунта ви в Cloud Calendars. Опитайте отново.", "actions": ["ОК"], "danger": false, "scope": "ip", "kind": "alert"}, {"group": "Профил и абонамент", "name": "Основен имейл", "title": "Изберете вашия имейл", "message": "Ще се използва като основен адрес и поканите няма да се изпращат до него.", "actions": ["anna@example.com", "office@example.com", "Отмени"], "danger": false, "scope": "ip", "kind": "sheet"}, {"group": "Профил и абонамент", "name": "Изход от профил", "title": "Изход", "message": "Това спира синхронизирането на календарите на този Mac. Календарите в акаунта ви в Google или Microsoft се запазват.", "actions": ["Изход", "Отмени"], "danger": true, "scope": "m", "kind": "sheet"}, {"group": "Профил и абонамент", "name": "Неуспешен изход", "title": "Неуспешен изход", "message": "Опитайте отново.", "actions": ["ОК"], "danger": false, "scope": "m", "kind": "alert"}, {"group": "Профил и абонамент", "name": "Необходим абонамент", "title": "Необходим е план", "message": "За тази функция е необходим активен абонамент.", "actions": ["ОК"], "danger": false, "scope": "ipm", "kind": "alert"}, {"group": "Профил и абонамент", "name": "Възстановяване на покупки", "title": "Абонаменти", "message": "Няма покупки за възстановяване.", "actions": ["ОК"], "danger": false, "scope": "ipm", "kind": "alert"}, {"group": "Резервации", "name": "Вход за резервация", "title": "Вход", "message": "", "scope": "w", "actions": []}], $=id=>document.getElementById(id);
+const names={i:'iPhone',p:'iPad',m:'Mac',w:'Уеб'};
+const ids=data.map((_,i)=>i);
+ids.splice(1,0,ids.pop());
+let current=0,dark=false;
+const resize=new ResizeObserver(entries=>{
+ for(const entry of entries) entry.target.style.setProperty('--scale',String(entry.contentRect.width/390));
+});
+function show(n){
+ current=n;
+ const c=data[n];
+ $('count').textContent=(ids.indexOf(n)+1)+' / '+ids.length;
+ $('pick').value=n;$('name').textContent=c.name;
+ document.querySelectorAll('aside button').forEach(b=>b.setAttribute('aria-current',+b.dataset.n===n));
+ resize.disconnect();
+ $('platforms').replaceChildren();
+ for(const platform of c.scope){
+  const web=platform==='w',shot=web&&(n===0||n===39);
+  const box=document.createElement('section');
+  box.className='platform';
+  box.innerHTML='<h3>'+names[platform]+'</h3><div class="pair'+(shot?' real':'')+'"></div>';
+  $('platforms').append(box);
+  for(const version of ['before','after']){
+   const before=version==='before',label=before?'Преди':'След';
+   const source=shot?'Chrome':before?'Възстановка':web?'CSS от сайта':'SwiftUI';
+   const figure=document.createElement('figure');
+   figure.innerHTML='<figcaption>'+label+'<small>'+source+'</small></figcaption><div class="demo"></div>';
+   box.querySelector('.pair').append(figure);
+   const demo=figure.querySelector('.demo');
+   if(shot){
+    demo.innerHTML='<img src="'+(n===0?'book':'login')+'-'+version+'-'+(dark?'dark':'light')+'.png" alt="'+c.name+' · '+label+'">';
+    continue;
+   }
+   resize.observe(demo);
+ const header='<header><h2>'+c.title+'</h2>'+(c.message?'<p>'+c.message+'</p>':'')+'</header>';
+ const actions=c.actions.map((a,i)=>'<button tabindex="-1" class="'+(i===c.actions.length-1&&i>0?'action-sheet__cancel':c.danger?'destructive':'')+'">'+a+'</button>').join('');
+   if(before) demo.innerHTML='<i></i><div inert class="old '+({i:'iphone',p:'ipad',m:'mac',w:'web'}[platform])+' '+c.kind+(n<4?' explicit':'')+'">'+header+'<div class="actions">'+actions+'</div></div>';
+   else demo.innerHTML=web?'<i></i><div inert class="action-sheet"><div class="action-sheet__body">'+header+actions+'</div></div>':'<img src="'+n+'-'+Number(dark)+'.png" alt="'+[c.title,c.message,...c.actions].join(' · ')+'">';
+  }
+ }
+}
+$('total').textContent=data.length+' примера · iPhone, iPad, Mac и уеб';
+$('pick').innerHTML=ids.map(i=>'<option value="'+i+'">'+data[i].name+'</option>').join('');
+function filter(){
+ const q=$('search').value.toLowerCase().trim();let g='',html='';
+ for(const i of ids){const c=data[i];if(![c.name,c.group,c.title,c.message,...c.actions].join(' ').toLowerCase().includes(q))continue;
+ if(g!==c.group){g=c.group;html+='<h3>'+g+'</h3>'}
+ html+='<button data-n="'+i+'" aria-current="'+(current===i)+'">'+c.name+'</button>'}
+ $('list').innerHTML=html||'<p>Няма резултати</p>';
+}
+$('search').oninput=filter;$('pick').onchange=e=>show(+e.target.value);
+$('list').onclick=e=>{if(e.target.dataset.n)show(+e.target.dataset.n)};
+
+$('theme').onclick=()=>{dark=!dark;document.body.classList.toggle('dark',dark);$('theme').textContent=dark?'☀　Светла тема':'☾　Тъмна тема';show(current)};
+function step(n){show(ids[(ids.indexOf(current)+ids.length+n)%ids.length]);document.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'})}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+document.onkeydown=e=>{if(e.target.matches('input,select'))return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)};filter();show(0);
+</script></html>

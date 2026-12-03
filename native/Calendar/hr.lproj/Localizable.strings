@@ -1227,6 +1227,8 @@
 "Category" = "Kategorija";
 "All categories" = "Sve kategorije";
 "Show in booking search" = "Prikaži u pretraživanju rezervacija";
+"Description" = "Opisivanje";
+"Automatically confirm bookings" = "Automatski potvrdi rezervacije";
 "Your booking calendar" = "Vaš kalendar rezervacija";
 "No matching calendars." = "Nema odgovarajućih kalendara.";
 
@@ -1353,7 +1355,7 @@
 "Personal" = "Osobno";
 "Personal training" = "Osobni trening";
 "Pet grooming" = "Uređivanje kućnih ljubimaca";
-"Photo session" = "Photo session";
+"Photo session" = "Fotografiranje";
 "Physiotherapy" = "Fizioterapija";
 "Pilates class" = "Sat pilatesa";
 "Private" = "Privatno";
@@ -1400,3 +1402,16 @@
 
 "Upcoming" = "Nadolazeće";
 "History" = "Povijest";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Nevažeći cjelodnevni datumi ili vremenska zona.";
+"Invalid all-day time slot." = "Nevažeći cjelodnevni termin.";
+"Invalid confirmation setting." = "Nevažeća postavka potvrde.";
+"Invalid daily schedule." = "Nevažeći dnevni raspored.";
+"Invalid location." = "Nevažeća lokacija.";
+"Invalid map location." = "Nevažeća lokacija na karti.";
+"Invalid repeat pattern or time zone." = "Nevažeći uzorak ponavljanja ili vremenska zona.";
+"Invalid video call link." = "Nevažeća veza videopoziva.";
+"The daily schedule must fit within one day." = "Dnevni raspored mora stati unutar jednog dana.";
+
+"Sign in to book this time." = "Prijavite se kako biste rezervirali ovaj termin.";

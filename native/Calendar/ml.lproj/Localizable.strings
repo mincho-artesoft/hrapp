@@ -1227,6 +1227,8 @@
 "Category" = "വിഭാഗം";
 "All categories" = "എല്ലാ വിഭാഗങ്ങളും";
 "Show in booking search" = "ബുക്കിംഗ് തിരയലിൽ കാണിക്കുക";
+"Description" = "വിവരണം";
+"Automatically confirm bookings" = "ബുക്കിങ്ങുകൾ സ്വയമേവ സ്ഥിരീകരിക്കുക";
 "Your booking calendar" = "നിങ്ങളുടെ ബുക്കിംഗ് കലണ്ടർ";
 "No matching calendars." = "പൊരുത്തപ്പെടുന്ന കലണ്ടറുകളില്ല.";
 
@@ -1400,3 +1402,16 @@
 
 "Upcoming" = "വരാനിരിക്കുന്നവ";
 "History" = "ചരിത്രം";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "അസാധുവായ മുഴുവൻ ദിവസത്തെ തീയതികളോ സമയ മേഖലയോ.";
+"Invalid all-day time slot." = "ദിവസം മുഴുവൻ സമയ സ്ലോട്ട് അസാധുവാണ്.";
+"Invalid confirmation setting." = "അസാധുവായ സ്ഥിരീകരണ ക്രമീകരണം.";
+"Invalid daily schedule." = "അസാധുവായ ദൈനംദിന ഷെഡ്യൂൾ.";
+"Invalid location." = "അസാധുവായ സ്ഥാനം.";
+"Invalid map location." = "മാപ്പ് ലൊക്കേഷൻ അസാധുവാണ്.";
+"Invalid repeat pattern or time zone." = "അസാധുവായ ആവർത്തന പാറ്റേൺ അല്ലെങ്കിൽ സമയ മേഖല.";
+"Invalid video call link." = "വീഡിയോ കോൾ ലിങ്ക് അസാധുവാണ്.";
+"The daily schedule must fit within one day." = "ദൈനംദിന ഷെഡ്യൂൾ ഒരു ദിവസത്തിനുള്ളിൽ യോജിച്ചതായിരിക്കണം.";
+
+"Sign in to book this time." = "ഈ സമയ സ്ലോട്ട് ബുക്ക് ചെയ്യാൻ സൈൻ ഇൻ ചെയ്യുക.";

@@ -1,8 +1,10 @@
+import { CalendarLocalization } from './calendar-localization';
+import { calendarHourCycle } from './calendar-format-preferences';
 import type { BookingDailyPattern } from '../../../../backend/src/booking/booking-daily-pattern';
 import { DestroyRef, computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { CalendarPlatformApiService, CalendarRepeatRule, WebCalendarEventDetails } from './calendar-platform-api.service';
 
-export interface BookingPurpose { appointmentType?:string; customType?:string }
+export interface BookingPurpose { calendarDescription?:string; appointmentType?:string; customType?:string }
 export interface BookingVenue {
   location?: string;
   structuredLocation?: WebCalendarEventDetails['structuredLocation'];
@@ -11,7 +13,7 @@ export interface BookingVenue {
 }
 export interface BookingSlot extends BookingVenue {
   myBookingId?: string;
-  title?:string; excludedStarts?:string[]; hoursOfDay?:number[]; dailyPattern?:BookingDailyPattern; allDay?:boolean;
+  title?:string; description?:string; excludedStarts?:string[]; hoursOfDay?:number[]; dailyPattern?:BookingDailyPattern; allDay?:boolean;
   id: string; start: string; end: string; timeZone?:string;
   rule?: Omit<CalendarRepeatRule,'frequency'> & {frequency:number};
 }
@@ -23,7 +25,11 @@ export interface Appointment extends BookingSlot, BookingPurpose {
 export function isBookingHistory(r: Appointment) {
   return r.status === 'declined' || r.status === 'past' || !!r.cancelledByGuest || Date.parse((r.proposal ?? r).end) <= Date.now();
 }
-export interface BookingCalendar extends BookingPurpose { id: string; title: string; listed?: boolean; revision: number; slots: BookingSlot[]; requests: Appointment[] }
+export function bookingHistory(requests: readonly Appointment[]) {
+  return requests.filter(isBookingHistory).sort((a, b) =>
+    Date.parse((b.proposal ?? b).start) - Date.parse((a.proposal ?? a).start));
+}
+export interface BookingCalendar extends BookingPurpose { id: string; title: string; listed?: boolean; autoConfirm?: boolean; revision: number; slots: BookingSlot[]; requests: Appointment[] }
 export interface BookingTimelineMove {
   calendarId: string;
   revision: number;
@@ -43,9 +49,18 @@ export function isBusySlot(slot: BookingSlot) { return slot.id.startsWith('busy/
 interface Workspace { calendars: BookingCalendar[]; appointments: Appointment[] }
 export const bookingID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 
+export function bookingPreferences(locale: CalendarLocalization) {
+  return {
+    language: locale.locale(), date: locale.datePreference(),
+    time: calendarHourCycle(locale.preferences()['time']) === 'h12' ? '12' : '24',
+    zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  };
+}
+
 @Injectable()
 export class BookingWorkspace {
   readonly api = inject(CalendarPlatformApiService);
+  private readonly locale = inject(CalendarLocalization);
   private readonly confirmed = signal<Workspace>({ calendars: [], appointments: [] });
   private readonly freePreviews = signal<Record<string, BookingCalendar>>({});
   private readonly freeWrites = new Map<string, Promise<void>>();
@@ -57,8 +72,7 @@ export class BookingWorkspace {
     r.proposal && r.calendarId && (r.status === 'accepted' || r.status === 'pending')));
   readonly upcoming = computed(() => this.data().appointments.filter(r => !isBookingHistory(r)).sort((a, b) =>
     Number(!!b.proposal) - Number(!!a.proposal) || Date.parse((a.proposal ?? a).start) - Date.parse((b.proposal ?? b).start)));
-  readonly history = computed(() => this.data().appointments.filter(isBookingHistory).sort((a, b) =>
-    Date.parse((b.proposal ?? b).start) - Date.parse((a.proposal ?? a).start)));
+  readonly history = computed(() => bookingHistory(this.data().appointments));
   readonly error = signal('');
   readonly loaded = signal(false);
   readonly pendingMoves = signal<BookingTimelineMove[]>([]);
@@ -187,6 +201,9 @@ export class BookingWorkspace {
       const token = this.api.token(), queued = this.freeWrites.get(suffix.split('/')[1]);
       if (queued) await queued;
       if (token !== this.api.token()) throw new Error('Sign in to continue.');
+    }
+    if (method === 'PUT') {
+      body = {...(body as object), notificationPreferences: bookingPreferences(this.locale)};
     }
     return this.api.nativeCalendarRequest<T>('/booking-calendars' + suffix, method, body);
   }

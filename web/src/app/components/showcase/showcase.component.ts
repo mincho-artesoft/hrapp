@@ -53,6 +53,7 @@ export interface ShowcaseStep {
 })
 export class ShowcaseComponent implements AfterViewInit, OnDestroy {
   @ViewChild('track', { static: true }) private trackRef!: ElementRef<HTMLElement>;
+  @ViewChild('stage', {static: true}) private stageRef!: ElementRef<HTMLElement>;
   @ViewChild('flow') private flowRef?: ElementRef<HTMLElement>;
   @ViewChildren('cover') private coverRefs!: QueryList<ElementRef<HTMLElement>>;
   @ViewChildren('fill') private fillRefs!: QueryList<ElementRef<HTMLElement>>;
@@ -150,8 +151,7 @@ export class ShowcaseComponent implements AfterViewInit, OnDestroy {
       if (!this.onScreen) return;
 
       const r = track.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const total = r.height - vh;
+      const total = r.height - this.stageRef.nativeElement.offsetHeight;
       if (total <= 0) return;
 
       const p = clamp(-r.top / total);
@@ -182,8 +182,8 @@ export class ShowcaseComponent implements AfterViewInit, OnDestroy {
   /** Jump the page to a given step. Also what clicking a side cover does. */
   goTo(index: number): void {
     const track = this.trackRef.nativeElement;
-    const total = track.offsetHeight - window.innerHeight;
-    const y = track.offsetTop + (total * (index + 0.5)) / this.steps().length;
+    const total = track.offsetHeight - this.stageRef.nativeElement.offsetHeight;
+    const y = window.scrollY + track.getBoundingClientRect().top + (total * (index + 0.5)) / this.steps().length;
     window.scrollTo({ top: y, behavior: 'smooth' });
   }
 

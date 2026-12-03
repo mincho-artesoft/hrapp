@@ -1225,6 +1225,8 @@
 "Category" = "カテゴリ";
 "All categories" = "すべてのカテゴリ";
 "Show in booking search" = "予約カレンダーの検索に表示";
+"Description" = "説明";
+"Automatically confirm bookings" = "予約を自動で確定";
 "Your booking calendar" = "自分の予約カレンダー";
 "No matching calendars." = "一致するカレンダーはありません。";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "今後の予約";
 "History" = "履歴";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "終日の日付またはタイムゾーンが無効です。";
+"Invalid all-day time slot." = "終日の時間枠が無効です。";
+"Invalid confirmation setting." = "確認設定が無効です。";
+"Invalid daily schedule." = "毎日のスケジュールが無効です。";
+"Invalid location." = "無効な場所です。";
+"Invalid map location." = "地図の位置が無効です。";
+"Invalid repeat pattern or time zone." = "無効な繰り返しパターンまたはタイムゾーンです。";
+"Invalid video call link." = "ビデオ通話のリンクが無効です。";
+"The daily schedule must fit within one day." = "毎日のスケジュールは 1 日以内に収まる必要があります。";
+
+"Sign in to book this time." = "サインインしてこの時間帯を予約してください。";

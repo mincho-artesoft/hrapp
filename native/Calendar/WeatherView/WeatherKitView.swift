@@ -391,8 +391,8 @@ struct WeatherKitView: View {
             AppLocalEventEditorView(target: target)
                 .environment(\.colorScheme, eventEditorColorScheme ?? .dark)
         }
-        .alert("Calendar", isPresented: $noWritableCalendar) {
-            Button("OK", role: .cancel) { }
+        .appDialog(Text("Calendar"), isPresented: $noWritableCalendar) {
+            DialogAction("OK", role: .cancel) { }
         } message: {
             Text("Add a writable calendar first.")
         }

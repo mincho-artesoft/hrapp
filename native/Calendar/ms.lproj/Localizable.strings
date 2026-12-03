@@ -1225,6 +1225,8 @@
 "Category" = "Kategori";
 "All categories" = "Semua kategori";
 "Show in booking search" = "Paparkan dalam carian tempahan";
+"Description" = "Penerangan";
+"Automatically confirm bookings" = "Sahkan tempahan secara automatik";
 "Your booking calendar" = "Kalendar tempahan anda";
 "No matching calendars." = "Tiada kalendar yang sepadan.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Akan datang";
 "History" = "Sejarah";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Tarikh atau zon waktu sepanjang hari tidak sah.";
+"Invalid all-day time slot." = "Slot masa sepanjang hari tidak sah.";
+"Invalid confirmation setting." = "Tetapan pengesahan tidak sah.";
+"Invalid daily schedule." = "Jadual harian tidak sah.";
+"Invalid location." = "Lokasi tidak sah.";
+"Invalid map location." = "Lokasi peta tidak sah.";
+"Invalid repeat pattern or time zone." = "Corak ulangan atau zon waktu tidak sah.";
+"Invalid video call link." = "Pautan panggilan video tidak sah.";
+"The daily schedule must fit within one day." = "Jadual harian mesti sesuai dalam satu hari.";
+
+"Sign in to book this time." = "Log masuk untuk menempah slot masa ini.";

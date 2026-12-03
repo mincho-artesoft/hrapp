@@ -164,6 +164,7 @@ struct CalendarApp: App {
                 }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     guard let url = activity.webpageURL else { return }
+                    if let booking = BookingEmailLink(url: url) { booking.open(); return }
                     if let webAuth = WebAuthChallengePayload(url: url) {
                         pendingWebAuthChallenge = webAuth
                         return
@@ -179,6 +180,7 @@ struct CalendarApp: App {
                     }
                 }
                 .onOpenURL { url in
+                    if let booking = BookingEmailLink(url: url) { booking.open(); return }
                     if let webAuth = WebAuthChallengePayload(url: url) {
                         pendingWebAuthChallenge = webAuth
                         return

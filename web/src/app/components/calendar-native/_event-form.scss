@@ -61,6 +61,9 @@
   background: none;
   color: var(--cal-text);
 }
+.native-form-row:has(> cc-choice) { padding-block: 0; }
+.native-form-row > cc-choice { min-width: 0; }
+.native-form-row > span + cc-choice { max-width: 60%; }
 .native-form-row + .native-form-row {
   border-top: 1px solid var(--cal-line);
 }

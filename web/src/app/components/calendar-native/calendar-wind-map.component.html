@@ -13,7 +13,7 @@
   </div>
 </section>
 
-<dialog #mapDialog (close)="resetView()" (cancel)="cancel($event)" [attr.aria-label]="'Map layers' | nativeText" [class.temperature]="layer()==='temperature'">
+<cc-dialog #mapDialog (close)="resetView()" (cancel)="cancel($event)" [attr.aria-label]="'Map layers' | nativeText" [class.temperature]="layer()==='temperature'">
   @if (expanded()) {
     <cc-weather-map-surface #surface class="map fullscreen" tabindex="0" [place]="place()" [field]="field()" [interactive]="true"
       [layer]="layer()" [position]="layer()==='wind'?position():nowIndex()" [animated]="!panel()"
@@ -113,4 +113,4 @@
       }
     }
   }
-</dialog>
+</cc-dialog>

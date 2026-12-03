@@ -1,3 +1,4 @@
+import { CalendarDialogComponent } from './calendar-dialog.component';
 import { CalendarAnchoredMenuDirective } from './calendar-anchored-menu.directive';
 import { CalendarNativeTextPipe } from "../../core/calendar-localization";
 import {
@@ -20,12 +21,13 @@ export interface CalendarChoice {
 @Component({
   selector: "cc-choice",
   standalone: true,
-  imports: [CalendarAnchoredMenuDirective,CalendarSymbolComponent, CalendarNativeTextPipe],
+  imports: [CalendarDialogComponent, CalendarAnchoredMenuDirective,CalendarSymbolComponent, CalendarNativeTextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<button
       type="button"
       #trigger class="choice-value" [class.symbol-choice]="!!triggerSymbol()"
       [attr.aria-label]="label() | nativeText"
+      [attr.aria-description]="selectedOption()?.color ? selectedLabel() : (selectedLabel() | nativeText)"
       [disabled]="disabled()"
       aria-haspopup="menu"
       [attr.aria-expanded]="open()"
@@ -35,12 +37,12 @@ export interface CalendarChoice {
       @if (rowLabel()) { <span class="row-label">{{ label() | nativeText }}</span> }
       @if(triggerSymbol()){<cc-symbol class="trigger-icon" [name]="triggerSymbol()!" /><cc-symbol name="chevron.down" />}
       @else if (selectedOption()?.color) {
-        <i class="color-dot" [style.background]="selectedOption()?.color"></i><span class="calendar-name">{{ selectedLabel() }}</span><cc-symbol name="chevron.up.chevron.down" />
+        <i class="color-dot" [style.background]="selectedOption()?.color"></i><span class="calendar-name">{{ selectedLabel() }}</span><cc-symbol name="chevron.up.chevron.down" [pointSize]="11" />
       }
-      @else { {{ selectedLabel() | nativeText }}<cc-symbol name="chevron.up.chevron.down" /> }
+      @else { <span class="selection">{{ selectedLabel() | nativeText }}</span><cc-symbol name="chevron.up.chevron.down" [pointSize]="11" /> }
     </button>
     @if (open()) {
-      <dialog
+      <cc-dialog
         class="choice-menu calendar-scroll-list"
         role="menu"
         [ccAnchoredMenu]="trigger" (dismissMenu)="close()"
@@ -66,7 +68,7 @@ export interface CalendarChoice {
             @else { <span>{{ option.label | nativeText }}</span> }
           </button>
         }
-      </dialog>
+      </cc-dialog>
     }`,
   styles: [
     `
@@ -76,14 +78,14 @@ export interface CalendarChoice {
         max-width: 100%;
       }
       .color-dot { width:18px; height:18px; flex:none; border-radius:50%; }
-      .calendar-name { color:var(--cal-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-      .choice-value:has(.color-dot) { max-width:100%; }
+      .calendar-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .choice-value .color-dot { width:11px; height:11px; }
       .choice-menu button:has(.color-dot) { overflow-wrap:anywhere; }
       .choice-value {
-        color: var(--choice-tint, var(--cal-blue, #2168de));
+        color: var(--choice-tint, var(--cal-muted));
         display: flex;
         align-items: center;
-        gap: 7px;
+        gap: 4px;
         border: 0;
         background: none;
         font: inherit;
@@ -91,8 +93,19 @@ export interface CalendarChoice {
         padding: 8px 0;
       }
       :host:has(.row-label), .choice-value:has(.row-label) { width: 100%; }
-      .choice-value:has(.row-label) { min-height: 44px; padding: 0; }
-      .row-label { flex: 1; text-align: start; color: var(--cal-text); }
+      .choice-value:not(.symbol-choice) {
+        max-width: 100%;
+        min-height: 44px;
+        padding: 0;
+        font-size: 17px;
+        font-weight: 400;
+        line-height: 22px;
+        text-align: end;
+      }
+      :host(.access-choice) .choice-value { font-size: 15px; font-weight: 600; }
+      .selection, .row-label { min-width: 0; overflow-wrap: anywhere; }
+      .choice-value cc-symbol { flex: none; }
+      .row-label { flex: 1 0 40%; margin-inline-end: 4px; text-align: start; color: var(--cal-text); }
       .choice-value.symbol-choice { background: #1c1c1e; color:white; border-radius:15px; padding:6px; gap:4px; }
       .choice-value.symbol-choice .trigger-icon {width:20px; height:18px;}
       .choice-value:disabled {color:var(--cal-muted);cursor:default;}
@@ -127,6 +140,7 @@ export interface CalendarChoice {
         gap: 12px;
         text-align: start;
         font: inherit;
+        font-size: 17px;
         color: var(--cal-text);
         background: transparent;
         cursor: pointer;

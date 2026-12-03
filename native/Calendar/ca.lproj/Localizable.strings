@@ -1227,6 +1227,8 @@
 "Category" = "Categoria";
 "All categories" = "Totes les categories";
 "Show in booking search" = "Mostra a la cerca de reserves";
+"Description" = "Descripció";
+"Automatically confirm bookings" = "Confirma les reserves automàticament";
 "Your booking calendar" = "El teu calendari de reserves";
 "No matching calendars." = "No s’ha trobat cap calendari.";
 
@@ -1400,3 +1402,16 @@
 
 "Upcoming" = "Properes";
 "History" = "Historial";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Dates de tot el dia o zona horària no vàlides.";
+"Invalid all-day time slot." = "La franja horària de tot el dia no és vàlida.";
+"Invalid confirmation setting." = "Configuració de confirmació no vàlida.";
+"Invalid daily schedule." = "Horari diari no vàlid.";
+"Invalid location." = "Ubicació no vàlida.";
+"Invalid map location." = "La ubicació del mapa no és vàlida.";
+"Invalid repeat pattern or time zone." = "El patró de repetició o la zona horària no són vàlids.";
+"Invalid video call link." = "L'enllaç de videotrucada no és vàlid.";
+"The daily schedule must fit within one day." = "L'horari diari ha d'ajustar-se en un dia.";
+
+"Sign in to book this time." = "Inicieu la sessió per reservar aquesta franja horària.";

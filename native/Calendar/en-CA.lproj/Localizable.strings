@@ -1225,6 +1225,8 @@
 "Category" = "Category";
 "All categories" = "All categories";
 "Show in booking search" = "Show in booking search";
+"Description" = "Description";
+"Automatically confirm bookings" = "Automatically confirm bookings";
 "Your booking calendar" = "Your booking calendar";
 "No matching calendars." = "No matching calendars.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Upcoming";
 "History" = "History";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Invalid all-day dates or time zone.";
+"Invalid all-day time slot." = "Invalid all-day time slot.";
+"Invalid confirmation setting." = "Invalid confirmation setting.";
+"Invalid daily schedule." = "Invalid daily schedule.";
+"Invalid location." = "Invalid location.";
+"Invalid map location." = "Invalid map location.";
+"Invalid repeat pattern or time zone." = "Invalid repeat pattern or time zone.";
+"Invalid video call link." = "Invalid video call link.";
+"The daily schedule must fit within one day." = "The daily schedule must fit within one day.";
+
+"Sign in to book this time." = "Sign in to book this time.";

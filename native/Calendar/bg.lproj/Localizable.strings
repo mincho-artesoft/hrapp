@@ -1350,6 +1350,8 @@
 "Category" = "Категория";
 "All categories" = "Всички категории";
 "Show in booking search" = "Показвай в търсенето на календари за резервации";
+"Description" = "Описание";
+"Automatically confirm bookings" = "Автоматично потвърждаване на резервации";
 "Your booking calendar" = "Твой календар за резервации";
 "No matching calendars." = "Няма намерени календари.";
 "Proposed change" = "Предложена промяна";
@@ -1402,3 +1404,16 @@
 
 "Upcoming" = "Предстоящи";
 "History" = "История";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Датите за целодневната резервация или часовата зона са невалидни.";
+"Invalid all-day time slot." = "Невалиден интервал за целодневна резервация.";
+"Invalid confirmation setting." = "Невалидна настройка за потвърждение.";
+"Invalid daily schedule." = "Невалиден дневен график.";
+"Invalid location." = "Невалидно местоположение.";
+"Invalid map location." = "Невалидно местоположение на картата.";
+"Invalid repeat pattern or time zone." = "Невалидно правило за повторение или часова зона.";
+"Invalid video call link." = "Невалидна връзка за видеоразговор.";
+"The daily schedule must fit within one day." = "Дневният график трябва да е в рамките на един ден.";
+
+"Sign in to book this time." = "Влез в акаунта си, за да запазиш този час.";

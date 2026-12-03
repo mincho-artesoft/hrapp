@@ -1,5 +1,5 @@
 <section class="showcase" id="showcase" #track [style.--steps]="steps().length">
-  <div class="showcase__sticky">
+  <div class="showcase__sticky" #stage>
     <div class="showcase__glow" [style.--hue]="steps()[active()].hue" aria-hidden="true"></div>
 
     <div class="showcase__inner shell">
@@ -14,8 +14,8 @@
               <h2 class="panel__title">{{ step.title }}</h2>
               <p class="panel__body">{{ step.body }}</p>
               <ul class="panel__bullets">
-                @for (b of step.bullets; track b; let bi = $index) {
-                  <li [style.--i]="bi">
+                @for (b of step.bullets; track b) {
+                  <li>
                     <svg viewBox="0 0 20 20" aria-hidden="true">
                       <path fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round"

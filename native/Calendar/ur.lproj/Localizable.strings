@@ -1227,6 +1227,8 @@
 "Category" = "زمرہ";
 "All categories" = "تمام زمرے";
 "Show in booking search" = "بکنگ کی تلاش میں دکھائیں";
+"Description" = "تفصیل";
+"Automatically confirm bookings" = "بکنگ کی خودکار تصدیق کریں";
 "Your booking calendar" = "آپ کا بکنگ کیلنڈر";
 "No matching calendars." = "کوئی مماثل کیلنڈر نہیں ملا۔";
 
@@ -1400,3 +1402,16 @@
 
 "Upcoming" = "آئندہ";
 "History" = "سابقہ ریکارڈ";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "دن بھر کی غلط تاریخیں یا ٹائم زون۔";
+"Invalid all-day time slot." = "غلط پورے دن کا ٹائم سلاٹ۔";
+"Invalid confirmation setting." = "غلط تصدیقی ترتیب۔";
+"Invalid daily schedule." = "غلط یومیہ شیڈول۔";
+"Invalid location." = "غلط مقام۔";
+"Invalid map location." = "غلط نقشہ کا مقام۔";
+"Invalid repeat pattern or time zone." = "غلط ریپیٹ پیٹرن یا ٹائم زون۔";
+"Invalid video call link." = "غلط ویڈیو کال لنک۔";
+"The daily schedule must fit within one day." = "روزانہ کا شیڈول ایک دن کے اندر فٹ ہونا چاہیے۔";
+
+"Sign in to book this time." = "اس ٹائم سلاٹ کو بک کرنے کے لیے سائن ان کریں۔";

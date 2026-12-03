@@ -55,14 +55,12 @@ struct SharedCalendarInvitationView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
-        .alert(item: $importAlert) { alert in
+        .appDialog(item: $importAlert) { alert in
             switch alert {
             case .failed(let message):
-                Alert(
+                AppDialog(
                     title: Text("Unable to add calendar"),
-                    message: Text(message),
-                    dismissButton: .default(Text("OK"))
-                )
+                    message: Text(message)) { DialogAction("OK") {} }
             }
         }
         .presentationDetents([.medium, .large])

@@ -2,7 +2,7 @@
 #if os(macOS)
 import SwiftUI
 
-/// App-owned dropdowns share the saved accent on every platform. Mac's native
+/// Closed values match the event editor. Mac’s native
 /// NSMenu selection ignores SwiftUI tint, so its choices use our menu surface.
 /// Public subview tags preserve the existing bindings and localized labels.
 struct AppPicker<Value: Hashable, Content: View>: View {
@@ -14,7 +14,6 @@ struct AppPicker<Value: Hashable, Content: View>: View {
     @State private var presented = false
     @State private var focused: Value?
     @FocusState private var keyboardFocus: Bool
-    @Environment(\.font) private var inheritedFont
 
     init(_ title: LocalizedStringKey, selection: Binding<Value>, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -39,19 +38,20 @@ struct AppPicker<Value: Hashable, Content: View>: View {
         Group(subviews: content) { choices in
             Button { presented = true } label: {
                 HStack {
-                    if !hidesLabel { Text(title).foregroundStyle(.primary); Spacer(minLength: 12) }
-                    HStack(spacing: compactSecondaryLabel ? 5 : 6) {
+                    if !hidesLabel { Text(title).foregroundStyle(Color.primary); Spacer(minLength: 12) }
+                    HStack(spacing: compactSecondaryLabel ? 5 : 4) {
                         ForEach(choices) { choice in
                             if choice.containerValues.hasTag(selection) {
-                                choice.foregroundStyle(compactSecondaryLabel ? AnyShapeStyle(Color.secondary) : AnyShapeStyle(Color.appBlue))
+                                choice.foregroundStyle(Color.secondary)
                             }
                         }
                         Image(systemName: "chevron.up.chevron.down")
-                            .font(compactSecondaryLabel ? CalendarTypography.caption2.weight(.bold) : .caption2)
+                            .font(CalendarTypography.caption2.weight(.semibold))
+                            .accessibilityHidden(true)
                     }
-                    .font(compactSecondaryLabel ? CalendarTypography.subheadline.weight(.semibold) : inheritedFont)
-                    .adaptiveSingleLine()
-                    .foregroundStyle(.appBlue)
+                    .font(compactSecondaryLabel ? CalendarTypography.subheadline.weight(.semibold) : CalendarTypography.body)
+                    .lineLimit(1).truncationMode(.tail)
+                    .foregroundStyle(Color.secondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: compactSecondaryLabel ? 0 : 30, alignment: .trailing)
                 .contentShape(Rectangle())
@@ -102,7 +102,7 @@ struct AppPicker<Value: Hashable, Content: View>: View {
                 Picker(title, selection: $selection) { content }
             }
         }
-        .tint(.appBlue)
+        .tint(.secondary)
         #endif
     }
 

@@ -1,3 +1,4 @@
+import { CalendarLocalization, CalendarNativeTextPipe } from './core/calendar-localization';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -33,7 +34,7 @@ declare global {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, HeaderComponent, FooterComponent, AppStoreBridgeComponent],
+  imports: [CalendarNativeTextPipe, RouterOutlet, HeaderComponent, FooterComponent, AppStoreBridgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
@@ -50,6 +51,8 @@ export class AppComponent {
   readonly mainHref = computed(() => `${this.active.currentPath()}#main`);
   private readonly adsense = inject(AdsenseService);
 
+  private readonly localization = inject(CalendarLocalization);
+
   constructor() {
     afterNextRender(() => {
       this.tagStoreAnchors();
@@ -57,7 +60,10 @@ export class AppComponent {
     if (this.browser) {
       this.router.events
         .pipe(filter((e) => e instanceof NavigationEnd))
-        .subscribe(() => setTimeout(() => this.tagStoreAnchors(), 0));
+        .subscribe(() => {
+          if (!this.isCalendarWorkspace()) void this.localization.loadLanguage(this.active.locale().hreflang);
+          setTimeout(() => this.tagStoreAnchors(), 0);
+        });
     }
   }
 

@@ -1227,6 +1227,8 @@
 "Category" = "Категорія";
 "All categories" = "Усі категорії";
 "Show in booking search" = "Показувати в пошуку календарів для запису";
+"Description" = "Описание";
+"Automatically confirm bookings" = "Автоматично підтверджувати бронювання";
 "Your booking calendar" = "Ваш календар для запису";
 "No matching calendars." = "Відповідних календарів не знайдено.";
 
@@ -1400,3 +1402,16 @@
 
 "Upcoming" = "Майбутні";
 "History" = "Історія";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Неправильні дати події на весь день або часовий пояс.";
+"Invalid all-day time slot." = "Неправильний часовий інтервал на весь день.";
+"Invalid confirmation setting." = "Недійсне налаштування підтвердження.";
+"Invalid daily schedule." = "Невірний розклад дня.";
+"Invalid location." = "Недійсне розташування.";
+"Invalid map location." = "Недійсне розташування на карті.";
+"Invalid repeat pattern or time zone." = "Недійсний шаблон повторення або часовий пояс.";
+"Invalid video call link." = "Недійсне посилання на відеодзвінок.";
+"The daily schedule must fit within one day." = "Розпорядок дня повинен укладатися в один день.";
+
+"Sign in to book this time." = "Увійдіть, щоб забронювати цей час.";

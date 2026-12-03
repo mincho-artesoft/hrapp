@@ -35,7 +35,7 @@ export class APNsService {
     return this.cached.jwt;
   }
 
-  async send(device: { token: string; environment: PushEnvironment }, payload: any, collapseId: string): Promise<APNsResult> {
+  async send(device: { token: string; environment: PushEnvironment }, payload: any, collapseId: string, expiresAt = Date.now() + 86400_000): Promise<APNsResult> {
     const jwt = await this.authorization();
     const body = JSON.stringify(payload);
     if (Buffer.byteLength(body) > 4096) throw new Error('APNs payload too large');
@@ -58,7 +58,7 @@ export class APNsService {
         authorization: `bearer ${jwt}`,
         'apns-topic': 'Deksan.CalendarASD',
         'apns-push-type': 'alert', 'apns-priority': '10',
-        'apns-expiration': String(Math.floor(Date.now() / 1000) + 86400),
+        'apns-expiration': String(Math.floor(expiresAt / 1000)),
         'apns-collapse-id': collapseId,
       });
       let status = 0;

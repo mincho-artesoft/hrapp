@@ -1227,6 +1227,8 @@
 "Category" = "Санат";
 "All categories" = "Барлық санаттар";
 "Show in booking search" = "Брондау іздеуінде көрсету";
+"Description" = "Сипаттама";
+"Automatically confirm bookings" = "Броньдарды автоматты түрде растау";
 "Your booking calendar" = "Сіздің брондау күнтізбеңіз";
 "No matching calendars." = "Сәйкес күнтізбелер табылмады.";
 
@@ -1400,3 +1402,16 @@
 
 "Upcoming" = "Алдағы брондаулар";
 "History" = "Тарих";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Күндізгі күндер немесе уақыт белдеуі жарамсыз.";
+"Invalid all-day time slot." = "Күндізгі уақыт аралығы жарамсыз.";
+"Invalid confirmation setting." = "Жарамсыз растау параметрі.";
+"Invalid daily schedule." = "Күнделікті кесте жарамсыз.";
+"Invalid location." = "Жарамсыз орын.";
+"Invalid map location." = "Жарамсыз карта орны.";
+"Invalid repeat pattern or time zone." = "Қайталау үлгісі немесе уақыт белдеуі жарамсыз.";
+"Invalid video call link." = "Бейне қоңырау сілтемесі жарамсыз.";
+"The daily schedule must fit within one day." = "Күнделікті кесте бір күн ішінде болуы керек.";
+
+"Sign in to book this time." = "Осы уақыт аралығын брондау үшін жүйеге кіріңіз.";

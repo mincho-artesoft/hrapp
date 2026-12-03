@@ -1227,6 +1227,8 @@
 "Category" = "Kategorija";
 "All categories" = "Vse kategorije";
 "Show in booking search" = "Prikaži v iskanju rezervacij";
+"Description" = "Opis";
+"Automatically confirm bookings" = "Samodejno potrdi rezervacije";
 "Your booking calendar" = "Vaš koledar rezervacij";
 "No matching calendars." = "Ni ujemajočih se koledarjev.";
 
@@ -1400,3 +1402,16 @@
 
 "Upcoming" = "Prihajajoče";
 "History" = "Zgodovina";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Neveljavni celodnevni datumi ali časovni pas.";
+"Invalid all-day time slot." = "Neveljaven celodnevni termin.";
+"Invalid confirmation setting." = "Neveljavna nastavitev potrditve.";
+"Invalid daily schedule." = "Neveljaven dnevni urnik.";
+"Invalid location." = "Neveljavna lokacija.";
+"Invalid map location." = "Neveljavna lokacija na zemljevidu.";
+"Invalid repeat pattern or time zone." = "Neveljaven vzorec ponavljanja ali časovni pas.";
+"Invalid video call link." = "Neveljavna povezava za videoklic.";
+"The daily schedule must fit within one day." = "Dnevni urnik mora ustrezati enemu dnevu.";
+
+"Sign in to book this time." = "Prijavite se, da rezervirate ta termin.";

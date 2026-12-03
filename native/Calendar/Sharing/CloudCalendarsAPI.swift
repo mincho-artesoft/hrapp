@@ -993,7 +993,20 @@ enum CloudCalendarsAPI {
     }
 
     static func bookingRequest<T: Decodable>(_ path: String, method: String = "GET", body: [String: any Sendable]? = nil, session: Session) async throws -> T {
-        try await send("/booking-calendars" + path, method: method, body: body, bearer: session.deviceToken)
+        var payload = body
+        if method == "PUT" {
+            let preferences = await MainActor.run {
+                let prefs = AppPreferences.shared
+                let cycle = prefs.timeFormat == .system ? Locale.current.hourCycle : prefs.presentationLocale.hourCycle
+                return ["language": AppPreferences.formattingLanguageIdentifier,
+                        "date": prefs.dateFormat.rawValue,
+                        "time": cycle == .oneToTwelve || cycle == .zeroToEleven ? "12" : "24",
+                        "zone": TimeZone.current.identifier]
+            }
+            if payload == nil { payload = [:] }
+            payload?["notificationPreferences"] = preferences
+        }
+        return try await send("/booking-calendars" + path, method: method, body: payload, bearer: session.deviceToken)
     }
 
     // MARK: - Transport

@@ -69,12 +69,12 @@ struct SharedInvitationCalendarPicker: View {
 
                             Text(calendar.title)
                                 .lineLimit(1)
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(Color.secondary)
                         }
 
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tint)
+                            .foregroundStyle(Color.secondary)
                     }
                 }
                 .buttonStyle(.plain)

@@ -74,7 +74,7 @@ for (const target of targets) {
 const brands = new Set(['Cloud Calendars', ' Weather']);
 // Detect direct literal keys in the common SwiftUI and Foundation APIs.
 // Interpolations and keys assembled at runtime need separate review.
-const literalCall = /(?:\b(?:Text|Label|Button|Toggle|TextField|SecureField|Section|ContentUnavailableView|ColorPicker|LocalizedStringKey|AppToolbarTextButton|AppPicker|preferenceLabel|actionRow|sharingRow|providerButton|menuRow|dateRow|alertRow|navigationTitle|accessibilityLabel|accessibilityHint|help|alert|confirmationDialog|NSLocalizedString|localizedEventEditorString)\s*\(\s*|\bString\s*\(\s*localized:\s*)"((?:\\.|[^"\\])*)"(?=\s*[,\)])/g;
+const literalCall = /(?:\b(?:Text|Label|Button|Toggle|TextField|SecureField|Section|ContentUnavailableView|ColorPicker|LocalizedStringKey|AppToolbarTextButton|AppPicker|preferenceLabel|actionRow|sharingRow|providerButton|menuRow|dateRow|alertRow|navigationTitle|accessibilityLabel|accessibilityHint|help|appDialog|DialogAction|alert|confirmationDialog|NSLocalizedString|localizedEventEditorString)\s*\(\s*|\bString\s*\(\s*localized:\s*)"((?:\\.|[^"\\])*)"(?=\s*[,\)])/g;
 const conditionalCall = /\b(?:LocalizedStringKey|NSLocalizedString)\([^"\n()]+\?\s*"((?:\\.|[^"\\])*)"\s*:\s*"((?:\\.|[^"\\])*)"/g;
 const files = execFileSync('rg', ['--files', ...targets, '-g', '*.swift'], { cwd: root, encoding: 'utf8' }).trim().split('\n');
 for (const file of files) {

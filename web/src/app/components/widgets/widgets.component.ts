@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
-import { RevealDirective, RevealStaggerDirective } from '../../core/reveal.directive';
 import { TiltDirective } from '../../core/tilt.directive';
 import { InViewVideoDirective } from '../../core/in-view-video.directive';
 
@@ -22,7 +21,7 @@ import { WIDGETS_SINCE } from '../../core/app-facts';
 @Component({
   selector: 'app-widgets',
   standalone: true,
-  imports: [RevealDirective, RevealStaggerDirective, TiltDirective, InViewVideoDirective],
+  imports: [TiltDirective, InViewVideoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './widgets.component.html',
   styleUrl: './widgets.component.scss',

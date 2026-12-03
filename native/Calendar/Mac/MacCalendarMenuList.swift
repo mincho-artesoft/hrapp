@@ -94,9 +94,9 @@ struct MacCalendarMenuList: View {
                     }.padding(.horizontal, 16).padding(.vertical, 8)
                 }
             }.font(CalendarTypography.body).buttonStyle(.plain)
-            .alert("Permission required", isPresented: $showCalendarPermission) {
-                Button("Open Settings") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!) }
-                Button("Cancel", role: .cancel) {}
+            .appDialog(Text("Permission required"), isPresented: $showCalendarPermission) {
+                DialogAction("Open Settings") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!) }
+                DialogAction("Cancel", role: .cancel) {}
             } message: {
                 Text("Allow full calendar access for Cloud Calendars in Settings to create an iCloud calendar.")
             }

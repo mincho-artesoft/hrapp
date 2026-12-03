@@ -3,15 +3,14 @@
 @include calendar-sheet.layout;
 
 :host { display: contents; }
-dialog.native-sheet {
+cc-dialog.native-sheet {
   margin: auto;
   padding: 0;
   max-width: calc(100% - 32px);
   color: var(--cal-text);
   font: 17px/1.35 var(--font-body);
 }
-dialog:not([open]) { display: none; }
-dialog::backdrop { background: #0006; backdrop-filter: blur(2px); }
+cc-dialog:not([open]) { display: none; }
 
 button { border: 0; font: inherit; cursor: pointer; }
 button:disabled { opacity: .45; cursor: default; }
@@ -91,7 +90,7 @@ button:focus-visible { outline: 2px solid var(--cal-blue); outline-offset: 3px; 
   width: 17px;
 }
 
-:host-context(.phone-layout) dialog.native-sheet {
+:host-context(.phone-layout) cc-dialog.native-sheet {
   margin: auto 0 0;
   width: 100%;
   max-width: 100%;

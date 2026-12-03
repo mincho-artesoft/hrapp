@@ -76,6 +76,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         let eventIdentifier = userInfo["eventIdentifier"] as? String
         let calendarIdentifier = userInfo["calendarIdentifier"] as? String
         let eventStartDate = userInfo["eventStartDate"] as? TimeInterval
+        let bookingMode = userInfo["bookingMode"] as? String
         let pendingInvitationID = userInfo["pendingEventInvitationID"] as? String
         let pendingCalendarInvitationID = userInfo["pendingCalendarInvitationID"] as? String
         let notificationIdentifier = response.notification.request.identifier
@@ -85,6 +86,12 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
             // so both notification handling and completion must stay on the main thread.
             defer { completionHandler() }
 
+            if let bookingMode, let mode = BookingViewMode(rawValue: bookingMode) {
+                UserDefaults.standard.set(mode.rawValue, forKey: BookingViewMode.preferenceKey)
+                UserDefaults.standard.set(CalendarHeaderMode.bookings.rawValue, forKey: "selectedTabRoot")
+                NotificationCenter.default.post(name: .openBookingNotification, object: mode)
+                return
+            }
             if pendingInvitationID != nil
                 || pendingCalendarInvitationID != nil
                 || notificationIdentifier.hasPrefix("shared.event.invitation.")

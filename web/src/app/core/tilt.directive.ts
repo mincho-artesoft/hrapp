@@ -44,6 +44,8 @@ export class TiltDirective implements AfterViewInit, OnDestroy {
   private active = false;
   private enabled = false;
 
+  private pointerX = 0;
+  private pointerY = 0;
   private targetX = 0;
   private targetY = 0;
   private curX = 0;
@@ -76,14 +78,19 @@ export class TiltDirective implements AfterViewInit, OnDestroy {
     cancelAnimationFrame(this.raf);
   }
 
-  private readonly onEnter = (): void => {
-    this.targetAmount = 1;
-    (this.host.nativeElement as HTMLElement).style.willChange = 'transform';
-    this.startLoop();
+  private readonly onEnter = (e: PointerEvent): void => {
+    // Scrolling can bring a card under a stationary pointer.
+    this.pointerX = e.clientX;
+    this.pointerY = e.clientY;
   };
 
   private readonly onMove = (e: PointerEvent): void => {
+    if (e.pointerType === 'touch' || (e.clientX === this.pointerX && e.clientY === this.pointerY)) return;
+    this.pointerX = e.clientX;
+    this.pointerY = e.clientY;
+    this.targetAmount = 1;
     const el = this.host.nativeElement as HTMLElement;
+    el.style.willChange = 'transform';
     const r = el.getBoundingClientRect();
     const nx = clamp((e.clientX - r.left) / Math.max(1, r.width));
     const ny = clamp((e.clientY - r.top) / Math.max(1, r.height));
@@ -98,6 +105,7 @@ export class TiltDirective implements AfterViewInit, OnDestroy {
   };
 
   private readonly onLeave = (): void => {
+    if (!this.targetAmount) return;
     this.targetAmount = 0;
     this.targetX = 0;
     this.targetY = 0;

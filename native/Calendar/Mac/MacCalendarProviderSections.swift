@@ -22,17 +22,17 @@ struct MacCalendarProviderSections: View {
                 googleCalID: target.remoteID, user: target.account, calendarTitle: target.title)
                 .calendarSharingSheetSize()
         }
-        .alert("Unable to Sign Out", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK", role: .cancel) { error = nil }
+        .appDialog(Text("Unable to Sign Out"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            DialogAction("OK", role: .cancel) { error = nil }
         } message: { Text(error ?? "") }
-        .confirmationDialog("Sign out", isPresented: Binding(get: { disconnecting != nil }, set: { if !$0 { disconnecting = nil } })) {
-            Button("Sign out", role: .destructive) {
+        .appDialog(Text("Sign out"), isPresented: Binding(get: { disconnecting != nil }, set: { if !$0 { disconnecting = nil } })) {
+            DialogAction("Sign out", role: .destructive) {
                 if let account = disconnecting {
                     do { try providers.disconnect(account) } catch { self.error = error.localizedDescription }
                 }
                 disconnecting = nil
             }
-            Button("Cancel", role: .cancel) { disconnecting = nil }
+            DialogAction("Cancel", role: .cancel) { disconnecting = nil }
         } message: { Text("This stops calendar syncing on this Mac. Calendars in your Google or Microsoft account are kept.") }
     }
 

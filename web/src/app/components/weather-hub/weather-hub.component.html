@@ -1,19 +1,19 @@
 <section class="weather section" id="weather" #root>
   <div class="shell">
     <header class="weather__head">
-      <p class="eyebrow" appReveal="fade">{{ copy().eyebrow }}</p>
-      <h2 class="section-title" appReveal="up" [revealDelay]="60">
+      <p class="eyebrow">{{ copy().eyebrow }}</p>
+      <h2 class="section-title">
         {{ copy().title[0] }}<br />
         <span class="grad-warm">{{ copy().title[1] }}</span>
       </h2>
-      <p class="section-lead" appReveal="up" [revealDelay]="130">{{ copy().lead }}</p>
+      <p class="section-lead">{{ copy().lead }}</p>
     </header>
 
     <p class="hourly__hint">{{ copy().demoLabel }}</p>
 
     <div class="weather__body">
       <!-- ------------------------------------------------------- device -->
-      <div class="weather__device" appReveal="left">
+      <div class="weather__device">
         <div appTilt [tiltMax]="6" [tiltLift]="18">
           <app-device-frame
             size="lg"
@@ -24,15 +24,18 @@
       </div>
 
       <!-- ------------------------------------------------------- panels -->
-      <div class="weather__panels">
+      <div class="weather__panels" [attr.dir]="localization.direction()" [attr.lang]="localization.locale()">
         <!-- Hourly strip -->
-        <div class="card hourly" [class.is-loading]="loading()" appReveal="right">
+        @let data = forecast();
+        <div class="card hourly">
           <div class="hourly__head">
             <div>
-              <span class="hourly__place">{{ placeLine }}</span>
-              <span class="hourly__cond">{{ conditionLine }}</span>
+              <span class="hourly__place">{{ (data?.place ?? place()).name }}</span>
+              <span class="hourly__cond">
+                @if (data) { {{ rangeLabel('H: %d°', data.high) }} · {{ rangeLabel('L: %d°', data.low) }} } @else { &nbsp; }
+              </span>
             </div>
-            <span class="hourly__now">{{ nowTemp }}<sup>°</sup></span>
+            <span class="hourly__now">{{ data ? number(data.temp) : '—' }}<sup>°</sup></span>
           </div>
 
           <!-- ------------------------------------------ search + view switch -->
@@ -99,11 +102,17 @@
           @switch (view()) {
             @case ('hourly') {
               <ul class="hourly__list">
-                @for (h of hourly; track $index; let i = $index) {
-                  <li [style.--i]="i">
-                    <span class="hourly__h">{{ h.h }}</span>
-                    <span class="glyph" [attr.data-g]="h.icon" aria-hidden="true"></span>
-                    <span class="hourly__t">{{ h.t }}</span>
+                @for (h of data?.hourly ?? []; track $index) {
+                  <li>
+                    <span class="hourly__h">{{ h.label === 'Now' ? ('Now' | nativeText) : clock(h.iso) }}</span>
+                    <cc-symbol [name]="h.symbol || 'cloud.fill'" [multicolor]="true" [pointSize]="20" />
+                    <span class="hourly__t">{{ number(h.temp) }}°</span>
+                  </li>
+                } @empty {
+                  <li class="hourly__placeholder" aria-hidden="true">
+                    <span class="hourly__h">&nbsp;</span>
+                    <cc-symbol name="cloud.fill" [multicolor]="true" [pointSize]="20" />
+                    <span class="hourly__t">&nbsp;</span>
                   </li>
                 }
               </ul>
@@ -113,16 +122,16 @@
               <!-- Every range bar is positioned against the fortnight's whole
                    span, so the column reads as one temperature profile. -->
               <ul class="days">
-                @for (d of daily; track d.iso; let i = $index) {
+                @for (d of daily(); track d.iso; let i = $index) {
                   <li class="day" [class.is-weekend]="d.weekend" [style.--i]="i">
-                    <span class="day__name">{{ d.day }}</span>
-                    <span class="glyph" [attr.data-g]="d.icon" aria-hidden="true"></span>
-                    <span class="day__pop">{{ d.precip >= 10 ? d.precip + '%' : '' }}</span>
-                    <span class="day__lo">{{ d.min }}°</span>
+                    <span class="day__name">{{ dayLabel(d) }}</span>
+                    <cc-symbol [name]="d.symbol || 'cloud.fill'" [multicolor]="true" [pointSize]="19" />
+                    <span class="day__pop">{{ d.precip >= 10 ? number(d.precip) + '%' : '' }}</span>
+                    <span class="day__lo">{{ number(d.min) }}°</span>
                     <span class="day__bar" aria-hidden="true">
-                      <i [style.left.%]="d.barStart * 100" [style.width.%]="d.barWidth * 100"></i>
+                      <i [style.inset-inline-start.%]="d.barStart * 100" [style.width.%]="d.barWidth * 100"></i>
                     </span>
-                    <span class="day__hi">{{ d.max }}°</span>
+                    <span class="day__hi">{{ number(d.max) }}°</span>
                   </li>
                 }
               </ul>
@@ -130,19 +139,18 @@
 
             @case ('weekend') {
               <div class="wknd">
-                @for (d of weekend; track d.iso) {
+                @for (d of weekend(); track d.iso) {
                   <article class="wknd__day">
                     <header class="wknd__head">
-                      <span class="wknd__name">{{ d.day }}</span>
-                      <span class="wknd__date">{{ d.date }}</span>
+                      <span class="wknd__name">{{ dayLabel(d) }}</span>
+                      <span class="wknd__date">{{ dayLabel(d, true) }}</span>
                     </header>
-                    <span class="glyph glyph--lg" [attr.data-g]="d.icon" aria-hidden="true"></span>
-                    <p class="wknd__temp">{{ d.max }}°<em>{{ d.min }}°</em></p>
-                    <p class="wknd__cond">{{ d.condition }}</p>
+                    <cc-symbol [name]="d.symbol || 'cloud.fill'" [multicolor]="true" [pointSize]="32" />
+                    <p class="wknd__temp">{{ number(d.max) }}°<em>{{ number(d.min) }}°</em></p>
                     <dl class="wknd__facts">
-                      <div><dt>Rain</dt><dd>{{ d.precip }}%</dd></div>
-                      <div><dt>Wind</dt><dd>{{ d.windMax }}</dd></div>
-                      <div><dt>UV</dt><dd>{{ d.uvMax }}</dd></div>
+                      <div><dt>{{ 'Rain' | nativeText }}</dt><dd>{{ number(d.precip) }}%</dd></div>
+                      <div><dt>{{ 'Wind' | nativeText }}</dt><dd>{{ number(d.windMax) }} {{ forecast()?.windUnit | nativeText }}</dd></div>
+                      <div><dt>{{ 'UV Index' | nativeText }}</dt><dd>{{ number(d.uvMax) }}</dd></div>
                     </dl>
                   </article>
                 }
@@ -150,83 +158,21 @@
             }
           }
 
-          <p class="hourly__hint">
-            <span aria-hidden="true">↳</span>
-            @if (!snapshot()) {
-              {{ copy().unavailable }}
-            } @else {
-              {{ liveFrom() }} {{ copy().tapAnHour }}
-            }
-            @if (loading()) { {{ copy().loadingLabel }} }
+          <p class="hourly__hint forecast-status">
+            <span [class.shown]="loading() || !data">{{ copy().loadingLabel }}</span>
+            <span [class.shown]="!loading() && data && !snapshot()">{{ copy().unavailable }}</span>
+            <span [class.shown]="!loading() && snapshot()">{{ liveFrom() }} {{ copy().tapAnHour }}</span>
           </p>
         </div>
 
-        <!-- Metric tiles -->
-        <div class="metrics" appRevealStagger="80">
-          @for (m of metrics; track m.id; let i = $index) {
-            <article
-              class="card metric"
-              appReveal="zoom"
-              appTilt
-              [tiltMax]="7"
-              [tiltLift]="10"
-              [style.--accent]="m.accent"
-            >
-              <header class="metric__head">
-                <span class="metric__label">{{ m.label }}</span>
-                <span class="metric__value">
-                  {{ m.value }}<em>{{ m.unit }}</em>
-                </span>
-              </header>
-
-              <svg class="metric__chart" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">
-                <defs>
-                  <linearGradient [attr.id]="'fill-' + m.id" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" [attr.stop-color]="m.accent" stop-opacity="0.42" />
-                    <stop offset="100%" [attr.stop-color]="m.accent" stop-opacity="0" />
-                  </linearGradient>
-                </defs>
-
-                @if (m.kind === 'line') {
-                  <path class="metric__area" [attr.d]="areaPath(m)" [attr.fill]="'url(#fill-' + m.id + ')'" />
-                  <path
-                    class="metric__line"
-                    [attr.d]="linePath(m)"
-                    fill="none"
-                    [attr.stroke]="m.accent"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                  <!-- A short bright dash chasing the same path. Aspect-safe,
-                       unlike a moving dot in a non-uniformly scaled viewBox. -->
-                  <path
-                    class="metric__pulse"
-                    [attr.d]="linePath(m)"
-                    fill="none"
-                    stroke="#fff"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    [style.animation-delay]="-(i * 1.1) + 's'"
-                  />
-                } @else {
-                  @for (b of bars(m); track b.x) {
-                    <rect
-                      class="metric__bar"
-                      [attr.x]="b.x"
-                      [attr.y]="b.y"
-                      [attr.width]="b.w"
-                      [attr.height]="b.h"
-                      rx="0.9"
-                      [attr.fill]="m.accent"
-                      [style.--bar]="$index"
-                    />
-                  }
-                }
-              </svg>
-
-              <p class="metric__caption">{{ m.caption }}</p>
-            </article>
+        <div class="weather__readings">
+          @defer (when data; prefetch when ready()) {
+            @if (data) {
+              <cc-weather class="site-weather-preview" [previewForecast]="data"
+                [firstWeekday]="firstWeekday()" [clockPreference]="localization.preferences()['time']" />
+            }
+          } @placeholder {
+            <div class="readings-placeholder">{{ copy().loadingLabel }}</div>
           }
         </div>
       </div>

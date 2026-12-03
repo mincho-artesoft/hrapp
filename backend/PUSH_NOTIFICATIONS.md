@@ -82,3 +82,27 @@ responses. Never substitute `simctl push` for a real server-delivery test.
 
 Simulator audit actions in the app: `notifications-push-register` and
 `notifications-push-observe`. They report no APNs token or installation secret.
+
+## Booking notifications
+
+The calendar controller sends one notice to each participant after committing a
+new booking, decision, cancellation, proposed change or response. The guest and
+owner get separate messages. The account's most recent booking write supplies
+its language, time zone and format preferences. For older clients without saved
+preferences the fallback is English and UTC. Run `node scripts/booking-notice-locales.mjs`
+after changing the source calendar dictionaries.
+
+For Lambda deployments, apply `booking-reminders.template.json` to the same
+account and region after deploying the handler. Set CalendarFunctionArn to the
+calendar API function ARN. The scheduled rule invokes the handler every minute
+without an HTTP endpoint. Check that the deployment has its mail guard, email
+sender, APNs transport and queue worker configured. The template does not
+provision those services.
+
+Future reminders are scheduled on new confirmations and accepted changes.
+Only confirmed times without a pending proposal receive 24-hour and 1-hour
+reminders. Stale reminders expire after ten minutes. The end notification uses
+the booking's effective end time. Existing records are not bulk mailed or
+backfilled. A scheduled notice is claimed before delivery. If delivery fails
+after the claim, review the logs. APNs queue retries are independent of email
+delivery and the existing email quotas still apply.

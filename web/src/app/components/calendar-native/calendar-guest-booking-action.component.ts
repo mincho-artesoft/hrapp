@@ -6,7 +6,7 @@ import { CalendarActionSheetComponent } from './calendar-action-sheet.component'
 
 import { CalendarEventRemovalButtonComponent } from './calendar-event-editor-fields';
 
-export function bookingRange(slot: BookingSlot, locale: CalendarLocalization): string {
+export function bookingRange(slot: Pick<BookingSlot, 'start' | 'end' | 'allDay' | 'timeZone'>, locale: CalendarLocalization): string {
   const start = new Date(slot.start), end = new Date(slot.end);
   if (slot.allDay) {
     const date = calendarDateFormatter(locale.formattingLocale(), locale.datePreference(), {timeZone: slot.timeZone});

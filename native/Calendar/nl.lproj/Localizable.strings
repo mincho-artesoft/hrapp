@@ -1225,6 +1225,8 @@
 "Category" = "Categorie";
 "All categories" = "Alle categorieën";
 "Show in booking search" = "Tonen in zoekresultaten voor boekingen";
+"Description" = "Beschrijving";
+"Automatically confirm bookings" = "Boekingen automatisch bevestigen";
 "Your booking calendar" = "Je boekingsagenda";
 "No matching calendars." = "Geen overeenkomende agenda’s.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Aankomend";
 "History" = "Geschiedenis";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Ongeldige datums of tijdzone voor de hele dag.";
+"Invalid all-day time slot." = "Ongeldig tijdslot voor de hele dag.";
+"Invalid confirmation setting." = "Ongeldige bevestigingsinstelling.";
+"Invalid daily schedule." = "Ongeldig dagschema.";
+"Invalid location." = "Ongeldige locatie.";
+"Invalid map location." = "Ongeldige kaartlocatie.";
+"Invalid repeat pattern or time zone." = "Ongeldig herhalingspatroon of tijdzone.";
+"Invalid video call link." = "Ongeldige link voor videogesprek.";
+"The daily schedule must fit within one day." = "Het dagschema moet binnen één dag passen.";
+
+"Sign in to book this time." = "Log in om dit tijdslot te reserveren.";

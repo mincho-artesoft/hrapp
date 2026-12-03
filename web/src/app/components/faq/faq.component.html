@@ -1,16 +1,16 @@
 <section class="faq section" id="faq">
   <div class="shell faq__inner">
     <header class="faq__head">
-      <p class="eyebrow" appReveal="fade">{{ copy().eyebrow }}</p>
-      <h2 class="section-title" appReveal="up" [revealDelay]="60">
+      <p class="eyebrow">{{ copy().eyebrow }}</p>
+      <h2 class="section-title">
         {{ copy().title[0] }}<br />{{ copy().title[1] }}
       </h2>
       <!-- prettier-ignore -->
-      <p class="section-lead" appReveal="up" [revealDelay]="130">{{ leadBefore() }}<a
+      <p class="section-lead">{{ leadBefore() }}<a
         [href]="privacyHref">{{ copy().privacyLink }}</a>{{ leadAfter() }}</p>
     </header>
 
-    <div class="faq__list" appReveal="up">
+    <div class="faq__list">
       @for (item of items(); track item.q; let i = $index) {
         <div class="qa" [class.is-open]="open() === i">
           <h3>

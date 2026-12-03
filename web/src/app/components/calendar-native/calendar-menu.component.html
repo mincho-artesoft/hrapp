@@ -707,11 +707,11 @@
       <header class="sheet-heading" [class.access-heading]="panel() === 'recipients'">
         @if (panel() === "recipients") {
           <div class="access-toolbar">
-            <button type="button" [attr.aria-label]="'Edit Event' | nativeText" [title]="'Edit Event' | nativeText"
+            <button type="button" [attr.aria-label]="'Edit Event' | nativeText"
               [disabled]="!target || busy() || accessFailed()" (click)="target && editEvent.emit(target)">
               <cc-symbol [pointSize]="17" name="pencil" />
             </button>
-            <button type="button" [attr.aria-label]="'Share Event' | nativeText" [title]="'Share Event' | nativeText"
+            <button type="button" [attr.aria-label]="'Share Event' | nativeText"
               [disabled]="!target || busy() || accessFailed()" (click)="target && shareEvent.emit(target)">
               <cc-symbol [pointSize]="17" name="square.and.arrow.up" />
             </button>
@@ -849,7 +849,7 @@
                     [readonly]="!!person.id"
                   />
                   <cc-choice
-                    label="Access"
+                    class="access-choice" label="Access"
                     [value]="person.access"
                     [options]="sharing.roles"
                     [disabled]="!!person.isOriginalOwner"
@@ -941,7 +941,7 @@
                 <div class="form-row person-row">
                   <cc-symbol class="blue" [pointSize]="22" name="person.crop.circle.fill" />
                   <div class="recipient-identity">
-                    <span [title]="recipientEmail(person)">{{ recipientEmail(person) }}</span>
+                    <span>{{ recipientEmail(person) }}</span>
                     <small>{{ recipientSubtitle(person) }}</small>
                     @if (!person.userId && !person.isOriginalOwner && !person.isAnonymous) {
                       <button type="button" class="blue" [disabled]="busy() || !target || !sharedEvent?.feedId" (click)="resendRecipient(person)">
@@ -955,7 +955,7 @@
                     @if (person.isAnonymous) {
                       <span class="fixed-role">{{ "Reader" | nativeText }}</span>
                     } @else {
-                      <cc-choice label="Access" [value]="person.access" [options]="sharing.roles"
+                      <cc-choice class="access-choice" label="Access" [value]="person.access" [options]="sharing.roles"
                         [disabled]="busy()" (valueChange)="changeRecipient(person, $any($event))" />
                     }
                     <button #removeAccess type="button" class="icon-button danger-text" [attr.aria-label]="'Remove Access' | nativeText"
@@ -980,7 +980,7 @@
                   />
                   @if (!person.isOriginalOwner) {
                     <cc-choice
-                      label="Access"
+                      class="access-choice" label="Access"
                       [value]="person.access"
                       [options]="sharing.roles"
                       (valueChange)="person.access = $any($event)"

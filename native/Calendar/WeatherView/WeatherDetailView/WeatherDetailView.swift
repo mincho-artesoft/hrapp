@@ -1608,10 +1608,10 @@ struct WeatherDetailView: View {
                     Spacer()
                     Text(NSLocalizedString(value, comment: "Weather option value"))
                         .font(.system(size:14))
-                        .foregroundColor(.gray)
+                        .foregroundStyle(Color.secondary)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundStyle(Color.secondary)
                 }
                 Divider()
                     .background(Color.gray.opacity(0.3))

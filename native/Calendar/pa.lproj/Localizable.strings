@@ -1227,6 +1227,8 @@
 "Category" = "ਸ਼੍ਰੇਣੀ";
 "All categories" = "ਸਾਰੀਆਂ ਸ਼੍ਰੇਣੀਆਂ";
 "Show in booking search" = "ਬੁਕਿੰਗ ਖੋਜ ਵਿੱਚ ਦਿਖਾਓ";
+"Description" = "ਵਰਣਨ";
+"Automatically confirm bookings" = "ਬੁਕਿੰਗਾਂ ਦੀ ਆਪਣੇ ਆਪ ਪੁਸ਼ਟੀ ਕਰੋ";
 "Your booking calendar" = "ਤੁਹਾਡਾ ਬੁਕਿੰਗ ਕੈਲੰਡਰ";
 "No matching calendars." = "ਕੋਈ ਮੇਲ ਖਾਂਦਾ ਕੈਲੰਡਰ ਨਹੀਂ ਮਿਲਿਆ।";
 
@@ -1400,3 +1402,16 @@
 
 "Upcoming" = "ਆਗਾਮੀ";
 "History" = "ਇਤਿਹਾਸ";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "ਅਵੈਧ ਪੂਰੇ ਦਿਨ ਦੀਆਂ ਤਾਰੀਖਾਂ ਜਾਂ ਸਮਾਂ ਖੇਤਰ।";
+"Invalid all-day time slot." = "ਅਵੈਧ ਸਾਰਾ ਦਿਨ ਸਮਾਂ ਸਲਾਟ।";
+"Invalid confirmation setting." = "ਅਵੈਧ ਪੁਸ਼ਟੀਕਰਨ ਸੈਟਿੰਗ।";
+"Invalid daily schedule." = "ਅਵੈਧ ਰੋਜ਼ਾਨਾ ਸਮਾਂ-ਸਾਰਣੀ।";
+"Invalid location." = "ਅਵੈਧ ਟਿਕਾਣਾ।";
+"Invalid map location." = "ਅਵੈਧ ਨਕਸ਼ਾ ਟਿਕਾਣਾ।";
+"Invalid repeat pattern or time zone." = "ਅਵੈਧ ਦੁਹਰਾਓ ਪੈਟਰਨ ਜਾਂ ਸਮਾਂ ਖੇਤਰ।";
+"Invalid video call link." = "ਅਵੈਧ ਵੀਡੀਓ ਕਾਲ ਲਿੰਕ।";
+"The daily schedule must fit within one day." = "ਰੋਜ਼ਾਨਾ ਅਨੁਸੂਚੀ ਇੱਕ ਦਿਨ ਦੇ ਅੰਦਰ ਫਿੱਟ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ।";
+
+"Sign in to book this time." = "ਇਸ ਟਾਈਮ ਸਲਾਟ ਨੂੰ ਬੁੱਕ ਕਰਨ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ।";

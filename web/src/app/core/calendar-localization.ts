@@ -76,11 +76,15 @@ export class CalendarLocalization {
     }
     const selected = explicit !== null && supported.has(explicit);
     if (selected) tag = explicit;
+    return this.loadLanguage(tag, selected && browser);
+  }
+
+  async loadLanguage(tag: string, remember = false) {
     const code = dictionaryCode(tag);
     const request = ++this.request;
     if (code !== this.locale()) {
       let strings: Record<string, string> = {};
-      if (browser && code !== "en") {
+      if (typeof window !== "undefined" && code !== "en") {
         try {
           const response = await fetch(`/calendar-locales/${code}.json`);
           if (!response.ok) return;
@@ -92,7 +96,7 @@ export class CalendarLocalization {
       this.locale.set(code);
     }
     this.formattingLocale.set(calendarFormattingLocale(tag));
-    if (selected && browser) {
+    if (remember) {
       try { localStorage.setItem("cc.calendar.language", code); } catch {}
     }
   }

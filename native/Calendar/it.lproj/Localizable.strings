@@ -1221,6 +1221,8 @@
 "Category" = "Categoria";
 "All categories" = "Tutte le categorie";
 "Show in booking search" = "Mostra nella ricerca delle prenotazioni";
+"Description" = "Descrizione";
+"Automatically confirm bookings" = "Conferma automaticamente le prenotazioni";
 "Your booking calendar" = "Il tuo calendario delle prenotazioni";
 "No matching calendars." = "Nessun calendario corrispondente.";
 
@@ -1286,27 +1288,27 @@
 "Delete booking calendar?" = "Eliminare il calendario delle prenotazioni?";
 "Dental appointment" = "Appuntamento dal dentista";
 "Design consultation" = "Consulenza progettuale";
-"Driving lesson" = "Driving lesson";
+"Driving lesson" = "Lezione di guida";
 "Education and training" = "Istruzione e formazione";
 "Email reminder" = "Promemoria via e-mail";
 "End" = "Fine";
-"End time must be after start time." = "End time must be after start time.";
-"Enter a booking calendar link." = "Enter a booking calendar link.";
+"End time must be after start time." = "L’ora di fine deve essere successiva all’ora di inizio.";
+"Enter a booking calendar link." = "Inserisci un link a un calendario delle prenotazioni.";
 "Enter a name and valid time slots." = "Inserisci un nome e fasce orarie valide.";
-"Enter this email and code on the website." = "Enter this email and code on the website.";
+"Enter this email and code on the website." = "Inserisci questo indirizzo email e il codice sul sito web.";
 "Event planning" = "Pianificazione di eventi";
 "Exam preparation" = "Preparazione all'esame";
 "Eye examination" = "Esame della vista";
 "Facial treatment" = "Trattamento viso";
-"Financial consultation" = "Financial consultation";
-"Follow-up visit" = "Follow-up visit";
-"General appointment" = "General appointment";
+"Financial consultation" = "Consulenza finanziaria";
+"Follow-up visit" = "Visita di controllo";
+"General appointment" = "Appuntamento generico";
 "Hair colouring" = "Colorazione dei capelli";
-"Haircut" = "Haircut";
+"Haircut" = "Taglio di capelli";
 "Health and wellness" = "Salute e benessere";
 "Home and vehicles" = "Home and vehicle services";
 "Home maintenance" = "Manutenzione della casa";
-"House cleaning" = "House cleaning";
+"House cleaning" = "Pulizia della casa";
 "Interview" = "Intervista";
 "Invalid appointment type." = "Tipo di appuntamento non valido.";
 "Invalid availability date." = "Data di disponibilità non valida.";
@@ -1394,3 +1396,16 @@
 
 "Upcoming" = "In programma";
 "History" = "Cronologia";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Date giornaliere o fuso orario non validi.";
+"Invalid all-day time slot." = "Fascia oraria giornaliera non valida.";
+"Invalid confirmation setting." = "Impostazione di conferma non valida.";
+"Invalid daily schedule." = "Programma giornaliero non valido.";
+"Invalid location." = "Posizione non valida.";
+"Invalid map location." = "Posizione sulla mappa non valida.";
+"Invalid repeat pattern or time zone." = "Schema di ripetizione o fuso orario non validi.";
+"Invalid video call link." = "Collegamento alla videochiamata non valido.";
+"The daily schedule must fit within one day." = "Il programma giornaliero deve rientrare in un giorno.";
+
+"Sign in to book this time." = "Accedi per prenotare questa fascia oraria.";

@@ -1,4 +1,5 @@
 import { appleConditionSymbol, calendarForecastSeries, type AppleForecast, type CalendarWeatherAlert } from './weatherkit-forecast';
+import { instant } from './calendar-recurrence';
 import { Injectable } from '@angular/core';
 
 /**
@@ -36,6 +37,7 @@ export interface Place {
 }
 
 export interface HourSample {
+  iso?: string;
   /** Label for the strip: "Now", "4 PM", "16:00". */
   label: string;
   temp: string;
@@ -113,6 +115,8 @@ export interface Snapshot {
   windUnit: string;
   /** When the reading was taken, for the "as of" line. */
   observedAt: string;
+  observedIso?: string;
+  observedInstant?: string;
 }
 
 const GEO = 'https://geocoding-api.open-meteo.com/v1/search';
@@ -222,7 +226,7 @@ export class WeatherService {
    * City search. Two characters match exactly, three or more fuzzily — which
    * is the API's own rule, not ours, so short queries are simply not sent.
    */
-  async search(query: string): Promise<Place[]> {
+  async search(query: string, language = 'en'): Promise<Place[]> {
     const q = query.trim();
     if (q.length < 2) return [];
 
@@ -231,7 +235,7 @@ export class WeatherService {
     const ctrl = new AbortController();
     this.searchAbort = ctrl;
 
-    const url = `${GEO}?name=${encodeURIComponent(q)}&count=6&language=en&format=json`;
+    const url = `${GEO}?name=${encodeURIComponent(q)}&count=6&language=${encodeURIComponent(language)}&format=json`;
     const res = await fetch(url, { signal: ctrl.signal });
     if (!res.ok) throw new Error(`Search failed (${res.status})`);
 
@@ -277,7 +281,7 @@ export class WeatherService {
     if (!res.ok) throw new Error(`Forecast failed (${res.status})`);
     const json = await res.json();
 
-    const snapshot = this.shape(place, json, imperial);
+    const snapshot = this.fromForecastSeries({...place, timezone: json.timezone || place.timezone}, json, imperial);
     this.cache.set(key, { at: Date.now(), snapshot });
     return snapshot;
   }
@@ -294,7 +298,7 @@ export class WeatherService {
     if (!data?.forecastHourly?.hours?.length || !data?.forecastDaily?.days?.length || !data.currentWeather)
       throw new Error('Forecast unavailable.');
     const imperial = units === 'imperial';
-    const snapshot = this.shape({...place, timezone}, calendarForecastSeries(data, timezone, imperial), imperial);
+    const snapshot = this.fromForecastSeries({...place, timezone}, calendarForecastSeries(data, timezone, imperial), imperial, false);
     snapshot.forecastHours?.forEach((hour, i) => {
       const reading = data.forecastHourly.hours[i];
       hour.instant = reading.forecastStart;
@@ -320,7 +324,12 @@ export class WeatherService {
 
   // ---------------------------------------------------------------- shaping
 
-  private shape(place: Place, json: any, imperial: boolean): Snapshot {
+  fromForecastSeries(place: Place, json: any, imperial: boolean, localTimes = true): Snapshot {
+    const utc = (iso?: string) => {
+      if (!localTimes || !iso || !place.timezone || place.timezone === 'auto') return undefined;
+      const wall = new Date((iso.length === 10 ? iso + 'T00:00' : iso) + 'Z');
+      return Number.isFinite(+wall) ? instant(wall, place.timezone)?.toISOString() : undefined;
+    };
     const cur = json.current ?? {};
     const h = json.hourly ?? {};
     const times: string[] = h.time ?? [];
@@ -349,6 +358,7 @@ export class WeatherService {
     const hourDay = slice<number>(h.is_day, 8);
     const hourTemp = slice<number>(h.temperature_2m, 8);
     const hourly: HourSample[] = slice<string>(times, 8).map((t, i) => ({
+      iso: t,
       label: i === 0 && startsNow ? 'Now' : this.hourLabel(t, imperial),
       temp: `${round(hourTemp[i])}°`,
       icon: glyph(Number(hourCodes[i]), Number(hourDay[i]) === 1),
@@ -427,7 +437,7 @@ export class WeatherService {
         pressure: current('pressure_msl'),
       },
       visibilityUnit:imperial?'mi':'km',
-      forecastHours:times.map((iso,i)=>({iso,temperature:h.temperature_2m?.[i],feelsLike:h.apparent_temperature?.[i],precipitation:h.precipitation?.[i],precipitationChance:h.precipitation_probability?.[i],uv:h.uv_index?.[i],wind:h.wind_speed_10m?.[i],gust:h.wind_gusts_10m?.[i],direction:h.wind_direction_10m?.[i],humidity:h.relative_humidity_2m?.[i],visibility:h.visibility?.[i]/(imperial?1609.344:1000),pressure:h.pressure_msl?.[i],icon:glyph(Number(h.weather_code?.[i]),h.is_day?.[i]===1),symbol:nativeWeatherSymbol(Number(h.weather_code?.[i]),h.is_day?.[i]===1)})),
+      forecastHours:times.map((iso,i)=>({iso,instant:utc(iso),dewPoint:h.dew_point_2m?.[i],temperature:h.temperature_2m?.[i],feelsLike:h.apparent_temperature?.[i],precipitation:h.precipitation?.[i],precipitationChance:h.precipitation_probability?.[i],uv:h.uv_index?.[i],wind:h.wind_speed_10m?.[i],gust:h.wind_gusts_10m?.[i],direction:h.wind_direction_10m?.[i],humidity:h.relative_humidity_2m?.[i],visibility:h.visibility?.[i]/(imperial?1609.344:1000),pressure:h.pressure_msl?.[i],icon:glyph(Number(h.weather_code?.[i]),h.is_day?.[i]===1),symbol:nativeWeatherSymbol(Number(h.weather_code?.[i]),h.is_day?.[i]===1)})),
       skyDays:(d.time??[]).map((date:string,i:number)=>({date,sunrise:d.sunrise?.[i]??null,sunset:d.sunset?.[i]??null,moonrise:d.moonrise?.[i]??null,moonset:d.moonset?.[i]??null,moonPhase:d.moon_phase?.[i]??null})),
       currentWeatherCode: cur.weather_code ?? undefined,
       isDaylight: cur.is_day == null ? undefined : cur.is_day === 1,
@@ -439,9 +449,11 @@ export class WeatherService {
       high: round(d.temperature_2m_max?.[0]),
       low: round(d.temperature_2m_min?.[0]),
       hourly,
-      daily: this.days(d, windUnit),
+      daily: this.days(d, windUnit).map(day => ({...day, instant: utc(day.iso)})),
       metrics,
       windUnit,
+      observedIso: cur.time,
+      observedInstant: utc(cur.time),
       observedAt: this.hourLabel(String(cur.time ?? ''), imperial),
     };
   }

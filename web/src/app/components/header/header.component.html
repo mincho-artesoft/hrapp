@@ -1,6 +1,6 @@
 <header class="hdr" [class.is-stuck]="isScrolled()">
-  <div class="hdr__inner">
-    <a class="brand" [href]="homePath()" (click)="closeMenu()" aria-label="Cloud Calendars — home">
+  <div class="hdr__inner" [class.is-compact]="compact()">
+    <a class="brand" [href]="homePath()" (click)="closeMenu()" [attr.aria-label]="localization.text('Cloud Calendars — home')">
       <img
         class="brand__mark"
         src="icons/mark-128.webp"
@@ -12,34 +12,43 @@
       <span class="brand__text">Cloud Calendars</span>
     </a>
 
-    <nav class="hdr__nav" aria-label="Primary">
-      @for (item of nav(); track item.key) {
-        <a
-          class="hdr__link"
-          [class.hdr__link--route]="item.isRoute"
-          [class.is-active]="isActivePage(item.key)"
-          [href]="item.href"
-          (click)="followLink($event, item)"
-          [attr.aria-current]="isActivePage(item.key) ? 'page' : null"
-        >
-          <span>{{ item.label }}</span>
-        </a>
-      }
-    </nav>
+    <div class="hdr__nav-space" #navSpace>
+      <ng-template #navItems let-items>
+        @for (item of items; track item.key) {
+          <a
+            class="hdr__link"
+            [class.hdr__link--route]="item.isRoute"
+            [class.is-active]="isActivePage(item.key)"
+            [href]="item.href"
+            (click)="followLink($event, item)"
+            [attr.aria-current]="isActivePage(item.key) ? 'page' : null"
+          >
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </ng-template>
+      <nav class="hdr__nav" #links [attr.aria-label]="localization.text('Primary navigation')">
+        <ng-container [ngTemplateOutlet]="navItems" [ngTemplateOutletContext]="{ $implicit: nav() }" />
+      </nav>
+      <nav class="hdr__calendar-links" #calendarLinks [class.shown]="showCalendarLinks() && !menuOpen()"
+        [attr.aria-label]="localization.text('Primary navigation')">
+        <ng-container [ngTemplateOutlet]="navItems" [ngTemplateOutletContext]="{ $implicit: nav().slice(0,4) }" />
+      </nav>
+    </div>
 
     <div class="hdr__actions">
       <button
         type="button"
         class="theme-btn"
         (click)="toggleTheme()"
-        [attr.aria-label]="theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
-        [attr.title]="theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+        [attr.aria-label]="localization.text(theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme')"
+        [attr.title]="calendarSection() ? null : theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
       >
         <span class="theme-btn__icon" aria-hidden="true">{{ theme() === 'dark' ? '☀' : '☾' }}</span>
         <span class="theme-btn__label">{{ theme() === 'dark' ? 'Light' : 'Dark' }}</span>
       </button>
 
-      <app-language-switcher />
+      <app-language-switcher [class.calendar-workspace]="!!calendarSection()" />
 
       <a
         class="btn btn--primary hdr__cta"
@@ -55,11 +64,12 @@
       }
 
       <button
+        #menuButton
         class="hdr__burger"
         type="button"
         [attr.aria-expanded]="menuOpen()"
         aria-controls="mobile-nav"
-        [attr.aria-label]="copy().nav.menu"
+        [attr.aria-label]="calendarSection() ? localization.text('Menu') : copy().nav.menu"
         (click)="toggleMenu()"
       >
         <span [class.is-open]="menuOpen()"></span>
@@ -76,7 +86,7 @@
   [attr.inert]="menuOpen() ? null : ''"
 >
   <div class="sheet__card">
-    <nav class="sheet__nav" aria-label="Mobile">
+    <nav class="sheet__nav" [attr.aria-label]="localization.text('Mobile navigation')">
       @for (item of nav(); track item.key) {
         <a
           class="sheet__link"

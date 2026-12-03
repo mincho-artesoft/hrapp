@@ -9,20 +9,20 @@
       decoding="async"
     />
     <div class="auth-card__titles">
-      <h1 class="auth-card__title">{{ title }}</h1>
-      <p class="auth-card__sub">{{ effectiveSubtitle() }}</p>
+      <h1 class="auth-card__title">{{ title | nativeText }}</h1>
+      <p class="auth-card__sub">{{ effectiveSubtitle() | nativeText }}</p>
     </div>
   </div>
 
   @if (errorMsg()) {
     <div class="auth-alert auth-alert--error" role="alert">
-      {{ errorMsg() }}
+      {{ errorMsg() | nativeText }}
     </div>
   }
 
   @if (infoMsg()) {
     <div class="auth-alert auth-alert--info" role="status">
-      {{ infoMsg() }}
+      {{ localizedInfo() }}
     </div>
   }
 
@@ -32,7 +32,7 @@
         <!-- Left Column: iPhone & iPad App QR / 6-Digit Code -->
         <div class="ios-unlock-box">
           <div class="ios-unlock-box__top">
-            <span class="ios-unlock-pill">iOS &amp; macOS App</span>
+            <span class="ios-unlock-pill">{{ 'iOS & macOS App' | nativeText }}</span>
             <div class="ios-mode-tabs" role="tablist">
               <button
                 type="button"
@@ -40,7 +40,7 @@
                 [class.is-active]="iosTab() === 'qr'"
                 (click)="switchIosTab('qr')"
               >
-                Scan QR
+                {{ 'Scan QR' | nativeText }}
               </button>
               <button
                 type="button"
@@ -48,7 +48,7 @@
                 [class.is-active]="iosTab() === 'totp'"
                 (click)="switchIosTab('totp')"
               >
-                6-Digit Code
+                {{ '6-Digit Code' | nativeText }}
               </button>
             </div>
           </div>
@@ -57,24 +57,24 @@
             <div class="ios-qr-panel">
               <div class="ios-qr-frame">
                 @if (qrDataUrl(); as qrImg) {
-                  <img [src]="qrImg" alt="Scan with Cloud Calendars iOS app" width="116" height="116" />
+                  <img [src]="qrImg" [attr.alt]="'Scan with Cloud Calendars iOS app' | nativeText" width="116" height="116" />
                 } @else {
                   <div class="ios-qr-placeholder">
-                    {{ qrLoading() ? 'Generating…' : 'Unavailable' }}
+                    {{ (qrLoading() ? 'Generating…' : 'Unavailable') | nativeText }}
                   </div>
                 }
               </div>
               <div class="ios-qr-copy">
-                <strong>Scan to Sign In</strong>
+                <strong>{{ 'Scan to Sign In' | nativeText }}</strong>
                 <p>
-                  Scan with iPhone Camera or <em>Cloud Calendars</em> and tap <strong>Approve</strong>.
+                  {{ 'Scan with the iPhone camera or Cloud Calendars and tap Approve.' | nativeText }}
                 </p>
                 <div class="ios-qr-links">
                   <a [href]="appStoreUrl" target="_blank" rel="noopener noreferrer">
                     App Store ↗
                   </a>
                   <button type="button" class="text-link" (click)="refreshQrChallenge()">
-                    Refresh
+                    {{ 'Refresh' | nativeText }}
                   </button>
                 </div>
               </div>
@@ -83,7 +83,7 @@
             <form class="auth-form ios-totp-form" (ngSubmit)="submitTotpLogin()">
               <div class="ios-totp-row">
                 <label class="auth-field">
-                  <span>Account email</span>
+                  <span>{{ 'Account email' | nativeText }}</span>
                   <input
                     type="email"
                     name="totpEmail"
@@ -95,7 +95,7 @@
                   />
                 </label>
                 <label class="auth-field ios-totp-code-field">
-                  <span>6-digit code</span>
+                  <span>{{ '6-digit code' | nativeText }}</span>
                   <input
                     type="text"
                     name="totpCode"
@@ -111,7 +111,7 @@
                 </label>
               </div>
               <button type="submit" class="btn btn--primary auth-submit" [disabled]="busy()">
-                {{ busy() ? 'Signing in…' : 'Sign In with Code' }}
+                {{ (busy() ? 'Signing in…' : 'Sign In with Code') | nativeText }}
               </button>
             </form>
           }
@@ -123,7 +123,7 @@
         <div class="oauth-grid">
           @if (appleUsesOtherDomain) {
             <a class="oauth-row oauth-row--apple" [href]="appleWebUrl"
-               aria-label="Sign in with Apple on www.cloud-calendars.com">
+               [attr.aria-label]="'Sign in with Apple on www.cloud-calendars.com' | nativeText">
               <cc-symbol class="oauth-row__apple-svg" name="apple.logo" />
               <span class="oauth-row__title">Apple</span>
             </a>
@@ -132,7 +132,7 @@
             type="button"
             class="oauth-row oauth-row--apple"
             [disabled]="busy()"
-            aria-label="Sign in with Apple"
+            [attr.aria-label]="'Sign in with Apple' | nativeText"
             (click)="onAppleClick()"
           >
             <cc-symbol class="oauth-row__apple-svg" name="apple.logo" />
@@ -144,6 +144,7 @@
             type="button"
             class="oauth-row"
             [disabled]="busy()"
+            [attr.aria-label]="'Sign in with Google' | nativeText"
             (click)="onGoogleClick()"
           >
             <img
@@ -161,6 +162,7 @@
             type="button"
             class="oauth-row"
             [disabled]="busy()"
+            [attr.aria-label]="'Sign in with Microsoft' | nativeText"
             (click)="onMicrosoftClick()"
           >
             <img
@@ -176,17 +178,17 @@
         </div>
 
         <div class="auth-sep">
-          <span>or email code</span>
+          <span>{{ 'or email code' | nativeText }}</span>
         </div>
 
         <form class="auth-form" (ngSubmit)="sendCode()">
           <label class="auth-field">
-            <span class="sr-only">Email</span>
+            <span class="sr-only">{{ 'Email' | nativeText }}</span>
             <input
               type="email"
               name="email"
               autocomplete="email"
-              placeholder="Email address (you@company.com)"
+              [attr.placeholder]="'Email address (you@company.com)' | nativeText"
               [ngModel]="email()"
               (ngModelChange)="email.set($event)"
               required
@@ -194,7 +196,7 @@
           </label>
 
           <button type="submit" class="btn btn--primary auth-submit" [disabled]="busy()">
-            {{ busy() ? 'Sending code…' : 'Continue with Email' }}
+            {{ (busy() ? 'Sending code…' : 'Continue with Email') | nativeText }}
           </button>
         </form>
       </div>
@@ -202,7 +204,7 @@
   } @else {
     <form class="auth-form auth-form--narrow" (ngSubmit)="verifyCode()">
       <label class="auth-field">
-        <span>6-digit verification code</span>
+        <span>{{ '6-digit verification code' | nativeText }}</span>
         <input
           type="text"
           name="otp"
@@ -218,15 +220,15 @@
       </label>
 
       <button type="submit" class="btn btn--primary auth-submit" [disabled]="busy()">
-        {{ busy() ? 'Verifying…' : 'Verify & Open Calendar' }}
+        {{ (busy() ? 'Verifying…' : 'Verify & Open Calendar') | nativeText }}
       </button>
 
       <div class="code-actions">
         <button type="button" class="text-link" [disabled]="busy()" (click)="sendCode()">
-          Resend code
+          {{ 'Resend code' | nativeText }}
         </button>
         <button type="button" class="text-link" [disabled]="busy()" (click)="backToEmail()">
-          Use another email or provider
+          {{ 'Use another email or provider' | nativeText }}
         </button>
       </div>
     </form>

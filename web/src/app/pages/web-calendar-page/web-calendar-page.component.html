@@ -42,7 +42,7 @@
       <app-platform-auth-card
         badgeText="Cloud Calendars"
         class="calendar-auth"
-        [title]="bookingsRoute ? ('Bookings' | nativeText) : 'Sign in to Web Calendar'"
+        [title]="bookingsRoute ? 'Bookings' : 'Sign in to Web Calendar'"
         [includeCalendarScopeOnOAuth]="false"
       />
     </div>
@@ -183,18 +183,18 @@
           </div>
         }
         @if (viewMode() !== "weather") {
-          <header class="cal-toolbar" [class.searching]="searchOpen()">
+          <header class="cal-toolbar" [class.searching]="searchOpen()" [class.booking-root-toolbar]="bookingsRoute && !bookingCalendar()">
             <div class="cal-toolbar__left" [class.booking-header-actions]="bookingsRoute && !bookingCalendar()">
               @if (bookingsRoute && !bookingCalendar()) {
                 @if (bookingMode() === 'appointments') {
                   <button class="booking-header-row" type="button" (click)="bookingPanel()?.openLookup()">
-                    <cc-symbol [pointSize]="18" name="magnifyingglass" />
-                    {{ 'Open booking calendar' | nativeText }}
+                    <cc-symbol [pointSize]="17" name="magnifyingglass" />
+                    <span>{{ 'Open booking calendar' | nativeText }}</span>
                   </button>
                 } @else {
                   <button class="booking-header-row" type="button" (click)="bookingPanel()?.edit(null)">
-                    <cc-symbol [pointSize]="18" name="calendar.badge.plus" />
-                    {{ 'Create booking calendar' | nativeText }}
+                    <cc-symbol [pointSize]="17" name="calendar.badge.plus" />
+                    <span>{{ 'Create booking calendar' | nativeText }}</span>
                   </button>
                 }
               }
@@ -218,13 +218,11 @@
                 <h2 class="booking-calendar-title">{{ schedule.title }}</h2>
               </div>
               @if (!showsBottomActions()) {
-                <button type="button" class="toolbar-icon" [attr.aria-label]="'Add time slot' | nativeText"
-                  [title]="'Add time slot' | nativeText" (click)="openNewEventDefault()">
+                <button type="button" class="toolbar-icon" [attr.aria-label]="'Add time slot' | nativeText" (click)="openNewEventDefault()">
                   <cc-symbol name="plus" [fitSize]="isDesktop() ? 18 : undefined" [pointSize]="22" />
                 </button>
               }
-              <button type="button" class="toolbar-icon" [attr.aria-label]="'Available times' | nativeText"
-                [title]="'Available times' | nativeText" (click)="bookingPanel()?.openTimes()">
+              <button type="button" class="toolbar-icon" [attr.aria-label]="'Available times' | nativeText" (click)="bookingPanel()?.openTimes()">
                 <cc-symbol name="list.bullet" [fitSize]="isDesktop() ? 18 : undefined" [pointSize]="22" />
               </button>
             }
@@ -260,10 +258,10 @@
                     modePicker.set(!modePicker()); $event.stopPropagation()
                   "
                 >
-                  <cc-symbol [pointSize]="isDesktop() ? 20 : 22" [name]="activeModeIcon()" />
+                  <cc-symbol [pointSize]="isDesktop() && !bookingsRoute ? 20 : 22" [name]="activeModeIcon()" />
                 </button>
                 @if (modePicker()) {
-                  <dialog
+                  <cc-dialog
                     class="native-mode-menu" [ccAnchoredMenu]="viewPickerButton" (dismissMenu)="modePicker.set(false)"
                     role="menu"
                     (click)="$event.stopPropagation()"
@@ -285,7 +283,7 @@
                         }}
                       </button>
                     }
-                  </dialog>
+                  </cc-dialog>
                 }
               </div>
               <button
@@ -295,7 +293,7 @@
                 [attr.aria-label]="'Menu' | nativeText"
                 (click)="toggleMenu()"
               >
-                <cc-symbol [pointSize]="20" name="gearshape" />
+                <cc-symbol [pointSize]="bookingsRoute ? 22 : 20" name="gearshape" />
               </button>
             </div>
             }
@@ -1081,7 +1079,7 @@
     @if (eventContext(); as context) {
       @let compact = !isDesktop();
       @let paged = compact && isPhone() && !context.event.readOnly;
-      <dialog
+      <cc-dialog
         class="native-context"
         role="menu"
         [ccAnchoredMenu]="context" [above]="compact" (dismissMenu)="eventContext.set(null)"
@@ -1180,7 +1178,7 @@
           <button type="button" role="menuitem" class="edit-menu-page" [attr.aria-label]="'More' | nativeText" (click)="moreEventActions.set(true)"><cc-symbol name="chevron.forward" /></button>
         }
         }
-      </dialog>
+      </cc-dialog>
     }
 
     <!-- Event Details Sheet (MacTabletEventEditor detailForm parity) -->

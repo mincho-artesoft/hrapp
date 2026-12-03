@@ -40,6 +40,10 @@ struct CalendarScreenHeader: View {
     let onSearch: (() -> Void)?
     let onViewChange: (Int) -> Void
 
+    private var selectedModeSymbol: String {
+        CalendarHeaderMode(rawValue: menuSelection.value(for: currentView))?.symbol ?? "calendar"
+    }
+
     var body: some View {
         HStack(spacing: CalendarHeaderLayout.spacing) {
             if !controlsHidden {
@@ -83,7 +87,7 @@ struct CalendarScreenHeader: View {
                     Text(title).font(CalendarTypography.headline).foregroundStyle(.primary)
                     Spacer(minLength: 0)
                 } else if let bookingAction {
-                    bookingAction.frame(maxWidth: 740).frame(maxWidth: .infinity, alignment: .leading)
+                    bookingAction.frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     Spacer(minLength: 0)
                 }
@@ -102,8 +106,8 @@ struct CalendarScreenHeader: View {
                 }
                 if scopedTitle == nil {
                     #if os(macOS)
-                    MacCalendarViewPicker(selectedTab: currentView, tint: tint, onSelect: onViewChange)
-                    MacCalendarMenuButton(tint: tint) { onViewChange(MacCalendarMode.menu.rawValue) }
+                    MacCalendarViewPicker(selectedTab: currentView, symbol: selectedModeSymbol, tint: tint, onSelect: onViewChange)
+                    MacCalendarMenuButton(tint: tint, bookingHeader: bookingAction != nil) { onViewChange(MacCalendarMode.menu.rawValue) }
                     #else
                     Menu {
                         Picker("", selection: Binding(get: { menuSelection.value(for: currentView) }, set: { menuSelection.select($0, open: onViewChange) })) {
@@ -114,7 +118,7 @@ struct CalendarScreenHeader: View {
                         .pickerStyle(.inline)
                         .foregroundStyle(.primary)
                     } label: {
-                        icon(CalendarHeaderMode(rawValue: menuSelection.value(for: currentView))?.symbol ?? "calendar")
+                        icon(selectedModeSymbol)
                             .foregroundStyle(tint)
                     }
                     .tint(.primary)
@@ -130,7 +134,10 @@ struct CalendarScreenHeader: View {
         .buttonStyle(.plain)
         .foregroundStyle(tint)
         .padding(.horizontal, CalendarHeaderLayout.horizontalInset)
-        .frame(height: CalendarHeaderLayout.height)
+        .frame(minHeight: CalendarHeaderLayout.height, maxHeight: bookingAction == nil ? CalendarHeaderLayout.height : nil)
+        .background {
+            if bookingAction != nil { CalendarPalette.groupedBackground }
+        }
     }
 
     private func icon(_ symbol: String) -> some View {
@@ -138,7 +145,7 @@ struct CalendarScreenHeader: View {
             #if os(iOS)
             Image(uiImage: CalendarHeaderAppearance.image(symbol)).renderingMode(.template)
             #else
-            Image(systemName: symbol).font(.system(size: 22, weight: .regular))
+            Image(systemName: symbol).font(.system(size: CalendarHeaderLayout.symbolSize, weight: .regular))
             #endif
         }
             .frame(width: CalendarHeaderLayout.buttonSize, height: CalendarHeaderLayout.buttonSize)
@@ -150,7 +157,7 @@ struct CalendarScreenHeader: View {
 enum CalendarHeaderAppearance {
     static func image(_ symbol: String) -> UIImage {
         (UIImage(systemName: symbol, withConfiguration:
-            UIImage.SymbolConfiguration(pointSize: 22, weight: .regular, scale: .medium)) ?? UIImage())
+            UIImage.SymbolConfiguration(pointSize: CalendarHeaderLayout.symbolSize, weight: .regular, scale: .medium)) ?? UIImage())
             .withRenderingMode(.alwaysTemplate)
     }
 }

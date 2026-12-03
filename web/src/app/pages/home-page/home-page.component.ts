@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, HostListener, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 
+import { CalendarLocalization } from '../../core/calendar-localization';
+import { isBrowser } from '../../core/motion';
 import { HeroComponent } from '../../components/hero/hero.component';
 import { MarqueeComponent } from '../../components/marquee/marquee.component';
 import { StoreMediaComponent } from '../../components/store-media/store-media.component';
@@ -23,6 +25,7 @@ import { APP_NAME, APP_DEVELOPER, APP_MIN_IOS, APP_VERSION, APP_SIZE_MB, APP_RAT
 @Component({
   selector: 'app-home-page',
   standalone: true,
+  providers: [CalendarLocalization],
   imports: [
     HeroComponent,
     MarqueeComponent,
@@ -46,7 +49,22 @@ export class HomePageComponent implements OnInit, OnDestroy {
   private readonly doc = inject(DOCUMENT);
   private readonly route = inject(ActivatedRoute);
 
+  private readonly calendar = inject(CalendarLocalization);
+  private readonly browser = isBrowser();
+
+  @HostListener('window:storage', ['$event'])
+  preferencesChanged(event: StorageEvent) {
+    if (!event.key || ['cc.mac.preferences', 'cc.calendar.language'].includes(event.key)) this.refreshCalendarPreferences();
+  }
+
+  private refreshCalendarPreferences() {
+    if (!this.browser) return;
+    this.calendar.readPreferences();
+    void this.calendar.usePageLanguage(this.route.snapshot.data['locale'] ?? DEFAULT_LOCALE, null);
+  }
+
   ngOnInit(): void {
+    this.refreshCalendarPreferences();
     const locale = (this.route.snapshot.data['locale'] as Locale | undefined) ?? DEFAULT_LOCALE;
     const copy = homeCopyFor(locale.code);
     this.describeApp();

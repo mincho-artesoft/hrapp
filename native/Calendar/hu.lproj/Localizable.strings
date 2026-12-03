@@ -1225,6 +1225,8 @@
 "Category" = "Kategória";
 "All categories" = "Minden kategória";
 "Show in booking search" = "Megjelenítés a foglalási keresésben";
+"Description" = "Leírás";
+"Automatically confirm bookings" = "Foglalások automatikus megerősítése";
 "Your booking calendar" = "Saját foglalási naptár";
 "No matching calendars." = "Nincs találat.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Közelgő";
 "History" = "Előzmények";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Érvénytelen egész napos dátumok vagy időzóna.";
+"Invalid all-day time slot." = "Érvénytelen egész napos időrés.";
+"Invalid confirmation setting." = "Érvénytelen megerősítési beállítás.";
+"Invalid daily schedule." = "Érvénytelen napirend.";
+"Invalid location." = "Érvénytelen hely.";
+"Invalid map location." = "Érvénytelen hely a térképen.";
+"Invalid repeat pattern or time zone." = "Érvénytelen ismétlési minta vagy időzóna.";
+"Invalid video call link." = "Érvénytelen videohívás link.";
+"The daily schedule must fit within one day." = "A napi ütemezésnek egy napba kell illeszkednie.";
+
+"Sign in to book this time." = "Jelentkezzen be az idő lefoglalásához.";

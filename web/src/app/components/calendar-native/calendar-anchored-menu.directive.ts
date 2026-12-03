@@ -1,22 +1,22 @@
+import {CalendarDialogComponent} from './calendar-dialog.component';
 import {AfterViewInit, Directive, ElementRef, HostListener, OnDestroy, inject, input, output} from '@angular/core';
 
 type CalendarMenuAnchor = HTMLElement | {x: number; y: number};
 
-/** The browser's top layer keeps menus above sheets and out of scrolling containers. */
 @Directive({selector: '[ccAnchoredMenu]', standalone: true, host: {class: 'cc-anchored-menu', style: 'position: fixed; inset: auto; margin: 0'}})
 export class CalendarAnchoredMenuDirective implements AfterViewInit, OnDestroy {
   readonly anchor = input.required<CalendarMenuAnchor>({alias: 'ccAnchoredMenu'});
   readonly above = input(false);
   readonly dismissMenu = output<void>();
-  private readonly menu = inject<ElementRef<HTMLDialogElement>>(ElementRef).nativeElement;
+  private readonly layer = inject(CalendarDialogComponent);
+  private readonly menu = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private observer?: ResizeObserver;
-  private pressedBackdrop = false;
   private previousFocus: HTMLElement | null = null;
 
   ngAfterViewInit() {
     if (typeof window === 'undefined') return;
     this.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    this.menu.showModal();
+    this.layer.show();
     this.position();
     this.observer = new ResizeObserver(this.position);
     this.observer.observe(this.menu);
@@ -54,21 +54,6 @@ export class CalendarAnchoredMenuDirective implements AfterViewInit, OnDestroy {
     this.dismissMenu.emit();
   }
 
-  private onBackdrop(event: MouseEvent) {
-    if (event.target !== this.menu) return false;
-    const box = this.menu.getBoundingClientRect();
-    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-  }
-
-  @HostListener('pointerdown', ['$event'])
-  pointerDown(event: PointerEvent) { this.pressedBackdrop = this.onBackdrop(event); }
-
-  @HostListener('click', ['$event'])
-  outside(event: MouseEvent) {
-    if (this.pressedBackdrop && this.onBackdrop(event)) this.dismissMenu.emit();
-    this.pressedBackdrop = false;
-  }
-
   @HostListener('keydown', ['$event'])
   keyDown(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
@@ -90,7 +75,6 @@ export class CalendarAnchoredMenuDirective implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    if (this.menu.open) this.menu.close();
     this.observer?.disconnect();
     if (typeof window !== 'undefined') window.visualViewport?.removeEventListener('resize', this.position);
   }

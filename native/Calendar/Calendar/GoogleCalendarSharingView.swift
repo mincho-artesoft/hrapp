@@ -223,7 +223,7 @@ struct GoogleCalendarSharingView: View {
             #if os(macOS)
             AppPicker("Access", selection: draft.role) {
                 ForEach(availableRoles, id: \.self) { Text(localizedRoleDisplayName($0)).tag($0) }
-            }.labelsHidden().fixedSize()
+            }.labelsHidden().compactSecondaryValue().fixedSize()
             #else
             Menu {
                 ForEach(availableRoles, id: \.self) { rawRole in
@@ -243,9 +243,9 @@ struct GoogleCalendarSharingView: View {
             } label: {
                 HStack(spacing: 5) {
                     Text(localizedRoleDisplayName(draft.wrappedValue.role))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(CalendarTypography.caption2.weight(.bold))
+                        .font(CalendarTypography.caption2.weight(.semibold)).foregroundStyle(Color.secondary)
                 }
                 .font(CalendarTypography.subheadline.weight(.semibold))
                 .fixedSize()
@@ -316,7 +316,7 @@ struct GoogleCalendarSharingView: View {
                     #if os(macOS)
                     AppPicker("Access", selection: binding(for: rule)) {
                         ForEach(availableRoles, id: \.self) { Text(localizedRoleDisplayName($0)).tag($0) }
-                    }.labelsHidden().fixedSize().disabled(updatingRuleIDs.contains(rule.id))
+                    }.labelsHidden().compactSecondaryValue().fixedSize().disabled(updatingRuleIDs.contains(rule.id))
                     #else
                     Menu {
                         ForEach(availableRoles, id: \.self) { rawRole in
@@ -336,9 +336,9 @@ struct GoogleCalendarSharingView: View {
                     } label: {
                         HStack(spacing: 5) {
                             Text(localizedRoleDisplayName(rule.role))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.secondary)
                             Image(systemName: "chevron.up.chevron.down")
-                                .font(CalendarTypography.caption2.weight(.bold))
+                                .font(CalendarTypography.caption2.weight(.semibold)).foregroundStyle(Color.secondary)
                         }
                         .font(CalendarTypography.subheadline.weight(.semibold))
                         .frame(minWidth: 68, alignment: .trailing)

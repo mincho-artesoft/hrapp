@@ -50,8 +50,8 @@ struct SharedEventQRScannerView: View {
                     AppToolbarTextButton("Close") { dismiss() }
                 }
             }
-            .alert("Unable to scan", isPresented: errorIsPresented) {
-                Button("OK", role: .cancel) { errorMessage = nil }
+            .appDialog(Text("Unable to scan"), isPresented: errorIsPresented) {
+                DialogAction("OK", role: .cancel) { errorMessage = nil }
             } message: {
                 Text(errorMessage ?? "")
             }

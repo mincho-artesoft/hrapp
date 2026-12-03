@@ -23,3 +23,11 @@ button:focus-visible,input:focus-visible {outline:2px solid var(--cal-blue); out
 .navigation strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 
 :host-context(.ios-layout) .navigation cc-range-picker {flex:1; --range-width:100%; --range-height:40px}
+
+.navigation.public { justify-content:center; flex-wrap:wrap; gap:4px; padding:6px; }
+.public button { min-height:36px; min-width:34px; display:grid; place-items:center; color:var(--cal-blue); }
+.public button:disabled { color:var(--cal-muted); opacity:.5; cursor:default; }
+.public .today { font-size:14px; padding-inline:8px; }
+.public cc-range-picker { max-width:calc(100% - 80px); }
+.empty { padding:8px 14px; margin:0; font-size:14px; text-align:center; overflow-wrap:anywhere; }
+.empty { color:var(--cal-muted); }

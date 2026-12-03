@@ -1,0 +1,1838 @@
+{
+  "ar": {
+    "pending": [
+      "طلب حجز جديد",
+      "حجزك في انتظار الموافقة"
+    ],
+    "accepted": [
+      "لقد أكدت الحجز",
+      "تم تأكيد الحجز الخاص بك"
+    ],
+    "automatic": "تم تأكيد الحجز تلقائيا",
+    "declined": [
+      "لقد رفضت الطلب",
+      "تم رفض طلب الحجز الخاص بك"
+    ],
+    "cancelled": [
+      "ألغى الضيف الحجز",
+      "لقد ألغيت حجزك"
+    ],
+    "proposed": [
+      "في انتظار قيام الضيف بمراجعة التغيير",
+      "قم بمراجعة تغيير الحجز المقترح"
+    ],
+    "changed": [
+      "قبل الضيف التغيير",
+      "لقد قبلت التغيير"
+    ],
+    "changeDeclined": [
+      "رفض الضيف التغيير",
+      "لقد رفضت التغيير"
+    ],
+    "day": "تذكير بالحجز · 24 ساعة",
+    "hour": "تذكير بالحجز · ساعة واحدة",
+    "past": "انتهى وقت الحجز"
+  },
+  "bg": {
+    "pending": [
+      "Нова заявка за резервация",
+      "Заявката ви чака одобрение"
+    ],
+    "accepted": [
+      "Потвърдихте резервацията",
+      "Резервацията ви е потвърдена"
+    ],
+    "automatic": "Автоматично потвърдена резервация",
+    "declined": [
+      "Отказахте заявката",
+      "Заявката ви е отказана"
+    ],
+    "cancelled": [
+      "Гостът отмени резервацията",
+      "Отменихте резервацията си"
+    ],
+    "proposed": [
+      "Промяната чака отговор от госта",
+      "Имате предложение за промяна"
+    ],
+    "changed": [
+      "Гостът прие промяната",
+      "Приехте промяната"
+    ],
+    "changeDeclined": [
+      "Гостът отказа промяната",
+      "Отказахте промяната"
+    ],
+    "day": "Напомняне за резервация след 24 часа",
+    "hour": "Напомняне за резервация след 1 час",
+    "past": "Часът на резервацията приключи"
+  },
+  "bn": {
+    "pending": [
+      "নতুন বুকিং অনুরোধ",
+      "আপনার বুকিং অনুমোদনের জন্য অপেক্ষা করছে"
+    ],
+    "accepted": [
+      "আপনি বুকিং নিশ্চিত করেছেন",
+      "আপনার বুকিং নিশ্চিত করা হয়েছে"
+    ],
+    "automatic": "বুকিং স্বয়ংক্রিয়ভাবে নিশ্চিত",
+    "declined": [
+      "আপনি অনুরোধ প্রত্যাখ্যান",
+      "আপনার বুকিং অনুরোধ প্রত্যাখ্যান করা হয়েছে"
+    ],
+    "cancelled": [
+      "অতিথি বুকিং বাতিল করেছেন",
+      "আপনি আপনার বুকিং বাতিল করেছেন"
+    ],
+    "proposed": [
+      "অতিথি আপনার পরিবর্তন পর্যালোচনা করার জন্য অপেক্ষা করছে৷",
+      "একটি প্রস্তাবিত বুকিং পরিবর্তন পর্যালোচনা করুন"
+    ],
+    "changed": [
+      "অতিথি পরিবর্তন মেনে নিলেন",
+      "আপনি পরিবর্তন মেনে নিয়েছেন"
+    ],
+    "changeDeclined": [
+      "অতিথি পরিবর্তন প্রত্যাখ্যান",
+      "আপনি পরিবর্তন প্রত্যাখ্যান"
+    ],
+    "day": "বুকিং অনুস্মারক · 24 ঘন্টা",
+    "hour": "বুকিং অনুস্মারক · 1 ঘন্টা",
+    "past": "বুকিং টাইম শেষ"
+  },
+  "ca": {
+    "pending": [
+      "Nova sol·licitud de reserva",
+      "La teva reserva està pendent d'aprovació"
+    ],
+    "accepted": [
+      "Has confirmat la reserva",
+      "La teva reserva està confirmada"
+    ],
+    "automatic": "Reserva confirmada automàticament",
+    "declined": [
+      "Heu rebutjat la sol·licitud",
+      "La teva sol·licitud de reserva s'ha rebutjat"
+    ],
+    "cancelled": [
+      "El convidat va cancel·lar la reserva",
+      "Has cancel·lat la teva reserva"
+    ],
+    "proposed": [
+      "Esperant que el convidat revisi el teu canvi",
+      "Revisa un canvi de reserva proposat"
+    ],
+    "changed": [
+      "El convidat va acceptar el canvi",
+      "Vas acceptar el canvi"
+    ],
+    "changeDeclined": [
+      "El convidat va rebutjar el canvi",
+      "Vas rebutjar el canvi"
+    ],
+    "day": "Recordatori de reserva · 24 hores",
+    "hour": "Recordatori de reserva · 1 hora",
+    "past": "El temps de reserva ha acabat"
+  },
+  "cs": {
+    "pending": [
+      "Nová žádost o rezervaci",
+      "Vaše rezervace čeká na schválení"
+    ],
+    "accepted": [
+      "Potvrdili jste rezervaci",
+      "Vaše rezervace je potvrzena"
+    ],
+    "automatic": "Rezervace automaticky potvrzena",
+    "declined": [
+      "Zamítli jste žádost",
+      "Vaše žádost o rezervaci byla zamítnuta"
+    ],
+    "cancelled": [
+      "Host zrušil rezervaci",
+      "Zrušili jste svou rezervaci"
+    ],
+    "proposed": [
+      "Čekání, až host zkontroluje vaši změnu",
+      "Zkontrolujte navrhovanou změnu rezervace"
+    ],
+    "changed": [
+      "Host změnu přijal",
+      "Přijal jsi změnu"
+    ],
+    "changeDeclined": [
+      "Host změnu odmítl",
+      "Odmítli jste změnu"
+    ],
+    "day": "Připomenutí rezervace · 24 hodin",
+    "hour": "Připomenutí rezervace · 1 hodina",
+    "past": "Doba rezervace skončila"
+  },
+  "da": {
+    "pending": [
+      "Ny reservationsanmodning",
+      "Din reservation afventer godkendelse"
+    ],
+    "accepted": [
+      "Du bekræftede reservationen",
+      "Din reservation er bekræftet"
+    ],
+    "automatic": "Bestilling bekræftet automatisk",
+    "declined": [
+      "Du afviste anmodningen",
+      "Din reservationsanmodning blev afvist"
+    ],
+    "cancelled": [
+      "Gæsten annullerede reservationen",
+      "Du har annulleret din reservation"
+    ],
+    "proposed": [
+      "Venter på, at gæsten gennemgår din ændring",
+      "Gennemgå en foreslået reservationsændring"
+    ],
+    "changed": [
+      "Gæsten accepterede ændringen",
+      "Du accepterede ændringen"
+    ],
+    "changeDeclined": [
+      "Gæsten afviste ændringen",
+      "Du afviste ændringen"
+    ],
+    "day": "Bookingpåmindelse · 24 timer",
+    "hour": "Bookingpåmindelse · 1 time",
+    "past": "Bestillingstiden er slut"
+  },
+  "de": {
+    "pending": [
+      "Neue Buchungsanfrage",
+      "Ihre Buchung wartet auf die Genehmigung"
+    ],
+    "accepted": [
+      "Sie haben die Buchung bestätigt",
+      "Ihre Buchung ist bestätigt"
+    ],
+    "automatic": "Buchung automatisch bestätigt",
+    "declined": [
+      "Sie haben die Anfrage abgelehnt",
+      "Ihre Buchungsanfrage wurde abgelehnt"
+    ],
+    "cancelled": [
+      "Der Gast hat die Buchung storniert",
+      "Sie haben Ihre Buchung storniert"
+    ],
+    "proposed": [
+      "Warten darauf, dass der Gast Ihre Änderung überprüft",
+      "Überprüfen Sie eine vorgeschlagene Buchungsänderung"
+    ],
+    "changed": [
+      "Der Gast akzeptierte die Änderung",
+      "Sie haben die Änderung akzeptiert"
+    ],
+    "changeDeclined": [
+      "Der Gast lehnte die Änderung ab",
+      "Sie haben die Änderung abgelehnt"
+    ],
+    "day": "Buchungserinnerung · 24 Stunden",
+    "hour": "Buchungserinnerung · 1 Stunde",
+    "past": "Die Buchungszeit ist abgelaufen"
+  },
+  "el": {
+    "pending": [
+      "Νέα αίτηση κράτησης",
+      "Η κράτησή σας περιμένει έγκριση"
+    ],
+    "accepted": [
+      "Επιβεβαιώσατε την κράτηση",
+      "Η κράτησή σας επιβεβαιώθηκε"
+    ],
+    "automatic": "Η κράτηση επιβεβαιώθηκε αυτόματα",
+    "declined": [
+      "Απορρίψατε το αίτημα",
+      "Το αίτημα κράτησής σας απορρίφθηκε"
+    ],
+    "cancelled": [
+      "Ο επισκέπτης ακύρωσε την κράτηση",
+      "Ακυρώσατε την κράτησή σας"
+    ],
+    "proposed": [
+      "Αναμονή για τον επισκέπτη να ελέγξει την αλλαγή σας",
+      "Ελέγξτε μια προτεινόμενη αλλαγή κράτησης"
+    ],
+    "changed": [
+      "Ο καλεσμένος αποδέχτηκε την αλλαγή",
+      "Αποδέχτηκες την αλλαγή"
+    ],
+    "changeDeclined": [
+      "Ο καλεσμένος αρνήθηκε την αλλαγή",
+      "Απορρίψατε την αλλαγή"
+    ],
+    "day": "Υπενθύμιση κράτησης · 24 ώρες",
+    "hour": "Υπενθύμιση κράτησης · 1 ώρα",
+    "past": "Ο χρόνος κράτησης έληξε"
+  },
+  "en": {
+    "pending": [
+      "New booking request",
+      "Your booking is awaiting approval"
+    ],
+    "accepted": [
+      "You confirmed the booking",
+      "Your booking is confirmed"
+    ],
+    "automatic": "Booking automatically confirmed",
+    "declined": [
+      "You declined the request",
+      "Your booking request was declined"
+    ],
+    "cancelled": [
+      "The guest cancelled the booking",
+      "You cancelled your booking"
+    ],
+    "proposed": [
+      "Waiting for the guest to review your change",
+      "Review a proposed booking change"
+    ],
+    "changed": [
+      "The guest accepted the change",
+      "You accepted the change"
+    ],
+    "changeDeclined": [
+      "The guest declined the change",
+      "You declined the change"
+    ],
+    "day": "Booking reminder · 24 hours",
+    "hour": "Booking reminder · 1 hour",
+    "past": "Booking time has ended"
+  },
+  "en-AU": {
+    "pending": [
+      "New booking request",
+      "Your booking is awaiting approval"
+    ],
+    "accepted": [
+      "You confirmed the booking",
+      "Your booking is confirmed"
+    ],
+    "automatic": "Booking automatically confirmed",
+    "declined": [
+      "You declined the request",
+      "Your booking request was declined"
+    ],
+    "cancelled": [
+      "The guest cancelled the booking",
+      "You cancelled your booking"
+    ],
+    "proposed": [
+      "Waiting for the guest to review your change",
+      "Review a proposed booking change"
+    ],
+    "changed": [
+      "The guest accepted the change",
+      "You accepted the change"
+    ],
+    "changeDeclined": [
+      "The guest declined the change",
+      "You declined the change"
+    ],
+    "day": "Booking reminder · 24 hours",
+    "hour": "Booking reminder · 1 hour",
+    "past": "Booking time has ended"
+  },
+  "en-CA": {
+    "pending": [
+      "New booking request",
+      "Your booking is awaiting approval"
+    ],
+    "accepted": [
+      "You confirmed the booking",
+      "Your booking is confirmed"
+    ],
+    "automatic": "Booking automatically confirmed",
+    "declined": [
+      "You declined the request",
+      "Your booking request was declined"
+    ],
+    "cancelled": [
+      "The guest cancelled the booking",
+      "You cancelled your booking"
+    ],
+    "proposed": [
+      "Waiting for the guest to review your change",
+      "Review a proposed booking change"
+    ],
+    "changed": [
+      "The guest accepted the change",
+      "You accepted the change"
+    ],
+    "changeDeclined": [
+      "The guest declined the change",
+      "You declined the change"
+    ],
+    "day": "Booking reminder · 24 hours",
+    "hour": "Booking reminder · 1 hour",
+    "past": "Booking time has ended"
+  },
+  "en-GB": {
+    "pending": [
+      "New booking request",
+      "Your booking is awaiting approval"
+    ],
+    "accepted": [
+      "You confirmed the booking",
+      "Your booking is confirmed"
+    ],
+    "automatic": "Booking automatically confirmed",
+    "declined": [
+      "You declined the request",
+      "Your booking request was declined"
+    ],
+    "cancelled": [
+      "The guest cancelled the booking",
+      "You cancelled your booking"
+    ],
+    "proposed": [
+      "Waiting for the guest to review your change",
+      "Review a proposed booking change"
+    ],
+    "changed": [
+      "The guest accepted the change",
+      "You accepted the change"
+    ],
+    "changeDeclined": [
+      "The guest declined the change",
+      "You declined the change"
+    ],
+    "day": "Booking reminder · 24 hours",
+    "hour": "Booking reminder · 1 hour",
+    "past": "Booking time has ended"
+  },
+  "es": {
+    "pending": [
+      "Nueva solicitud de reserva",
+      "Su reserva está pendiente de aprobación"
+    ],
+    "accepted": [
+      "Has confirmado la reserva",
+      "Tu reserva está confirmada"
+    ],
+    "automatic": "Reserva confirmada automáticamente",
+    "declined": [
+      "Rechazaste la solicitud",
+      "Su solicitud de reserva fue rechazada"
+    ],
+    "cancelled": [
+      "El huésped canceló la reserva.",
+      "Cancelaste tu reserva"
+    ],
+    "proposed": [
+      "Esperando a que el huésped revise su cambio",
+      "Revisar un cambio de reserva propuesto"
+    ],
+    "changed": [
+      "El huésped aceptó el cambio.",
+      "Aceptaste el cambio"
+    ],
+    "changeDeclined": [
+      "El huésped rechazó el cambio.",
+      "Rechazaste el cambio"
+    ],
+    "day": "Recordatorio de reserva · 24 horas",
+    "hour": "Recordatorio de reserva · 1 hora",
+    "past": "El tiempo de reserva ha finalizado"
+  },
+  "es-419": {
+    "pending": [
+      "Nueva solicitud de reserva",
+      "Su reserva está pendiente de aprobación"
+    ],
+    "accepted": [
+      "Has confirmado la reserva",
+      "Tu reserva está confirmada"
+    ],
+    "automatic": "Reserva confirmada automáticamente",
+    "declined": [
+      "Rechazaste la solicitud",
+      "Su solicitud de reserva fue rechazada"
+    ],
+    "cancelled": [
+      "El huésped canceló la reserva.",
+      "Cancelaste tu reserva"
+    ],
+    "proposed": [
+      "Esperando a que el huésped revise su cambio",
+      "Revisar un cambio de reserva propuesto"
+    ],
+    "changed": [
+      "El huésped aceptó el cambio.",
+      "Aceptaste el cambio"
+    ],
+    "changeDeclined": [
+      "El huésped rechazó el cambio.",
+      "Rechazaste el cambio"
+    ],
+    "day": "Recordatorio de reserva · 24 horas",
+    "hour": "Recordatorio de reserva · 1 hora",
+    "past": "El tiempo de reserva ha finalizado"
+  },
+  "es-MX": {
+    "pending": [
+      "Nueva solicitud de reserva",
+      "Su reserva está pendiente de aprobación"
+    ],
+    "accepted": [
+      "Has confirmado la reserva",
+      "Tu reserva está confirmada"
+    ],
+    "automatic": "Reserva confirmada automáticamente",
+    "declined": [
+      "Rechazaste la solicitud",
+      "Su solicitud de reserva fue rechazada"
+    ],
+    "cancelled": [
+      "El huésped canceló la reserva.",
+      "Cancelaste tu reserva"
+    ],
+    "proposed": [
+      "Esperando a que el huésped revise su cambio",
+      "Revisar un cambio de reserva propuesto"
+    ],
+    "changed": [
+      "El huésped aceptó el cambio.",
+      "Aceptaste el cambio"
+    ],
+    "changeDeclined": [
+      "El huésped rechazó el cambio.",
+      "Rechazaste el cambio"
+    ],
+    "day": "Recordatorio de reserva · 24 horas",
+    "hour": "Recordatorio de reserva · 1 hora",
+    "past": "El tiempo de reserva ha finalizado"
+  },
+  "fi": {
+    "pending": [
+      "Uusi varauspyyntö",
+      "Varauksesi odottaa hyväksyntää"
+    ],
+    "accepted": [
+      "Vahvistit varauksen",
+      "Varauksesi on vahvistettu"
+    ],
+    "automatic": "Varaus vahvistetaan automaattisesti",
+    "declined": [
+      "Hylkäsit pyynnön",
+      "Varauspyyntösi hylättiin"
+    ],
+    "cancelled": [
+      "Vieras peruutti varauksen",
+      "Peruutit varauksesi"
+    ],
+    "proposed": [
+      "Odotetaan, että vieras tarkistaa muutoksesi",
+      "Tarkista ehdotettu varausmuutos"
+    ],
+    "changed": [
+      "Vieras hyväksyi muutoksen",
+      "Hyväksyit muutoksen"
+    ],
+    "changeDeclined": [
+      "Vieras hylkäsi muutoksen",
+      "Hylkäsit muutoksen"
+    ],
+    "day": "Varausmuistutus · 24 tuntia",
+    "hour": "Varausmuistutus · 1 tunti",
+    "past": "Varausaika on päättynyt"
+  },
+  "fr": {
+    "pending": [
+      "Nouvelle demande de réservation",
+      "Votre réservation est en attente d'approbation"
+    ],
+    "accepted": [
+      "Vous avez confirmé la réservation",
+      "Votre réservation est confirmée"
+    ],
+    "automatic": "Réservation automatiquement confirmée",
+    "declined": [
+      "Vous avez refusé la demande",
+      "Votre demande de réservation a été refusée"
+    ],
+    "cancelled": [
+      "Le client a annulé la réservation",
+      "Vous avez annulé votre réservation"
+    ],
+    "proposed": [
+      "En attente que le voyageur examine votre modification",
+      "Examiner une proposition de modification de réservation"
+    ],
+    "changed": [
+      "L'invité a accepté le changement",
+      "Vous avez accepté le changement"
+    ],
+    "changeDeclined": [
+      "L'invité a refusé le changement",
+      "Vous avez refusé le changement"
+    ],
+    "day": "Rappel de réservation · 24 heures",
+    "hour": "Rappel de réservation · 1 heure",
+    "past": "Le délai de réservation est terminé"
+  },
+  "fr-CA": {
+    "pending": [
+      "Nouvelle demande de réservation",
+      "Votre réservation est en attente d'approbation"
+    ],
+    "accepted": [
+      "Vous avez confirmé la réservation",
+      "Votre réservation est confirmée"
+    ],
+    "automatic": "Réservation automatiquement confirmée",
+    "declined": [
+      "Vous avez refusé la demande",
+      "Votre demande de réservation a été refusée"
+    ],
+    "cancelled": [
+      "Le client a annulé la réservation",
+      "Vous avez annulé votre réservation"
+    ],
+    "proposed": [
+      "En attente que le voyageur examine votre modification",
+      "Examiner une proposition de modification de réservation"
+    ],
+    "changed": [
+      "L'invité a accepté le changement",
+      "Vous avez accepté le changement"
+    ],
+    "changeDeclined": [
+      "L'invité a refusé le changement",
+      "Vous avez refusé le changement"
+    ],
+    "day": "Rappel de réservation · 24 heures",
+    "hour": "Rappel de réservation · 1 heure",
+    "past": "Le délai de réservation est terminé"
+  },
+  "gu": {
+    "pending": [
+      "નવી બુકિંગ વિનંતી",
+      "તમારું બુકિંગ મંજૂરીની રાહ જોઈ રહ્યું છે"
+    ],
+    "accepted": [
+      "તમે બુકિંગ કન્ફર્મ કર્યું છે",
+      "તમારું બુકિંગ કન્ફર્મ છે"
+    ],
+    "automatic": "બુકિંગ આપમેળે પુષ્ટિ થયેલ છે",
+    "declined": [
+      "તમે વિનંતી નકારી",
+      "તમારી બુકિંગ વિનંતી નકારવામાં આવી હતી"
+    ],
+    "cancelled": [
+      "અતિથિએ બુકિંગ રદ કર્યું",
+      "તમે તમારું બુકિંગ રદ કર્યું છે"
+    ],
+    "proposed": [
+      "મહેમાન તમારા ફેરફારની સમીક્ષા કરે તેની રાહ જોઈ રહ્યાં છીએ",
+      "સૂચિત બુકિંગ ફેરફારની સમીક્ષા કરો"
+    ],
+    "changed": [
+      "મહેમાને ફેરફાર સ્વીકાર્યો",
+      "તમે ફેરફાર સ્વીકાર્યો"
+    ],
+    "changeDeclined": [
+      "અતિથિએ ફેરફારનો ઇનકાર કર્યો",
+      "તમે ફેરફારને નકાર્યો"
+    ],
+    "day": "બુકિંગ રીમાઇન્ડર · 24 કલાક",
+    "hour": "બુકિંગ રીમાઇન્ડર · 1 કલાક",
+    "past": "બુકિંગનો સમય પૂરો થયો છે"
+  },
+  "he": {
+    "pending": [
+      "בקשת הזמנה חדשה",
+      "ההזמנה שלך ממתינה לאישור"
+    ],
+    "accepted": [
+      "אישרת את ההזמנה",
+      "ההזמנה שלך מאושרת"
+    ],
+    "automatic": "ההזמנה אושרה אוטומטית",
+    "declined": [
+      "דחית את הבקשה",
+      "בקשת ההזמנה שלך נדחתה"
+    ],
+    "cancelled": [
+      "האורח ביטל את ההזמנה",
+      "ביטלת את ההזמנה שלך"
+    ],
+    "proposed": [
+      "מחכה שהאורח יבדוק את השינוי שלך",
+      "סקור שינוי מוצע בהזמנה"
+    ],
+    "changed": [
+      "האורח קיבל את השינוי",
+      "קיבלת את השינוי"
+    ],
+    "changeDeclined": [
+      "האורח דחה את השינוי",
+      "דחית את השינוי"
+    ],
+    "day": "תזכורת להזמנה · 24 שעות",
+    "hour": "תזכורת להזמנה · שעה",
+    "past": "זמן ההזמנה הסתיים"
+  },
+  "hi": {
+    "pending": [
+      "नई बुकिंग का अनुरोध",
+      "आपकी बुकिंग अनुमोदन की प्रतीक्षा कर रही है"
+    ],
+    "accepted": [
+      "आपने बुकिंग की पुष्टि की",
+      "आपकी बुकिंग पक्की हो गई है"
+    ],
+    "automatic": "बुकिंग स्वचालित रूप से पुष्टि की गई",
+    "declined": [
+      "आपने अनुरोध अस्वीकार कर दिया",
+      "आपका बुकिंग अनुरोध अस्वीकार कर दिया गया था"
+    ],
+    "cancelled": [
+      "मेहमान ने बुकिंग रद्द कर दी",
+      "आपने अपनी बुकिंग रद्द कर दी"
+    ],
+    "proposed": [
+      "आपके परिवर्तन की समीक्षा के लिए अतिथि की प्रतीक्षा की जा रही है",
+      "प्रस्तावित बुकिंग परिवर्तन की समीक्षा करें"
+    ],
+    "changed": [
+      "अतिथि ने परिवर्तन स्वीकार कर लिया",
+      "आपने परिवर्तन स्वीकार कर लिया"
+    ],
+    "changeDeclined": [
+      "अतिथि ने परिवर्तन से इनकार कर दिया",
+      "आपने परिवर्तन को अस्वीकार कर दिया"
+    ],
+    "day": "बुकिंग अनुस्मारक · 24 घंटे",
+    "hour": "बुकिंग अनुस्मारक · 1 घंटा",
+    "past": "बुकिंग का समय समाप्त हो गया है"
+  },
+  "hr": {
+    "pending": [
+      "Novi zahtjev za rezervaciju",
+      "Vaša rezervacija čeka odobrenje"
+    ],
+    "accepted": [
+      "Potvrdili ste rezervaciju",
+      "Vaša rezervacija je potvrđena"
+    ],
+    "automatic": "Rezervacija automatski potvrđena",
+    "declined": [
+      "Odbili ste zahtjev",
+      "Vaš zahtjev za rezervaciju je odbijen"
+    ],
+    "cancelled": [
+      "Gost je otkazao rezervaciju",
+      "Otkazali ste svoju rezervaciju"
+    ],
+    "proposed": [
+      "Čeka se da gost pregleda vašu promjenu",
+      "Pregledajte predloženu promjenu rezervacije"
+    ],
+    "changed": [
+      "Gost je prihvatio promjenu",
+      "Prihvatili ste promjenu"
+    ],
+    "changeDeclined": [
+      "Gost je odbio promjenu",
+      "Odbili ste promjenu"
+    ],
+    "day": "Podsjetnik za rezervaciju · 24 sata",
+    "hour": "Podsjetnik za rezervaciju · 1 sat",
+    "past": "Vrijeme rezervacije je isteklo"
+  },
+  "hu": {
+    "pending": [
+      "Új foglalási kérelem",
+      "Foglalása jóváhagyásra vár"
+    ],
+    "accepted": [
+      "Megerősítette a foglalást",
+      "Foglalását visszaigazoltuk"
+    ],
+    "automatic": "A foglalás automatikusan megerősítve",
+    "declined": [
+      "Ön elutasította a kérést",
+      "Foglalási kérelmét elutasították"
+    ],
+    "cancelled": [
+      "A vendég lemondta a foglalást",
+      "Lemondta a foglalást"
+    ],
+    "proposed": [
+      "Várja, hogy a vendég felülvizsgálja a módosítást",
+      "Tekintse át a javasolt foglalásmódosítást"
+    ],
+    "changed": [
+      "A vendég elfogadta a változtatást",
+      "Elfogadtad a változtatást"
+    ],
+    "changeDeclined": [
+      "A vendég elutasította a változtatást",
+      "Ön elutasította a változtatást"
+    ],
+    "day": "Foglalási emlékeztető · 24 óra",
+    "hour": "Foglalási emlékeztető · 1 óra",
+    "past": "A foglalási idő lejárt"
+  },
+  "id": {
+    "pending": [
+      "Permintaan pemesanan baru",
+      "Pemesanan Anda sedang menunggu persetujuan"
+    ],
+    "accepted": [
+      "Anda mengkonfirmasi pemesanan",
+      "Pemesanan Anda telah dikonfirmasi"
+    ],
+    "automatic": "Pemesanan otomatis dikonfirmasi",
+    "declined": [
+      "Anda menolak permintaan tersebut",
+      "Permintaan pemesanan Anda ditolak"
+    ],
+    "cancelled": [
+      "Tamu membatalkan pemesanan",
+      "Anda membatalkan pemesanan Anda"
+    ],
+    "proposed": [
+      "Menunggu tamu meninjau kembalian Anda",
+      "Tinjau perubahan pemesanan yang diusulkan"
+    ],
+    "changed": [
+      "Tamu itu menerima kembaliannya",
+      "Anda menerima perubahan itu"
+    ],
+    "changeDeclined": [
+      "Tamu itu menolak kembaliannya",
+      "Anda menolak perubahan tersebut"
+    ],
+    "day": "Pengingat pemesanan · 24 jam",
+    "hour": "Pengingat pemesanan · 1 jam",
+    "past": "Waktu pemesanan telah berakhir"
+  },
+  "it": {
+    "pending": [
+      "Nuova richiesta di prenotazione",
+      "La tua prenotazione è in attesa di approvazione"
+    ],
+    "accepted": [
+      "Hai confermato la prenotazione",
+      "La tua prenotazione è confermata"
+    ],
+    "automatic": "Prenotazione confermata automaticamente",
+    "declined": [
+      "Hai rifiutato la richiesta",
+      "La tua richiesta di prenotazione è stata rifiutata"
+    ],
+    "cancelled": [
+      "L'ospite ha annullato la prenotazione",
+      "Hai cancellato la tua prenotazione"
+    ],
+    "proposed": [
+      "In attesa che l'ospite riveda la tua modifica",
+      "Esaminare una proposta di modifica della prenotazione"
+    ],
+    "changed": [
+      "L'ospite ha accettato il cambiamento",
+      "Hai accettato il cambiamento"
+    ],
+    "changeDeclined": [
+      "L'ospite ha rifiutato la modifica",
+      "Hai rifiutato la modifica"
+    ],
+    "day": "Promemoria prenotazione · 24 ore",
+    "hour": "Promemoria prenotazione · 1 ora",
+    "past": "Il tempo di prenotazione è terminato"
+  },
+  "ja": {
+    "pending": [
+      "新規予約リクエスト",
+      "予約は承認待ちです"
+    ],
+    "accepted": [
+      "予約を確認しました",
+      "ご予約が確定しました"
+    ],
+    "automatic": "予約は自動的に確定します",
+    "declined": [
+      "あなたはリクエストを拒否しました",
+      "予約リクエストは拒否されました"
+    ],
+    "cancelled": [
+      "ゲストが予約をキャンセルしました",
+      "予約をキャンセルしました"
+    ],
+    "proposed": [
+      "ゲストが変更を確認するのを待っています",
+      "提案された予約変更を確認する"
+    ],
+    "changed": [
+      "ゲストは変更を受け入れました",
+      "変更を受け入れました"
+    ],
+    "changeDeclined": [
+      "ゲストが変更を拒否しました",
+      "変更を拒否しました"
+    ],
+    "day": "予約リマインダー · 24 時間",
+    "hour": "予約リマインダー · 1 時間",
+    "past": "予約受付時間は終了しました"
+  },
+  "kk": {
+    "pending": [
+      "Жаңа брондау сұрауы",
+      "Брондауыңыз мақұлдауды күтуде"
+    ],
+    "accepted": [
+      "Сіз тапсырысты растадыңыз",
+      "Сіздің тапсырысыңыз расталды"
+    ],
+    "automatic": "Брондау автоматты түрде расталды",
+    "declined": [
+      "Сіз сұраудан бас тарттыңыз",
+      "Брондау сұрауыңыз қабылданбады"
+    ],
+    "cancelled": [
+      "Қонақ брондаудан бас тартты",
+      "Брондауыңыздан бас тарттыңыз"
+    ],
+    "proposed": [
+      "Қонақтың өзгертуіңізді қарауын күтуде",
+      "Ұсынылған брондау өзгерісін қарап шығыңыз"
+    ],
+    "changed": [
+      "Қонақ өзгерісті қабылдады",
+      "Сіз өзгерісті қабылдадыңыз"
+    ],
+    "changeDeclined": [
+      "Қонақ өзгертуден бас тартты",
+      "Сіз өзгертуден бас тарттыңыз"
+    ],
+    "day": "Брондау туралы еске салғыш · 24 сағат",
+    "hour": "Брондау туралы еске салғыш · 1 сағат",
+    "past": "Брондау уақыты аяқталды"
+  },
+  "kn": {
+    "pending": [
+      "ಹೊಸ ಬುಕಿಂಗ್ ವಿನಂತಿ",
+      "ನಿಮ್ಮ ಬುಕಿಂಗ್ ಅನುಮೋದನೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ"
+    ],
+    "accepted": [
+      "ನೀವು ಬುಕಿಂಗ್ ಅನ್ನು ಖಚಿತಪಡಿಸಿದ್ದೀರಿ",
+      "ನಿಮ್ಮ ಬುಕಿಂಗ್ ದೃಢೀಕರಿಸಲ್ಪಟ್ಟಿದೆ"
+    ],
+    "automatic": "ಬುಕಿಂಗ್ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ದೃಢೀಕರಿಸಲ್ಪಟ್ಟಿದೆ",
+    "declined": [
+      "ನೀವು ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಿದ್ದೀರಿ",
+      "ನಿಮ್ಮ ಬುಕಿಂಗ್ ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಲಾಗಿದೆ"
+    ],
+    "cancelled": [
+      "ಅತಿಥಿ ಬುಕಿಂಗ್ ಅನ್ನು ರದ್ದುಗೊಳಿಸಿದರು",
+      "ನಿಮ್ಮ ಬುಕಿಂಗ್ ಅನ್ನು ನೀವು ರದ್ದುಗೊಳಿಸಿದ್ದೀರಿ"
+    ],
+    "proposed": [
+      "ನಿಮ್ಮ ಬದಲಾವಣೆಯನ್ನು ಪರಿಶೀಲಿಸಲು ಅತಿಥಿಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ",
+      "ಪ್ರಸ್ತಾವಿತ ಬುಕಿಂಗ್ ಬದಲಾವಣೆಯನ್ನು ಪರಿಶೀಲಿಸಿ"
+    ],
+    "changed": [
+      "ಅತಿಥಿ ಬದಲಾವಣೆಯನ್ನು ಒಪ್ಪಿಕೊಂಡರು",
+      "ನೀವು ಬದಲಾವಣೆಯನ್ನು ಒಪ್ಪಿಕೊಂಡಿದ್ದೀರಿ"
+    ],
+    "changeDeclined": [
+      "ಅತಿಥಿ ಬದಲಾವಣೆಯನ್ನು ನಿರಾಕರಿಸಿದರು",
+      "ನೀವು ಬದಲಾವಣೆಯನ್ನು ನಿರಾಕರಿಸಿದ್ದೀರಿ"
+    ],
+    "day": "ಬುಕಿಂಗ್ ರಿಮೈಂಡರ್ · 24 ಗಂಟೆಗಳು",
+    "hour": "ಬುಕಿಂಗ್ ರಿಮೈಂಡರ್ · 1 ಗಂಟೆ",
+    "past": "ಬುಕಿಂಗ್ ಸಮಯ ಮುಗಿದಿದೆ"
+  },
+  "ko": {
+    "pending": [
+      "새로운 예약 요청",
+      "귀하의 예약이 승인 대기 중입니다."
+    ],
+    "accepted": [
+      "예약을 확인하셨습니다",
+      "예약이 확인되었습니다"
+    ],
+    "automatic": "예약이 자동으로 확정됩니다",
+    "declined": [
+      "요청을 거부했습니다.",
+      "예약 요청이 거부되었습니다"
+    ],
+    "cancelled": [
+      "손님이 예약을 취소했습니다",
+      "예약을 취소했습니다"
+    ],
+    "proposed": [
+      "게스트가 변경 사항을 검토하기를 기다리는 중",
+      "제안된 예약 변경 검토"
+    ],
+    "changed": [
+      "게스트가 변경 사항을 수락했습니다.",
+      "변경사항을 수락했습니다."
+    ],
+    "changeDeclined": [
+      "손님이 변경을 거부했습니다.",
+      "변경사항을 거부했습니다."
+    ],
+    "day": "예약 알림 · 24시간",
+    "hour": "예약 알림 · 1시간",
+    "past": "예약시간이 종료되었습니다"
+  },
+  "ml": {
+    "pending": [
+      "പുതിയ ബുക്കിംഗ് അഭ്യർത്ഥന",
+      "നിങ്ങളുടെ ബുക്കിംഗ് അംഗീകാരത്തിനായി കാത്തിരിക്കുകയാണ്"
+    ],
+    "accepted": [
+      "നിങ്ങൾ ബുക്കിംഗ് സ്ഥിരീകരിച്ചു",
+      "നിങ്ങളുടെ ബുക്കിംഗ് സ്ഥിരീകരിച്ചു"
+    ],
+    "automatic": "ബുക്കിംഗ് സ്വയമേവ സ്ഥിരീകരിച്ചു",
+    "declined": [
+      "നിങ്ങൾ അഭ്യർത്ഥന നിരസിച്ചു",
+      "നിങ്ങളുടെ ബുക്കിംഗ് അഭ്യർത്ഥന നിരസിക്കപ്പെട്ടു"
+    ],
+    "cancelled": [
+      "അതിഥി ബുക്കിംഗ് റദ്ദാക്കി",
+      "നിങ്ങൾ ബുക്കിംഗ് റദ്ദാക്കി"
+    ],
+    "proposed": [
+      "അതിഥി നിങ്ങളുടെ മാറ്റം അവലോകനം ചെയ്യുന്നതിനായി കാത്തിരിക്കുന്നു",
+      "ഒരു നിർദ്ദിഷ്ട ബുക്കിംഗ് മാറ്റം അവലോകനം ചെയ്യുക"
+    ],
+    "changed": [
+      "അതിഥി മാറ്റം സ്വീകരിച്ചു",
+      "നിങ്ങൾ മാറ്റം അംഗീകരിച്ചു"
+    ],
+    "changeDeclined": [
+      "അതിഥി മാറ്റം നിരസിച്ചു",
+      "നിങ്ങൾ മാറ്റം നിരസിച്ചു"
+    ],
+    "day": "ബുക്കിംഗ് ഓർമ്മപ്പെടുത്തൽ · 24 മണിക്കൂർ",
+    "hour": "ബുക്കിംഗ് ഓർമ്മപ്പെടുത്തൽ · 1 മണിക്കൂർ",
+    "past": "ബുക്കിംഗ് സമയം അവസാനിച്ചു"
+  },
+  "mr": {
+    "pending": [
+      "नवीन बुकिंग विनंती",
+      "तुमचे बुकिंग मंजुरीच्या प्रतीक्षेत आहे"
+    ],
+    "accepted": [
+      "तुम्ही बुकिंगची पुष्टी केली आहे",
+      "तुमचे बुकिंग कन्फर्म झाले आहे"
+    ],
+    "automatic": "बुकिंग आपोआप पुष्टी होते",
+    "declined": [
+      "तुम्ही विनंती नाकारली",
+      "तुमची बुकिंग विनंती नाकारण्यात आली"
+    ],
+    "cancelled": [
+      "पाहुण्याने बुकिंग रद्द केले",
+      "तुम्ही तुमचे बुकिंग रद्द केले आहे"
+    ],
+    "proposed": [
+      "अतिथी आपल्या बदलाचे पुनरावलोकन करण्याची प्रतीक्षा करत आहे",
+      "प्रस्तावित बुकिंग बदलाचे पुनरावलोकन करा"
+    ],
+    "changed": [
+      "पाहुण्याने हा बदल स्वीकारला",
+      "तुम्ही बदल स्वीकारला"
+    ],
+    "changeDeclined": [
+      "पाहुण्याने बदल नाकारला",
+      "तुम्ही बदल नाकारला"
+    ],
+    "day": "बुकिंग स्मरणपत्र · 24 तास",
+    "hour": "बुकिंग रिमाइंडर · 1 तास",
+    "past": "बुकिंगची वेळ संपली आहे"
+  },
+  "ms": {
+    "pending": [
+      "Permintaan tempahan baru",
+      "Tempahan anda sedang menunggu kelulusan"
+    ],
+    "accepted": [
+      "Anda mengesahkan tempahan",
+      "Tempahan anda disahkan"
+    ],
+    "automatic": "Tempahan disahkan secara automatik",
+    "declined": [
+      "Anda menolak permintaan itu",
+      "Permintaan tempahan anda telah ditolak"
+    ],
+    "cancelled": [
+      "Tetamu membatalkan tempahan",
+      "Anda telah membatalkan tempahan anda"
+    ],
+    "proposed": [
+      "Menunggu tetamu menyemak perubahan anda",
+      "Semak cadangan perubahan tempahan"
+    ],
+    "changed": [
+      "Tetamu menerima perubahan itu",
+      "Anda menerima perubahan itu"
+    ],
+    "changeDeclined": [
+      "Tetamu itu menolak perubahan itu",
+      "Anda menolak perubahan itu"
+    ],
+    "day": "Peringatan tempahan · 24 jam",
+    "hour": "Peringatan tempahan · 1 jam",
+    "past": "Masa tempahan telah tamat"
+  },
+  "nb": {
+    "pending": [
+      "Ny bestillingsforespørsel",
+      "Bestillingen din venter på godkjenning"
+    ],
+    "accepted": [
+      "Du bekreftet bestillingen",
+      "Din bestilling er bekreftet"
+    ],
+    "automatic": "Bestilling bekreftet automatisk",
+    "declined": [
+      "Du avslo forespørselen",
+      "Bestillingsforespørselen din ble avvist"
+    ],
+    "cancelled": [
+      "Gjesten kansellerte bestillingen",
+      "Du kansellerte bestillingen"
+    ],
+    "proposed": [
+      "Venter på at gjesten skal vurdere endringen din",
+      "Gjennomgå en foreslått bookingendring"
+    ],
+    "changed": [
+      "Gjesten godtok endringen",
+      "Du godtok endringen"
+    ],
+    "changeDeclined": [
+      "Gjesten avslo endringen",
+      "Du avslo endringen"
+    ],
+    "day": "Bestillingspåminnelse · 24 timer",
+    "hour": "Bestillingspåminnelse · 1 time",
+    "past": "Bestillingstiden er over"
+  },
+  "nl": {
+    "pending": [
+      "Nieuwe boekingsaanvraag",
+      "Uw boeking wacht op goedkeuring"
+    ],
+    "accepted": [
+      "U heeft de boeking bevestigd",
+      "Uw boeking is bevestigd"
+    ],
+    "automatic": "Boeking automatisch bevestigd",
+    "declined": [
+      "U heeft het verzoek afgewezen",
+      "Uw boekingsaanvraag is afgewezen"
+    ],
+    "cancelled": [
+      "De gast heeft de boeking geannuleerd",
+      "U heeft uw boeking geannuleerd"
+    ],
+    "proposed": [
+      "Wachten tot de gast uw wijziging heeft beoordeeld",
+      "Een voorgestelde boekingswijziging beoordelen"
+    ],
+    "changed": [
+      "De gast heeft de wijziging geaccepteerd",
+      "Je hebt de wijziging geaccepteerd"
+    ],
+    "changeDeclined": [
+      "De gast weigerde het wisselgeld",
+      "U heeft de wijziging afgewezen"
+    ],
+    "day": "Boekingsherinnering · 24 uur",
+    "hour": "Reserveringsherinnering · 1 uur",
+    "past": "De boekingstijd is afgelopen"
+  },
+  "or": {
+    "pending": [
+      "ନୂତନ ବୁକିଂ ଅନୁରୋଧ",
+      "ଆପଣଙ୍କର ବୁକିଂ ଅନୁମୋଦନକୁ ଅପେକ୍ଷା କରିଛି"
+    ],
+    "accepted": [
+      "ଆପଣ ବୁକିଂକୁ ନିଶ୍ଚିତ କରିଛନ୍ତି",
+      "ତୁମର ବୁକିଂ ନିଶ୍ଚିତ ହୋଇଛି"
+    ],
+    "automatic": "ବୁକିଂ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ନିଶ୍ଚିତ ହୋଇଛି",
+    "declined": [
+      "ଆପଣ ଅନୁରୋଧକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରିଛନ୍ତି",
+      "ତୁମର ବୁକିଂ ଅନୁରୋଧ ପ୍ରତ୍ୟାଖ୍ୟାନ ହେଲା"
+    ],
+    "cancelled": [
+      "ଅତିଥି ବୁକିଂକୁ ବାତିଲ କରିଦେଲେ",
+      "ତୁମେ ତୁମର ବୁକିଂ ବାତିଲ କରିଛ"
+    ],
+    "proposed": [
+      "ତୁମର ପରିବର୍ତ୍ତନ ସମୀକ୍ଷା କରିବାକୁ ଅତିଥିଙ୍କୁ ଅପେକ୍ଷା",
+      "ଏକ ପ୍ରସ୍ତାବିତ ବୁକିଂ ପରିବର୍ତ୍ତନ ସମୀକ୍ଷା କରନ୍ତୁ"
+    ],
+    "changed": [
+      "ଅତିଥି ପରିବର୍ତ୍ତନକୁ ଗ୍ରହଣ କଲେ",
+      "ଆପଣ ପରିବର୍ତ୍ତନକୁ ଗ୍ରହଣ କରିଛନ୍ତି"
+    ],
+    "changeDeclined": [
+      "ଅତିଥି ପରିବର୍ତ୍ତନକୁ ମନା କରିଦେଇଥିଲେ",
+      "ଆପଣ ପରିବର୍ତ୍ତନକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରିଛନ୍ତି"
+    ],
+    "day": "ବୁକିଂ ରିମାଇଣ୍ଡର୍ · 24 ଘଣ୍ଟା",
+    "hour": "ବୁକିଂ ରିମାଇଣ୍ଡର୍ · 1 ଘଣ୍ଟା",
+    "past": "ବୁକିଂ ସମୟ ସମାପ୍ତ ହୋଇଛି"
+  },
+  "pa": {
+    "pending": [
+      "ਨਵੀਂ ਬੁਕਿੰਗ ਬੇਨਤੀ",
+      "ਤੁਹਾਡੀ ਬੁਕਿੰਗ ਮਨਜ਼ੂਰੀ ਦੀ ਉਡੀਕ ਕਰ ਰਹੀ ਹੈ"
+    ],
+    "accepted": [
+      "ਤੁਸੀਂ ਬੁਕਿੰਗ ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ ਹੈ",
+      "ਤੁਹਾਡੀ ਬੁਕਿੰਗ ਦੀ ਪੁਸ਼ਟੀ ਹੋ ਗਈ ਹੈ"
+    ],
+    "automatic": "ਬੁਕਿੰਗ ਆਟੋਮੈਟਿਕਲੀ ਪੁਸ਼ਟੀ ਕੀਤੀ",
+    "declined": [
+      "ਤੁਸੀਂ ਬੇਨਤੀ ਨੂੰ ਅਸਵੀਕਾਰ ਕਰ ਦਿੱਤਾ ਹੈ",
+      "ਤੁਹਾਡੀ ਬੁਕਿੰਗ ਬੇਨਤੀ ਨੂੰ ਅਸਵੀਕਾਰ ਕੀਤਾ ਗਿਆ ਸੀ"
+    ],
+    "cancelled": [
+      "ਮਹਿਮਾਨ ਨੇ ਬੁਕਿੰਗ ਰੱਦ ਕਰ ਦਿੱਤੀ",
+      "ਤੁਸੀਂ ਆਪਣੀ ਬੁਕਿੰਗ ਰੱਦ ਕਰ ਦਿੱਤੀ ਹੈ"
+    ],
+    "proposed": [
+      "ਮਹਿਮਾਨ ਵੱਲੋਂ ਤੁਹਾਡੀ ਤਬਦੀਲੀ ਦੀ ਸਮੀਖਿਆ ਕਰਨ ਦੀ ਉਡੀਕ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ",
+      "ਇੱਕ ਪ੍ਰਸਤਾਵਿਤ ਬੁਕਿੰਗ ਤਬਦੀਲੀ ਦੀ ਸਮੀਖਿਆ ਕਰੋ"
+    ],
+    "changed": [
+      "ਮਹਿਮਾਨ ਨੇ ਤਬਦੀਲੀ ਨੂੰ ਸਵੀਕਾਰ ਕਰ ਲਿਆ",
+      "ਤੁਸੀਂ ਤਬਦੀਲੀ ਨੂੰ ਸਵੀਕਾਰ ਕਰ ਲਿਆ ਹੈ"
+    ],
+    "changeDeclined": [
+      "ਮਹਿਮਾਨ ਨੇ ਤਬਦੀਲੀ ਤੋਂ ਇਨਕਾਰ ਕਰ ਦਿੱਤਾ",
+      "ਤੁਸੀਂ ਤਬਦੀਲੀ ਨੂੰ ਅਸਵੀਕਾਰ ਕੀਤਾ ਹੈ"
+    ],
+    "day": "ਬੁਕਿੰਗ ਰੀਮਾਈਂਡਰ · 24 ਘੰਟੇ",
+    "hour": "ਬੁਕਿੰਗ ਰੀਮਾਈਂਡਰ · 1 ਘੰਟਾ",
+    "past": "ਬੁਕਿੰਗ ਦਾ ਸਮਾਂ ਖਤਮ ਹੋ ਗਿਆ ਹੈ"
+  },
+  "pl": {
+    "pending": [
+      "Nowa prośba o rezerwację",
+      "Twoja rezerwacja oczekuje na zatwierdzenie"
+    ],
+    "accepted": [
+      "Potwierdziłeś rezerwację",
+      "Twoja rezerwacja została potwierdzona"
+    ],
+    "automatic": "Rezerwacja automatycznie potwierdzona",
+    "declined": [
+      "Odrzuciłeś tę prośbę",
+      "Twoja prośba o rezerwację została odrzucona"
+    ],
+    "cancelled": [
+      "Gość anulował rezerwację",
+      "Anulowałeś rezerwację"
+    ],
+    "proposed": [
+      "Czekam, aż gość sprawdzi Twoją zmianę",
+      "Przejrzyj proponowaną zmianę rezerwacji"
+    ],
+    "changed": [
+      "Gość zaakceptował zmianę",
+      "Zaakceptowałeś zmianę"
+    ],
+    "changeDeclined": [
+      "Gość odrzucił zmianę",
+      "Odrzuciłeś zmianę"
+    ],
+    "day": "Przypomnienie o rezerwacji · 24 godziny",
+    "hour": "Przypomnienie o rezerwacji · 1 godzina",
+    "past": "Czas rezerwacji dobiegł końca"
+  },
+  "pt": {
+    "pending": [
+      "Novo pedido de reserva",
+      "Sua reserva está aguardando aprovação"
+    ],
+    "accepted": [
+      "Você confirmou a reserva",
+      "Sua reserva está confirmada"
+    ],
+    "automatic": "Reserva confirmada automaticamente",
+    "declined": [
+      "Você recusou a solicitação",
+      "Seu pedido de reserva foi recusado"
+    ],
+    "cancelled": [
+      "O hóspede cancelou a reserva",
+      "Você cancelou sua reserva"
+    ],
+    "proposed": [
+      "Aguardando que o hóspede analise sua alteração",
+      "Revise uma proposta de alteração de reserva"
+    ],
+    "changed": [
+      "O convidado aceitou a mudança",
+      "Você aceitou a mudança"
+    ],
+    "changeDeclined": [
+      "O convidado recusou a alteração",
+      "Você recusou a alteração"
+    ],
+    "day": "Lembrete de reserva · 24 horas",
+    "hour": "Lembrete de reserva · 1 hora",
+    "past": "O tempo de reserva terminou"
+  },
+  "pt-PT": {
+    "pending": [
+      "Novo pedido de reserva",
+      "A sua reserva está aguardando aprovação"
+    ],
+    "accepted": [
+      "Confirmou a reserva",
+      "A sua reserva está confirmada"
+    ],
+    "automatic": "Reserva confirmada automaticamente",
+    "declined": [
+      "Recusou a solicitação",
+      "O seu pedido de reserva foi recusado"
+    ],
+    "cancelled": [
+      "O hóspede cancelou a reserva",
+      "Cancelou a sua reserva"
+    ],
+    "proposed": [
+      "Aguardando que o hóspede analise a sua alteração",
+      "Reveja uma proposta de alteração de reserva"
+    ],
+    "changed": [
+      "O convidado aceitou a mudança",
+      "Você aceitou a mudança"
+    ],
+    "changeDeclined": [
+      "O convidado recusou a alteração",
+      "Recusou a alteração"
+    ],
+    "day": "Lembrete de reserva · 24 horas",
+    "hour": "Lembrete de reserva · 1 hora",
+    "past": "O tempo de reserva terminou"
+  },
+  "ro": {
+    "pending": [
+      "Noua cerere de rezervare",
+      "Rezervarea dvs. așteaptă aprobarea"
+    ],
+    "accepted": [
+      "Ai confirmat rezervarea",
+      "Rezervarea dvs. este confirmată"
+    ],
+    "automatic": "Rezervarea este confirmată automat",
+    "declined": [
+      "Ați refuzat cererea",
+      "Solicitarea dvs. de rezervare a fost refuzată"
+    ],
+    "cancelled": [
+      "Oaspete a anulat rezervarea",
+      "Ți-ai anulat rezervarea"
+    ],
+    "proposed": [
+      "Se așteaptă ca oaspetele să-ți revizuiască modificarea",
+      "Examinați o modificare de rezervare propusă"
+    ],
+    "changed": [
+      "Oaspetele a acceptat schimbarea",
+      "Ai acceptat schimbarea"
+    ],
+    "changeDeclined": [
+      "Oaspetele a refuzat schimbarea",
+      "Ați refuzat schimbarea"
+    ],
+    "day": "Memento de rezervare · 24 de ore",
+    "hour": "Memento de rezervare · 1 oră",
+    "past": "Timpul de rezervare s-a încheiat"
+  },
+  "ru": {
+    "pending": [
+      "Новый запрос на бронирование",
+      "Ваше бронирование ожидает одобрения"
+    ],
+    "accepted": [
+      "Вы подтвердили бронирование",
+      "Ваше бронирование подтверждено"
+    ],
+    "automatic": "Бронирование автоматически подтверждено",
+    "declined": [
+      "Вы отклонили запрос",
+      "Ваш запрос на бронирование был отклонен"
+    ],
+    "cancelled": [
+      "Гость отменил бронирование",
+      "Вы отменили бронирование"
+    ],
+    "proposed": [
+      "Ожидание, пока гость проверит ваше изменение",
+      "Просмотр предлагаемого изменения бронирования"
+    ],
+    "changed": [
+      "Гость принял изменение",
+      "Вы приняли изменение"
+    ],
+    "changeDeclined": [
+      "Гость отклонил изменение",
+      "Вы отклонили изменение"
+    ],
+    "day": "Напоминание о бронировании · 24 часа",
+    "hour": "Напоминание о бронировании · 1 час",
+    "past": "Время бронирования закончилось"
+  },
+  "sk": {
+    "pending": [
+      "Nová žiadosť o rezerváciu",
+      "Vaša rezervácia čaká na schválenie"
+    ],
+    "accepted": [
+      "Potvrdili ste rezerváciu",
+      "Vaša rezervácia je potvrdená"
+    ],
+    "automatic": "Rezervácia automaticky potvrdená",
+    "declined": [
+      "Žiadosť ste odmietli",
+      "Vaša žiadosť o rezerváciu bola odmietnutá"
+    ],
+    "cancelled": [
+      "Hosť zrušil rezerváciu",
+      "Zrušili ste svoju rezerváciu"
+    ],
+    "proposed": [
+      "Čaká sa, kým hosť skontroluje vašu zmenu",
+      "Skontrolujte navrhovanú zmenu rezervácie"
+    ],
+    "changed": [
+      "Hosť zmenu prijal",
+      "Prijali ste zmenu"
+    ],
+    "changeDeclined": [
+      "Hosť odmietol zmenu",
+      "Odmietli ste zmenu"
+    ],
+    "day": "Pripomenutie rezervácie · 24 hodín",
+    "hour": "Pripomenutie rezervácie · 1 hodina",
+    "past": "Čas rezervácie sa skončil"
+  },
+  "sl": {
+    "pending": [
+      "Nova zahteva za rezervacijo",
+      "Vaša rezervacija čaka na odobritev"
+    ],
+    "accepted": [
+      "Potrdili ste rezervacijo",
+      "Vaša rezervacija je potrjena"
+    ],
+    "automatic": "Rezervacija samodejno potrjena",
+    "declined": [
+      "Zahtevo ste zavrnili",
+      "Vaša zahteva za rezervacijo je bila zavrnjena"
+    ],
+    "cancelled": [
+      "Gost je preklical rezervacijo",
+      "Preklicali ste svojo rezervacijo"
+    ],
+    "proposed": [
+      "Čakam, da gost pregleda vašo spremembo",
+      "Preglejte predlagano spremembo rezervacije"
+    ],
+    "changed": [
+      "Gost je spremembo sprejel",
+      "Spremembo ste sprejeli"
+    ],
+    "changeDeclined": [
+      "Gost je spremembo zavrnil",
+      "Spremembo ste zavrnili"
+    ],
+    "day": "Opomnik za rezervacijo · 24 ur",
+    "hour": "Opomnik za rezervacijo · 1 ura",
+    "past": "Čas rezervacije je potekel"
+  },
+  "sv": {
+    "pending": [
+      "Ny bokningsförfrågan",
+      "Din bokning väntar på godkännande"
+    ],
+    "accepted": [
+      "Du har bekräftat bokningen",
+      "Din bokning är bekräftad"
+    ],
+    "automatic": "Bokningen bekräftas automatiskt",
+    "declined": [
+      "Du avvisade begäran",
+      "Din bokningsförfrågan avvisades"
+    ],
+    "cancelled": [
+      "Gästen avbokade bokningen",
+      "Du avbokade din bokning"
+    ],
+    "proposed": [
+      "Väntar på att gästen ska granska din förändring",
+      "Granska en föreslagen bokningsändring"
+    ],
+    "changed": [
+      "Gästen accepterade förändringen",
+      "Du accepterade ändringen"
+    ],
+    "changeDeclined": [
+      "Gästen tackade nej till ändringen",
+      "Du tackade nej till ändringen"
+    ],
+    "day": "Bokningspåminnelse · 24 timmar",
+    "hour": "Bokningspåminnelse · 1 timme",
+    "past": "Bokningstiden är slut"
+  },
+  "ta": {
+    "pending": [
+      "புதிய முன்பதிவு கோரிக்கை",
+      "உங்கள் முன்பதிவு ஒப்புதலுக்காகக் காத்திருக்கிறது"
+    ],
+    "accepted": [
+      "முன்பதிவை உறுதி செய்துள்ளீர்கள்",
+      "உங்கள் முன்பதிவு உறுதிசெய்யப்பட்டது"
+    ],
+    "automatic": "முன்பதிவு தானாகவே உறுதிசெய்யப்பட்டது",
+    "declined": [
+      "கோரிக்கையை நிராகரித்துவிட்டீர்கள்",
+      "உங்கள் முன்பதிவு கோரிக்கை நிராகரிக்கப்பட்டது"
+    ],
+    "cancelled": [
+      "விருந்தினர் முன்பதிவை ரத்து செய்தார்",
+      "உங்கள் முன்பதிவை ரத்து செய்துவிட்டீர்கள்"
+    ],
+    "proposed": [
+      "விருந்தினர் உங்கள் மாற்றத்தை மதிப்பாய்வு செய்ய காத்திருக்கிறது",
+      "முன்மொழியப்பட்ட முன்பதிவு மாற்றத்தை மதிப்பாய்வு செய்யவும்"
+    ],
+    "changed": [
+      "விருந்தினர் மாற்றத்தை ஏற்றுக்கொண்டார்",
+      "மாற்றத்தை ஏற்றுக்கொண்டீர்கள்"
+    ],
+    "changeDeclined": [
+      "விருந்தினர் மாற்றத்தை நிராகரித்தார்",
+      "மாற்றத்தை மறுத்துவிட்டீர்கள்"
+    ],
+    "day": "முன்பதிவு நினைவூட்டல் · 24 மணிநேரம்",
+    "hour": "முன்பதிவு நினைவூட்டல் · 1 மணிநேரம்",
+    "past": "முன்பதிவு நேரம் முடிந்தது"
+  },
+  "te": {
+    "pending": [
+      "కొత్త బుకింగ్ అభ్యర్థన",
+      "మీ బుకింగ్ ఆమోదం కోసం వేచి ఉంది"
+    ],
+    "accepted": [
+      "మీరు బుకింగ్‌ను ధృవీకరించారు",
+      "మీ బుకింగ్ నిర్ధారించబడింది"
+    ],
+    "automatic": "బుకింగ్ స్వయంచాలకంగా నిర్ధారించబడింది",
+    "declined": [
+      "మీరు అభ్యర్థనను తిరస్కరించారు",
+      "మీ బుకింగ్ అభ్యర్థన తిరస్కరించబడింది"
+    ],
+    "cancelled": [
+      "అతిథి బుకింగ్‌ను రద్దు చేశాడు",
+      "మీరు మీ బుకింగ్‌ని రద్దు చేసారు"
+    ],
+    "proposed": [
+      "మీ మార్పును సమీక్షించడానికి అతిథి కోసం వేచి ఉంది",
+      "ప్రతిపాదిత బుకింగ్ మార్పును సమీక్షించండి"
+    ],
+    "changed": [
+      "అతిథి మార్పును అంగీకరించారు",
+      "మీరు మార్పును అంగీకరించారు"
+    ],
+    "changeDeclined": [
+      "అతిథి మార్పును తిరస్కరించారు",
+      "మీరు మార్పును తిరస్కరించారు"
+    ],
+    "day": "బుకింగ్ రిమైండర్ · 24 గంటలు",
+    "hour": "బుకింగ్ రిమైండర్ · 1 గంట",
+    "past": "బుకింగ్ సమయం ముగిసింది"
+  },
+  "th": {
+    "pending": [
+      "คำขอจองใหม่",
+      "การจองของคุณกำลังรอการอนุมัติ"
+    ],
+    "accepted": [
+      "คุณยืนยันการจองแล้ว",
+      "การจองของคุณได้รับการยืนยันแล้ว"
+    ],
+    "automatic": "ยืนยันการจองโดยอัตโนมัติ",
+    "declined": [
+      "คุณปฏิเสธคำขอ",
+      "คำขอจองของคุณถูกปฏิเสธ"
+    ],
+    "cancelled": [
+      "ลูกค้ายกเลิกการจอง",
+      "คุณได้ยกเลิกการจองของคุณ"
+    ],
+    "proposed": [
+      "กำลังรอให้แขกตรวจสอบการเปลี่ยนแปลงของคุณ",
+      "ตรวจสอบการเปลี่ยนแปลงการจองที่เสนอ"
+    ],
+    "changed": [
+      "แขกยอมรับการเปลี่ยนแปลง",
+      "คุณยอมรับการเปลี่ยนแปลง"
+    ],
+    "changeDeclined": [
+      "แขกปฏิเสธการเปลี่ยนแปลง",
+      "คุณปฏิเสธการเปลี่ยนแปลง"
+    ],
+    "day": "การแจ้งเตือนการจอง · 24 ชั่วโมง",
+    "hour": "แจ้งเตือนการจอง · 1 ชั่วโมง",
+    "past": "เวลาการจองสิ้นสุดลงแล้ว"
+  },
+  "tr": {
+    "pending": [
+      "Yeni rezervasyon talebi",
+      "Rezervasyonunuz onay bekliyor"
+    ],
+    "accepted": [
+      "Rezervasyonu onayladınız",
+      "Rezervasyonunuz onaylandı"
+    ],
+    "automatic": "Rezervasyon otomatik olarak onaylandı",
+    "declined": [
+      "İsteği reddettiniz",
+      "Rezervasyon isteğiniz reddedildi"
+    ],
+    "cancelled": [
+      "Misafir rezervasyonu iptal etti",
+      "Rezervasyonunuzu iptal ettiniz"
+    ],
+    "proposed": [
+      "Konuğun değişikliğinizi incelemesi bekleniyor",
+      "Önerilen bir rezervasyon değişikliğini inceleyin"
+    ],
+    "changed": [
+      "Konuk değişikliği kabul etti",
+      "Değişikliği kabul ettiniz"
+    ],
+    "changeDeclined": [
+      "Konuk değişikliği reddetti",
+      "Değişikliği reddettiniz"
+    ],
+    "day": "Rezervasyon hatırlatıcısı · 24 saat",
+    "hour": "Rezervasyon hatırlatıcısı · 1 saat",
+    "past": "Rezervasyon süresi sona erdi"
+  },
+  "uk": {
+    "pending": [
+      "Новий запит на бронювання",
+      "Ваше бронювання очікує на підтвердження"
+    ],
+    "accepted": [
+      "Ви підтвердили бронювання",
+      "Ваше бронювання підтверджено"
+    ],
+    "automatic": "Бронювання підтверджено автоматично",
+    "declined": [
+      "Ви відхилили запит",
+      "Ваш запит на бронювання відхилено"
+    ],
+    "cancelled": [
+      "Гість скасував бронювання",
+      "Ви скасували своє бронювання"
+    ],
+    "proposed": [
+      "Чекаємо, поки гість перегляне вашу зміну",
+      "Перегляньте запропоновану зміну бронювання"
+    ],
+    "changed": [
+      "Гість прийняв зміну",
+      "Ви прийняли зміни"
+    ],
+    "changeDeclined": [
+      "Гість відмовився від зміни",
+      "Ви відхилили зміну"
+    ],
+    "day": "Нагадування про бронювання · 24 години",
+    "hour": "Нагадування про бронювання · 1 год",
+    "past": "Час бронювання закінчився"
+  },
+  "ur": {
+    "pending": [
+      "نئی بکنگ کی درخواست",
+      "آپ کی بکنگ منظوری کے منتظر ہے۔"
+    ],
+    "accepted": [
+      "آپ نے بکنگ کی تصدیق کی۔",
+      "آپ کی بکنگ کی تصدیق ہو گئی ہے۔"
+    ],
+    "automatic": "بکنگ کی خود بخود تصدیق ہو گئی۔",
+    "declined": [
+      "آپ نے درخواست مسترد کر دی۔",
+      "آپ کی بکنگ کی درخواست مسترد کر دی گئی۔"
+    ],
+    "cancelled": [
+      "مہمان نے بکنگ کینسل کر دی۔",
+      "آپ نے اپنی بکنگ منسوخ کر دی ہے۔"
+    ],
+    "proposed": [
+      "مہمان کے آپ کی تبدیلی کا جائزہ لینے کا انتظار کر رہے ہیں۔",
+      "مجوزہ بکنگ تبدیلی کا جائزہ لیں۔"
+    ],
+    "changed": [
+      "مہمان نے تبدیلی قبول کر لی",
+      "آپ نے تبدیلی کو قبول کیا۔"
+    ],
+    "changeDeclined": [
+      "مہمان نے تبدیلی سے انکار کر دیا۔",
+      "آپ نے تبدیلی کو مسترد کر دیا۔"
+    ],
+    "day": "بکنگ کی یاد دہانی · 24 گھنٹے",
+    "hour": "بکنگ کی یاد دہانی · 1 گھنٹہ",
+    "past": "بکنگ کا وقت ختم ہو گیا ہے۔"
+  },
+  "vi": {
+    "pending": [
+      "Yêu cầu đặt chỗ mới",
+      "Đặt phòng của bạn đang chờ phê duyệt"
+    ],
+    "accepted": [
+      "Bạn đã xác nhận đặt phòng",
+      "Đặt phòng của bạn đã được xác nhận"
+    ],
+    "automatic": "Đặt chỗ tự động được xác nhận",
+    "declined": [
+      "Bạn đã từ chối yêu cầu",
+      "Yêu cầu đặt phòng của bạn đã bị từ chối"
+    ],
+    "cancelled": [
+      "Khách hủy đặt phòng",
+      "Bạn đã hủy đặt chỗ"
+    ],
+    "proposed": [
+      "Đang chờ khách xem lại sự thay đổi của bạn",
+      "Xem xét thay đổi đặt chỗ được đề xuất"
+    ],
+    "changed": [
+      "Khách đã chấp nhận thay đổi",
+      "Bạn đã chấp nhận thay đổi"
+    ],
+    "changeDeclined": [
+      "Khách từ chối thay đổi",
+      "Bạn đã từ chối thay đổi"
+    ],
+    "day": "Nhắc nhở đặt phòng · 24 giờ",
+    "hour": "Nhắc nhở đặt chỗ · 1 giờ",
+    "past": "Thời gian đặt vé đã kết thúc"
+  },
+  "zh-HK": {
+    "pending": [
+      "新的預訂要求",
+      "您的預訂正在等待批准"
+    ],
+    "accepted": [
+      "您已確認預訂",
+      "您的預訂已確認"
+    ],
+    "automatic": "預訂自動確認",
+    "declined": [
+      "您拒絕了請求",
+      "您的預訂請求被拒絕"
+    ],
+    "cancelled": [
+      "客人取消了預訂",
+      "您取消了預訂"
+    ],
+    "proposed": [
+      "等待客人查看您的更改",
+      "查看提議的預訂變更"
+    ],
+    "changed": [
+      "客人接受了變更",
+      "您接受了更改"
+    ],
+    "changeDeclined": [
+      "客人拒絕更改",
+      "您拒絕了更改"
+    ],
+    "day": "預約提醒·24小時",
+    "hour": "預約提醒·1小時",
+    "past": "預約時間已結束"
+  },
+  "zh-Hans": {
+    "pending": [
+      "新的预订请求",
+      "您的预订正在等待批准"
+    ],
+    "accepted": [
+      "您已确认预订",
+      "您的预订已确认"
+    ],
+    "automatic": "预订自动确认",
+    "declined": [
+      "您拒绝了请求",
+      "您的预订请求被拒绝"
+    ],
+    "cancelled": [
+      "客人取消了预订",
+      "您取消了预订"
+    ],
+    "proposed": [
+      "等待客人查看您的更改",
+      "查看提议的预订变更"
+    ],
+    "changed": [
+      "客人接受了变更",
+      "您接受了更改"
+    ],
+    "changeDeclined": [
+      "客人拒绝更改",
+      "您拒绝了更改"
+    ],
+    "day": "预约提醒·24小时",
+    "hour": "预约提醒·1小时",
+    "past": "预约时间已结束"
+  },
+  "zh-Hant": {
+    "pending": [
+      "新的預訂要求",
+      "您的預訂正在等待批准"
+    ],
+    "accepted": [
+      "您已確認預訂",
+      "您的預訂已確認"
+    ],
+    "automatic": "預訂自動確認",
+    "declined": [
+      "您拒絕了請求",
+      "您的預訂請求被拒絕"
+    ],
+    "cancelled": [
+      "客人取消了預訂",
+      "您取消了預訂"
+    ],
+    "proposed": [
+      "等待客人查看您的更改",
+      "查看提議的預訂變更"
+    ],
+    "changed": [
+      "客人接受了變更",
+      "您接受了更改"
+    ],
+    "changeDeclined": [
+      "客人拒絕更改",
+      "您拒絕了更改"
+    ],
+    "day": "預約提醒·24小時",
+    "hour": "預約提醒·1小時",
+    "past": "預約時間已結束"
+  }
+}

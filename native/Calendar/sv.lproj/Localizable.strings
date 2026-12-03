@@ -1225,6 +1225,8 @@
 "Category" = "Kategori";
 "All categories" = "Alla kategorier";
 "Show in booking search" = "Visa i bokningssökningen";
+"Description" = "Beskrivning";
+"Automatically confirm bookings" = "Bekräfta bokningar automatiskt";
 "Your booking calendar" = "Din bokningskalender";
 "No matching calendars." = "Inga matchande kalendrar.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Kommande";
 "History" = "Historik";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Ogiltiga heldagsdatum eller tidszon.";
+"Invalid all-day time slot." = "Ogiltig heldagstid.";
+"Invalid confirmation setting." = "Ogiltig bekräftelseinställning.";
+"Invalid daily schedule." = "Ogiltigt dagsschema.";
+"Invalid location." = "Ogiltig plats.";
+"Invalid map location." = "Ogiltig kartplats.";
+"Invalid repeat pattern or time zone." = "Ogiltigt upprepningsmönster eller tidszon.";
+"Invalid video call link." = "Ogiltig videosamtalslänk.";
+"The daily schedule must fit within one day." = "Dagsschemat ska rymmas inom en dag.";
+
+"Sign in to book this time." = "Logga in för att boka denna tid.";

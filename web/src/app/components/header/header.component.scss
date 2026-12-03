@@ -42,7 +42,7 @@
   white-space: nowrap;
   align-items: center;
   gap: 0.6rem;
-  margin-right: auto;
+  margin-inline-end: auto;
   @include focus-ring;
 }
 
@@ -59,18 +59,42 @@
   letter-spacing: -0.02em;
   color: var(--ink);
 
-  @media (max-width: 480px) { display: none; }
+  @media (max-width: 600px) { display: none; }
 }
 
 /* ---------------------------------------------------------------
    Nav — iOS / macOS segmented pill bar look
 --------------------------------------------------------------- */
-.hdr__nav {
+.hdr__nav-space {
+  position: relative;
+  flex: 1;
+  min-width: 0;
   display: flex;
+  justify-content: flex-end;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+
+  @include upto($bp-md) { display: none; }
+}
+
+.hdr__nav, .hdr__calendar-links {
+  display: flex;
+  flex: none;
   align-items: center;
   gap: 0.2rem;
+}
 
-  @include upto($bp-xl) { display: none; }
+.hdr__calendar-links {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block: 0;
+  width: max-content;
+  visibility: hidden;
+  &.shown { visibility: visible; }
+}
+
+.is-compact .hdr__nav-space {
+  visibility: hidden;
 }
 
 .hdr__link {
@@ -84,12 +108,12 @@
   transition: background-color 0.18s ease, color 0.18s ease;
   @include focus-ring;
 
-  &:hover {
+  :host(:not(.calendar-workspace)) &:hover {
     color: var(--ink);
     background: var(--control-bg-hover);
   }
 
-  &.is-active {
+  :host &.is-active {
     color: #ffffff;
     background: var(--aurora-1);
     font-weight: 600;
@@ -106,6 +130,8 @@
   gap: 0.5rem;
 
   @include upto($bp-xs) {
+    flex-shrink: 1;
+    min-width: 0;
     gap: 0.35rem;
   }
 }
@@ -127,7 +153,7 @@
   transition: border-color 0.18s ease, background-color 0.18s ease;
   @include focus-ring;
 
-  &:hover {
+  :host(:not(.calendar-workspace)) &:hover {
     background: var(--theme-pill-hover-bg);
   }
 
@@ -149,13 +175,19 @@
   font-size: 0.85rem;
 
   @include upto($bp-xs) {
-    padding: 0.42rem 0.72rem;
+    min-width: 0;
+    padding: 0.42rem 0.4rem;
     font-size: 0.76rem;
+    line-height: 1.15;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 }
 
 .hdr__burger {
   display: none;
+  flex: none;
   width: 36px;
   height: 36px;
   border-radius: 10px;
@@ -164,7 +196,8 @@
   place-items: center;
   @include focus-ring;
 
-  @include upto($bp-xl) { display: grid; }
+  @include upto($bp-md) { display: grid; }
+  .is-compact & { display: grid; }
 
   span,
   span::before,
@@ -197,11 +230,12 @@
   }
 }
 
-@media (max-width: 600px) {
+@include upto($bp-md) {
   .hdr__cta--secondary { display: none; }
 }
-@media (max-width: 480px) {
-  .hdr__actions:has(.hdr__cta--secondary) .theme-btn__label { display: none; }
+@include upto($bp-xs) {
+  .theme-btn__label { display: none; }
+  .theme-btn, app-language-switcher { flex: none; }
 }
 
 /* ---------------------------------------------------------------
@@ -226,8 +260,6 @@
     opacity: 1;
     visibility: visible;
   }
-
-  @include from($bp-xl) { display: none; }
 }
 
 .sheet__card {
@@ -262,13 +294,14 @@
   @include focus-ring;
 
   &:last-child { border-bottom: 0; }
-  &:hover { background: var(--control-bg-hover); }
+  :host(:not(.calendar-workspace)) &:hover { background: var(--control-bg-hover); }
 }
 
 .sheet__chev {
   color: var(--ink-4);
   font-size: 1.2rem;
   line-height: 1;
+  &:dir(rtl) { transform: scaleX(-1); }
 }
 
 .sheet__cta {

@@ -145,21 +145,20 @@ struct ICloudCalendarSharingView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
             }
-            .confirmationDialog(
-                "Remove calendar access?",
-                isPresented: Binding(
+            .appDialog(
+                Text("Remove calendar access?"), isPresented: Binding(
                     get: { recipientPendingRemoval != nil },
                     set: { if !$0 { recipientPendingRemoval = nil } }
                 ),
                 presenting: recipientPendingRemoval
             ) { recipient in
-                Button("Remove Access", role: .destructive) {
+                DialogAction("Remove Access", role: .destructive) {
                     removedRecipientEmails.insert(recipient.email.lowercased())
                     recipients.removeAll { $0.id == recipient.id }
                     recipientPendingRemoval = nil
                     Task { await persistChanges() }
                 }
-                Button("Cancel", role: .cancel) {
+                DialogAction("Cancel", role: .cancel) {
                     recipientPendingRemoval = nil
                 }
             } message: { recipient in
@@ -426,7 +425,7 @@ struct ICloudCalendarSharingView: View {
         AppPicker("Access", selection: access) {
             ForEach(CloudCalendarsAPI.EventAccess.calendarSharingCases) { Text($0.title).tag($0) }
         }
-        .labelsHidden().fixedSize()
+        .labelsHidden().compactSecondaryValue().fixedSize()
         .onChange(of: access.wrappedValue) { _, _ in onChange() }
         #else
         Menu {
@@ -446,9 +445,9 @@ struct ICloudCalendarSharingView: View {
         } label: {
             HStack(spacing: 5) {
                 Text(access.wrappedValue.title)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(CalendarTypography.caption2.weight(.bold))
+                    .font(CalendarTypography.caption2.weight(.semibold)).foregroundStyle(Color.secondary)
             }
             .font(CalendarTypography.subheadline.weight(.semibold))
             .fixedSize()

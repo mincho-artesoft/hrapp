@@ -10,7 +10,7 @@ describe('calendar removal confirmation', () => {
     trigger.focus();
     trigger.click();
     fixture.detectChanges();
-    const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+    const dialog: HTMLElement = fixture.nativeElement.querySelector('cc-dialog');
     return {fixture, trigger, dialog};
   }
 
@@ -18,11 +18,11 @@ describe('calendar removal confirmation', () => {
     const {fixture, trigger, dialog} = open();
     const confirmed = jasmine.createSpy();
     fixture.componentInstance.confirmed.subscribe(confirmed);
-    expect(dialog.matches(':modal')).toBeTrue();
+    expect(dialog.matches('[open][aria-modal=true]')).toBeTrue();
     dialog.dispatchEvent(new Event('cancel', {cancelable: true}));
     fixture.detectChanges();
     expect(confirmed).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
+    expect(fixture.nativeElement.querySelector('cc-dialog')).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
 
@@ -35,6 +35,6 @@ describe('calendar removal confirmation', () => {
     fixture.detectChanges();
     expect(states).toEqual([true]);
     expect(component.confirming()).toBeFalse();
-    expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
+    expect(fixture.nativeElement.querySelector('cc-dialog')).toBeNull();
   });
 });

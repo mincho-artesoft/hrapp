@@ -31,7 +31,7 @@ summary {
   cursor: pointer;
   transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
 
-  &:hover,
+  :host(:not(.calendar-workspace)) &:hover,
   &:focus-visible {
     border-color: var(--aurora-2);
     color: var(--ink);
@@ -83,7 +83,7 @@ summary {
     font-size: 0.9rem;
     white-space: nowrap;
 
-    &:hover,
+    :host(:not(.calendar-workspace)) &:hover,
     &:focus-visible {
       background: var(--control-bg-hover, rgb(255 255 255 / 0.06));
       color: var(--ink);

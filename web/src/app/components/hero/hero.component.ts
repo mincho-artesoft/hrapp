@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 
 import { DeviceFrameComponent } from '../device-frame/device-frame.component';
-import { RevealDirective } from '../../core/reveal.directive';
 import { ActiveLocaleService } from '../../core/active-locale.service';
 import { linkPath } from '../../core/locales';
 import { ScrollService } from '../../core/scroll.service';
@@ -33,7 +32,7 @@ const line = (text: string, accent = false): TitleLine => ({
 @Component({
   selector: 'app-hero',
   standalone: true,
-  imports: [DeviceFrameComponent, RevealDirective],
+  imports: [DeviceFrameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hero.component.html',
   styleUrl: './hero.component.scss',

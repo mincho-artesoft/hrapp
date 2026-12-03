@@ -1,6 +1,7 @@
 import CoreGraphics
 
 enum CalendarHeaderLayout {
+    static let symbolSize: CGFloat = 22
     static let buttonSize: CGFloat = 36
     static let horizontalInset: CGFloat = 16
     static let spacing: CGFloat = 9

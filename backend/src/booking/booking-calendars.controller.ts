@@ -1,15 +1,15 @@
 import { Body, Controller, Delete, Get, HttpException, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../common/auth.guard';
 import { randomUUID } from 'node:crypto';
-import { EmailService } from '../email/email.service';
+import { BookingNotifications } from './booking-notifications';
 import { StoreService } from '../store/store.service';
 
 import { bookingDayFields, bookingPlace, bookingSeriesBefore, day, occurrenceByID, occurrences, overlaps, scheduleFields, splitBookingSeries, nextOccurrenceStart, Occurrence, Slot } from './booking-schedule';
 type Decision = 'pending' | 'accepted' | 'declined';
-type Booking = Slot & { cancelledByGuest?: boolean; proposal?: Occurrence; answeredProposal?: {id:string; decision:Decision};slotId: string; guestId: string; guestName: string; decision: Decision};
-type BookCalendar = {
-  id: string; title: string; owner: string; hostName: string; revision: number;
-  appointmentType?: string; customType?: string; slots: Slot[]; requests: Booking[]; archived?: boolean; listed?: boolean;
+export type Booking = Slot & { cancelledByGuest?: boolean; proposal?: Occurrence; answeredProposal?: {id:string; decision:Decision};slotId: string; guestId: string; guestName: string; decision: Decision};
+export type BookCalendar = {
+  id: string; title: string; calendarDescription?: string; owner: string; hostName: string; revision: number;
+  appointmentType?: string; customType?: string; slots: Slot[]; requests: Booking[]; archived?: boolean; listed?: boolean; autoConfirm?: boolean;
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 function fail(status: number, error: string): never { throw new HttpException({error}, status); }
@@ -18,8 +18,13 @@ function calendarKey(id: string) {
   return `booking-calendars/${id}.json`;
 }
 function index(actor: string) { return `principal/${actor}/booking-calendars/`; }
+function description(value:unknown, previous?:string) {
+  if (value === undefined) return previous;
+  if (typeof value !== 'string' || value.length > 2000) fail(400,'Invalid booking.');
+  return value.trim() || undefined;
+}
 function calendarDetails(c: BookCalendar) {
-  return {appointmentType:c.appointmentType ?? 'General appointment', customType:c.customType ?? ''};
+  return {...(c.calendarDescription && {calendarDescription:c.calendarDescription}), appointmentType:c.appointmentType ?? 'General appointment', customType:c.customType ?? ''};
 }
 function guestSummary(c: BookCalendar, actor: string) {
   // Older calendars can have the account email as their fallback display name.
@@ -42,7 +47,7 @@ function heldTimes(requests: Booking[]) {
 }
 
 function hostCalendar(c: BookCalendar, now: number) {
-  return {id:c.id, title:c.title, ...calendarDetails(c), listed:c.listed ?? true, revision:c.revision,
+  return {id:c.id, title:c.title, ...calendarDetails(c), listed:c.listed ?? true, autoConfirm:c.autoConfirm ?? false, revision:c.revision,
     slots:c.slots, requests:c.requests.map(r => presentation(c,r,now,c.owner))};
 }
 function slotOverlaps(slot: Slot, interval: Occurrence) {
@@ -55,10 +60,114 @@ function slotOverlaps(slot: Slot, interval: Occurrence) {
 const missing = () => fail(404, 'Booking calendar not found.');
 const conflict = () => fail(409, 'This calendar changed. Refresh and try again.');
 
+// Search the location on the availability template, never guest records or meeting links.
+function locationKey(value: string) {
+  return value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/\s+/g,' ');
+}
+function locationFilter(location?: string) {
+  if (location === undefined) return;
+  if (typeof location !== 'string' || location.length > 256) fail(400,'Invalid location.');
+  const query = locationKey(location);
+  if (!query) return;
+  return (slot: Slot) => [slot.location,slot.structuredLocation?.title].some(name => name && locationKey(name).includes(query));
+}
+function hasFreeTime(c: BookCalendar, matches: (slot: Slot) => boolean) {
+  const now = Date.now()+1;
+  const held = heldTimes(c.requests).filter(r => Date.parse(r.end)>now);
+  return c.slots.some(slot => {
+    if (!matches(slot)) return false;
+    let from = now;
+    while (true) {
+      const start = nextOccurrenceStart(slot,from);
+      if (start === undefined) return false;
+      const occurrence = occurrences(slot,start,start+1)[0];
+      if (!occurrence) return false;
+      const blocked = held.find(r => overlaps(r,occurrence));
+      if (!blocked) return true;
+      from = Math.max(start+1,Date.parse(blocked.end));
+    }
+  });
+}
+
+export async function directoryPage(store: StoreService, after?: string, actor?: string, location?:string) {
+  const matches = locationFilter(location);
+  const prefix = 'booking-calendars/', limit = 32;
+  const cursor = after === undefined ? '' : calendarKey(after);
+  const keys = (await store.listKeys(prefix))
+    .filter(key => key > cursor && key.endsWith('.json') && uuid.test(key.slice(prefix.length,-5))).sort();
+  const calendars: ReturnType<typeof guestSummary>[] = [];
+  for (let offset = 0; offset < keys.length; offset += limit) {
+    const batch: BookCalendar[] = await Promise.all(keys.slice(offset, offset + limit).map(key => store.getJSON(key)));
+    for (const calendar of batch) {
+      if (!calendar || calendar.archived || (actor === undefined ? calendar.listed !== true : calendar.listed === false || calendar.owner === actor)) continue;
+      if (matches && !hasFreeTime(calendar,matches)) continue;
+      if (calendars.length === limit) return {calendars, next:calendars[limit-1].id};
+      calendars.push(guestSummary(calendar, actor ?? ''));
+    }
+  }
+  return {calendars, next:null};
+}
+
+function calendarAvailability(c: BookCalendar, actor: string, from?: string, to?: string, includeBusy?: string, location?: string) {
+  const matches = locationFilter(location);
+  if (matches) c = {...c, slots:c.slots.filter(matches)};
+  const now = Date.now(), start = from ? Date.parse(from) : now + 1;
+  const lower = Math.max(now + 1, start);
+  if (!Number.isFinite(lower) || lower > Date.UTC(9999,0,1)) fail(400,'Invalid availability date.');
+  const bounded = to !== undefined, showBusy = !matches && (bounded || includeBusy === 'true');
+  const end = bounded ? Date.parse(to) : Infinity;
+  if (bounded && (!from || !Number.isFinite(end) || end <= start || end - start > 35 * day)) fail(400,'Invalid availability date.');
+  const held = heldTimes(c.requests).filter(r => Date.parse(r.end) > now);
+  // Both intervals stay protected while the guest decides. Show the host's proposed
+  // time and the guest's agreed time as a single appointment in their calendars.
+  const mine = new Map<Occurrence,string>(), hidden = new Set<Occurrence>();
+  if (showBusy) for (const request of c.requests) {
+    if (request.decision === 'declined') continue;
+    const proposal = request.proposal;
+    if (actor === c.owner && proposal) hidden.add(request);
+    if (request.guestId !== actor) continue;
+    const shown = proposal && Date.parse(request.end) <= now ? proposal : request;
+    if (proposal) hidden.add(shown === request ? proposal : request);
+    if (Math.max(Date.parse(request.start), Date.parse(proposal?.start ?? request.start)) > now) mine.set(shown,request.id);
+  }
+  const visibleBusy = showBusy ? held.filter(interval => !hidden.has(interval)) : [];
+  const paged = !bounded && (!!from || c.slots.some(s => s.rule));
+  const nextStart = (time: number) => {
+    let first = Infinity;
+    for (const slot of c.slots) first = Math.min(first, nextOccurrenceStart(slot,time) ?? Infinity);
+    for (const interval of visibleBusy) {
+      const heldStart = Date.parse(interval.start);
+      if (heldStart >= time) first = Math.min(first, heldStart);
+    }
+    return first;
+  };
+  const ongoing = visibleBusy.some(r => Date.parse(r.start) < lower && Date.parse(r.end) > lower);
+  const first = paged && !ongoing ? nextStart(lower) : lower;
+  const upper = bounded ? end : paged ? first + 31 * day : Date.UTC(9999,0,1);
+  const slots = first < upper ? c.slots.flatMap(slot => {
+    // Include a bookable slot crossing the first midnight of the displayed window.
+    const duration = Date.parse(slot.end) - Date.parse(slot.start) + (slot.allDay ? day : 0);
+    const searchFrom = bounded ? Math.max(now + 1, first - duration) : first;
+    return occurrences(slot,searchFrom,upper).filter(s => Date.parse(s.end) > first && !held.some(r => overlaps(r,s)));
+  }).sort((a,b) => a.start.localeCompare(b.start)) : [];
+  const busy = new Map<string, Pick<Slot,'id'|'start'|'end'|'allDay'|'timeZone'> & {myBookingId?:string}>();
+  if (first < upper) for (const interval of visibleBusy) {
+    if (Date.parse(interval.start) >= upper || Date.parse(interval.end) <= first) continue;
+    const allDay = !!interval.allDay;
+    const key = ['busy', interval.start, interval.end, allDay ? interval.timeZone || 'UTC' : ''].join('/');
+    busy.set(key, {id:key, start:interval.start, end:interval.end, ...(allDay && {allDay:true,timeZone:interval.timeZone}),
+      ...(mine.has(interval) && {myBookingId:mine.get(interval)})});
+  }
+  const next = paged && Number.isFinite(upper) ? nextStart(upper) : Infinity;
+  return {...guestSummary(c, actor), slots:slots.map(withoutMeetingLink),
+    ...(showBusy && {busy:[...busy.values()].sort((a,b) => a.start.localeCompare(b.start))}),
+    nextFrom:Number.isFinite(next) ? new Date(next).toISOString() : null};
+}
+
 @Controller('booking-calendars')
 @UseGuards(AuthGuard)
 export class BookingCalendarsController {
-  constructor(private readonly store: StoreService, private readonly email: EmailService) {}
+  constructor(private readonly store: StoreService, private readonly notices: BookingNotifications) {}
 
   private async displayName(actor: string) {
     const p = await this.store.getJSON(this.store.keys.principal(actor));
@@ -79,80 +188,49 @@ export class BookingCalendarsController {
   }
 
   @Get('directory')
-  async directory(@Req() req: any, @Query('after') after?: string) {
+  async directory(@Req() req: any, @Query('after') after?: string, @Query('location') location?: string) {
     const actor = req.principal.principalId;
-    const prefix = 'booking-calendars/', limit = 32;
-    const cursor = after === undefined ? '' : calendarKey(after);
-    const keys = (await this.store.listKeys(prefix))
-      .filter(key => key > cursor && key.endsWith('.json') && uuid.test(key.slice(prefix.length,-5))).sort();
-    const calendars: ReturnType<typeof guestSummary>[] = [];
-    for (let offset = 0; offset < keys.length; offset += limit) {
-      const batch: BookCalendar[] = await Promise.all(keys.slice(offset, offset + limit).map(key => this.store.getJSON(key)));
-      for (const calendar of batch) {
-        if (!calendar || calendar.archived || calendar.listed === false || calendar.owner === actor) continue;
-        if (calendars.length === limit) return {calendars, next:calendars[limit-1].id};
-        calendars.push(guestSummary(calendar, actor));
+    return directoryPage(this.store, after, actor, location);
+  }
+
+  // Compare only account identities recorded by the server. A shared display
+  // name or a notification address alone does not establish account ownership.
+  private async reservationAccess(calendar: BookCalendar, actor: string) {
+    if (calendar.owner === actor) return {isOwner:true};
+    const [guest, host] = await Promise.all([actor,calendar.owner].map(id =>
+      this.store.getJSON(this.store.keys.principal(id))));
+    function identities(account: any) {
+      const values = new Set<string>();
+      const email = (value: unknown) => {
+        if (typeof value === 'string' && value.trim()) values.add('email:'+value.trim().toLowerCase());
+      };
+      email(account?.email);
+      for (const [provider, entry] of Object.entries(account?.identities ?? {})) {
+        const identity = entry as {id?:string;email?:string} | null;
+        email(identity?.email);
+        if (identity?.id) values.add('provider:'+provider+':'+identity.id);
       }
+      return values;
     }
-    return {calendars, next:null};
+    const visitor = identities(guest);
+    if (!visitor.size) fail(403,'Sign in to book this time.');
+    const owner = identities(host);
+    return {isOwner:[...visitor].some(value=>owner.has(value))};
+  }
+
+  @Get(':id/booking-access')
+  async bookingAccess(@Req() req: any, @Param('id') id: string) {
+    const calendar: BookCalendar = await this.store.getJSON(calendarKey(id));
+    if (!calendar || calendar.archived) missing();
+    return this.reservationAccess(calendar,req.principal.principalId);
   }
 
   @Get(':id')
   async availability(@Req() req: any, @Param('id') id: string, @Query('from') from?: string,
-                     @Query('to') to?: string, @Query('includeBusy') includeBusy?: string) {
+                     @Query('to') to?: string, @Query('includeBusy') includeBusy?: string, @Query('location') location?:string) {
     const c: BookCalendar = await this.store.getJSON(calendarKey(id));
     if (!c || c.archived) missing();
-    const now = Date.now(), start = from ? Date.parse(from) : now + 1;
-    const lower = Math.max(now + 1, start);
-    if (!Number.isFinite(lower) || lower > Date.UTC(9999,0,1)) fail(400,'Invalid availability date.');
-    const bounded = to !== undefined, showBusy = bounded || includeBusy === 'true';
-    const end = bounded ? Date.parse(to) : Infinity;
-    if (bounded && (!from || !Number.isFinite(end) || end <= start || end - start > 35 * day)) fail(400,'Invalid availability date.');
-    const held = heldTimes(c.requests).filter(r => Date.parse(r.end) > now);
-    // Both intervals stay protected while the guest decides. Show the host's proposed
-    // time and the guest's agreed time as a single appointment in their calendars.
-    const mine = new Map<Occurrence,string>(), hidden = new Set<Occurrence>();
-    if (showBusy) for (const request of c.requests) {
-      if (request.decision === 'declined') continue;
-      const proposal = request.proposal;
-      if (req.principal.principalId === c.owner && proposal) hidden.add(request);
-      if (request.guestId !== req.principal.principalId) continue;
-      const shown = proposal && Date.parse(request.end) <= now ? proposal : request;
-      if (proposal) hidden.add(shown === request ? proposal : request);
-      if (Math.max(Date.parse(request.start), Date.parse(proposal?.start ?? request.start)) > now) mine.set(shown,request.id);
-    }
-    const visibleBusy = showBusy ? held.filter(interval => !hidden.has(interval)) : [];
-    const paged = !bounded && (!!from || c.slots.some(s => s.rule));
-    const nextStart = (time: number) => {
-      let first = Infinity;
-      for (const slot of c.slots) first = Math.min(first, nextOccurrenceStart(slot,time) ?? Infinity);
-      for (const interval of visibleBusy) {
-        const heldStart = Date.parse(interval.start);
-        if (heldStart >= time) first = Math.min(first, heldStart);
-      }
-      return first;
-    };
-    const ongoing = visibleBusy.some(r => Date.parse(r.start) < lower && Date.parse(r.end) > lower);
-    const first = paged && !ongoing ? nextStart(lower) : lower;
-    const upper = bounded ? end : paged ? first + 31 * day : Date.UTC(9999,0,1);
-    const slots = first < upper ? c.slots.flatMap(slot => {
-      // Include a bookable slot crossing the first midnight of the displayed window.
-      const duration = Date.parse(slot.end) - Date.parse(slot.start) + (slot.allDay ? day : 0);
-      const searchFrom = bounded ? Math.max(now + 1, first - duration) : first;
-      return occurrences(slot,searchFrom,upper).filter(s => Date.parse(s.end) > first && !held.some(r => overlaps(r,s)));
-    }).sort((a,b) => a.start.localeCompare(b.start)) : [];
-    const busy = new Map<string, Pick<Slot,'id'|'start'|'end'|'allDay'|'timeZone'> & {myBookingId?:string}>();
-    if (first < upper) for (const interval of visibleBusy) {
-      if (Date.parse(interval.start) >= upper || Date.parse(interval.end) <= first) continue;
-      const allDay = !!interval.allDay;
-      const key = ['busy', interval.start, interval.end, allDay ? interval.timeZone || 'UTC' : ''].join('/');
-      busy.set(key, {id:key, start:interval.start, end:interval.end, ...(allDay && {allDay:true,timeZone:interval.timeZone}),
-        ...(mine.has(interval) && {myBookingId:mine.get(interval)})});
-    }
-    const next = paged && Number.isFinite(upper) ? nextStart(upper) : Infinity;
-    return {...guestSummary(c, req.principal.principalId), slots:slots.map(withoutMeetingLink),
-      ...(showBusy && {busy:[...busy.values()].sort((a,b) => a.start.localeCompare(b.start))}),
-      nextFrom:Number.isFinite(next) ? new Date(next).toISOString() : null};
+    return calendarAvailability(c, req.principal.principalId, from, to, includeBusy, location);
   }
 
   @Put(':id')
@@ -177,7 +255,7 @@ export class BookingCalendarsController {
       const previous = old?.slots.find(slot=>slot.id===s.id);
       const title = s.title === undefined ? previous?.title : s.title;
       if (title != null && (typeof title !== 'string' || title.length > 200)) fail(400,'Invalid slot title.');
-      return {...(previous?.excludedStarts && s.rule !== null ? {excludedStarts:previous.excludedStarts} : {}), ...bookingPlace(s,previous), ...(title?.trim() ? {title:title.trim()} : {}), id:s.id, start:new Date(s.start).toISOString(), end:new Date(s.end).toISOString(),...scheduleFields(s,previous),...bookingDayFields(s,previous)};
+      return {...(previous?.excludedStarts && s.rule !== null ? {excludedStarts:previous.excludedStarts} : {}), description:description(s.description,previous?.description), ...bookingPlace(s,previous), ...(title?.trim() ? {title:title.trim()} : {}), id:s.id, start:new Date(s.start).toISOString(), end:new Date(s.end).toISOString(),...scheduleFields(s,previous),...bookingDayFields(s,previous)};
     }).sort((a: Slot,b: Slot) => a.start.localeCompare(b.start));
     const seeds = slots.filter(s => occurrenceByID([s],s.id));
     if (seeds.some((s,i) => i > 0 && s.start < seeds[i-1].end)) fail(400,'Time slots overlap.');
@@ -195,11 +273,15 @@ export class BookingCalendarsController {
         && (protectedSlot?.start !== expected.start || protectedSlot?.end !== expected.end || !!protectedSlot?.allDay !== !!expected.allDay)) fail(409,'A requested slot cannot be changed.');
     }
     if (body.listed !== undefined && typeof body.listed !== 'boolean') fail(400,'Invalid search visibility.');
-    const doc: BookCalendar = {id, owner:actor, listed:body.listed ?? old?.listed ?? true, title:body.title.trim(), appointmentType:appointmentType.trim(), customType:customType.trim(), slots, revision:(old?.revision ?? 0)+1,
+    if (body.autoConfirm !== undefined && typeof body.autoConfirm !== 'boolean') fail(400,'Invalid confirmation setting.');
+    const doc: BookCalendar = {id, owner:actor, autoConfirm:body.autoConfirm ?? old?.autoConfirm ?? false,
+      calendarDescription:description(body.calendarDescription,old?.calendarDescription),
+      listed:body.listed ?? old?.listed ?? true, title:body.title.trim(), appointmentType:appointmentType.trim(), customType:customType.trim(), slots, revision:(old?.revision ?? 0)+1,
       hostName:old?.hostName ?? await this.displayName(actor), requests:old?.requests ?? []};
     if (!old) await this.store.putJSONIfAbsent(index(actor)+id+'.json', {id});
     const saved = row ? await this.store.putJSONIfMatch(key,doc,row.etag) : await this.store.putJSONIfAbsent(key,doc);
     if (!saved) conflict();
+    await this.notices.remember(req);
     return {id, revision:doc.revision};
   }
 
@@ -237,7 +319,7 @@ export class BookingCalendarsController {
       const target = corresponding(held.start);
       if (r.proposal || Date.parse(r.end) <= now || !target) {
         // Retain a historical booking or an outstanding proposal as an independent slot.
-        const keep: Slot = {id:randomUUID(), start:held.start, end:held.end, title:held.title, allDay:held.allDay, ...bookingPlace(held), timeZone:series.timeZone};
+        const keep: Slot = {id:randomUUID(), start:held.start, end:held.end, title:held.title, description:held.description, allDay:held.allDay, ...bookingPlace(held), timeZone:series.timeZone};
         slots.push(keep);
         if (target) future.excludedStarts.push(target.start);
         return {...r, slotId:keep.id};
@@ -271,14 +353,9 @@ export class BookingCalendarsController {
     slots.sort((a,b) => a.start.localeCompare(b.start));
     const updated = {...c,slots,requests,revision:c.revision + 1};
     if (!await this.store.putJSONIfMatch(key,updated,row.etag)) conflict();
-    await Promise.all(changed.map(r => this.notifyChange(c,r,r.proposal,series.timeZone)));
+    await this.notices.remember(req);
+    for (const r of changed) await this.notices.changed(c,r,'proposed');
     return hostCalendar(updated,now);
-  }
-
-  private async notifyChange(c: BookCalendar, booking: Booking, proposal: Occurrence, zone?: string) {
-    const recipient = await this.store.getJSON(this.store.keys.principal(booking.guestId));
-    const email = recipient?.accountEmail ?? Object.values(recipient?.identities ?? {}).map((i:any) => i.email).find(Boolean);
-    if (email) await this.email.bookingChange(email, c.title, booking, proposal, zone);
   }
 
   @Put(':id/occurrences/:slotId')
@@ -311,8 +388,9 @@ export class BookingCalendarsController {
       if (detachedId !== undefined && (!series.rule || typeof detachedId !== 'string' || !uuid.test(detachedId)
         || c.slots.some(s => s.id === detachedId) || c.requests.some(r => r.slotId === detachedId))) conflict();
       const edited: Slot = {id:series.rule ? detachedId ?? randomUUID() : series.id, start, end, timeZone:series.timeZone,
+        description:description(body.description,original.description),
         ...(title?.trim() ? {title:title.trim()} : {}), ...bookingPlace(body, original), ...bookingDayFields({...body,start,end},series)};
-      if (start === original.start && end === original.end && edited.title === original.title && !!edited.allDay === !!original.allDay &&
+      if (start === original.start && end === original.end && edited.title === original.title && edited.description === original.description && !!edited.allDay === !!original.allDay &&
           edited.location === original.location && edited.videoCallURL === original.videoCallURL &&
           JSON.stringify(edited.structuredLocation) === JSON.stringify(original.structuredLocation)) {
         return {id, revision:c.revision};
@@ -328,7 +406,10 @@ export class BookingCalendarsController {
     slots.sort((a,b) => a.start.localeCompare(b.start));
     const revision = c.revision+1;
     if (!await this.store.putJSONIfMatch(key,{...c,slots,requests,revision},row.etag)) conflict();
-    if (booking && proposal) await this.notifyChange(c,booking,proposal,series.timeZone);
+    if (booking && proposal) {
+      await this.notices.remember(req);
+      await this.notices.changed(c,{...booking,proposal},'proposed');
+    }
     return {id, revision};
   }
 
@@ -343,10 +424,12 @@ export class BookingCalendarsController {
     if (booking.answeredProposal?.id === body.proposalId && booking.answeredProposal.decision === decision) return {id:requestId};
     const proposed = booking.proposal;
     if (!proposed || proposed.id !== body.proposalId || (decision === 'accepted' && Date.parse(proposed.start) <= Date.now())) conflict();
-    const {proposal, title, location, structuredLocation, videoCallURL, allDay, timeZone, ...previous} = booking;
+    const {proposal, title, description, location, structuredLocation, videoCallURL, allDay, timeZone, ...previous} = booking;
     const updated: Booking = {...previous, ...proposed, id:booking.id, decision, answeredProposal:{id:proposed.id, decision}};
     const requests = c.requests.map(r => r === booking ? updated : r);
     if (!await this.store.putJSONIfMatch(key,{...c,requests,revision:c.revision+1},row.etag)) conflict();
+    await this.notices.remember(req);
+    await this.notices.changed(c,updated,decision === 'accepted' ? 'changed' : 'changeDeclined');
     return {id:requestId};
   }
 
@@ -368,18 +451,20 @@ export class BookingCalendarsController {
     const actor = req.principal.principalId, key = calendarKey(id);
     const row = await this.store.getJSONWithETag(key), c: BookCalendar = row?.value;
     if (!row || c.archived) missing();
-    if (c.owner === actor) fail(400,'Choose a calendar belonging to another person.');
+    if ((await this.reservationAccess(c,actor)).isOwner) fail(400,'Choose a calendar belonging to another person.');
     const previous = c.requests.find(r => r.id === requestId);
     if (previous) {
-      if (previous.guestId === actor && previous.slotId === body?.slotId) return {id:requestId};
+      if (previous.guestId === actor && previous.slotId === body?.slotId) return {id:requestId, status:previous.decision};
       conflict();
     }
     const slot = occurrenceByID(c.slots,body?.slotId);
     if (!slot || Date.parse(slot.start) <= Date.now() || heldTimes(c.requests).some(r => overlaps(slot,r))) fail(409,'This time slot is no longer available.');
-    const booking: Booking = {...slot,id:requestId,slotId:slot.id,guestId:actor,guestName:await this.displayName(actor),decision:'pending'};
+    const booking: Booking = {...slot,id:requestId,slotId:slot.id,guestId:actor,guestName:await this.displayName(actor),decision:c.autoConfirm ? 'accepted' : 'pending'};
     await this.store.putJSONIfAbsent(index(actor)+id+'.json',{id});
     if (!await this.store.putJSONIfMatch(key,{...c,revision:c.revision+1,requests:[...c.requests,booking]},row.etag)) conflict();
-    return {id:requestId};
+    await this.notices.remember(req);
+    await this.notices.changed(c,booking,booking.decision === 'accepted' ? 'automatic' : 'pending');
+    return {id:requestId, status:booking.decision};
   }
 
   @Put(':id/requests/:requestId/cancel')
@@ -394,6 +479,8 @@ export class BookingCalendarsController {
     const cancelled: Booking = {...original, decision:'declined', cancelledByGuest:true};
     const requests = c.requests.map(r => r === booking ? cancelled : r);
     if (!await this.store.putJSONIfMatch(key,{...c,requests,revision:c.revision+1},row.etag)) conflict();
+    await this.notices.remember(req);
+    await this.notices.changed(c,cancelled,'cancelled');
     return {id:requestId};
   }
 
@@ -409,6 +496,15 @@ export class BookingCalendarsController {
     if (r.decision !== 'pending' || Date.parse(r.end) <= Date.now()) conflict();
     const requests = c.requests.map(item => item.id === requestId ? {...item,decision:body.status} : item);
     if (!await this.store.putJSONIfMatch(key,{...c,revision:c.revision+1,requests},row.etag)) conflict();
+    await this.notices.remember(req);
+    await this.notices.changed(c,{...r,decision:body.status},body.status);
     return {id:requestId};
   }
+}
+
+export async function publicBookingTimes(store: StoreService, id: string, from?: string, to?: string, location?: string) {
+  const calendar: BookCalendar = await store.getJSON(calendarKey(id));
+  if (!calendar || calendar.archived || calendar.listed !== true) missing();
+  const {slots,nextFrom} = calendarAvailability(calendar, '', from, to, undefined, location);
+  return {nextFrom,slots:slots.map(({start,end,allDay,timeZone}) => ({start,end,allDay,timeZone}))};
 }

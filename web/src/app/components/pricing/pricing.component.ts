@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
 import { ActiveLocaleService } from '../../core/active-locale.service';
-import { RevealDirective } from '../../core/reveal.directive';
 import { TiltDirective } from '../../core/tilt.directive';
 import { APP_STORE_URL, PLANS, Plan } from '../../core/app-facts';
 
@@ -10,7 +9,7 @@ type Cycle = 'monthly' | 'yearly';
 @Component({
   selector: 'app-pricing',
   standalone: true,
-  imports: [RevealDirective, TiltDirective],
+  imports: [TiltDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pricing.component.html',
   styleUrl: './pricing.component.scss',

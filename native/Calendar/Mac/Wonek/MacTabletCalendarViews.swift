@@ -206,15 +206,15 @@ struct MacTabletEventInteractions: ViewModifier {
                 }
                 .accessibilityHidden(true)
             }
-            .confirmationDialog("Delete Event?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
-                Button("Delete Event", role: .destructive) {
+            .appDialog(Text("Delete Event?"), isPresented: $confirmsDeletion) {
+                DialogAction("Delete Event", role: .destructive) {
                     do {
                         guard store.canEdit(event) else { throw MacTabletCalendarError.readOnlyEvent }
                         try store.delete(event)
                         EventKitEventSupplementStore.remove(for: event)
                     } catch { store.errorMessage = error.localizedDescription }
                 }
-                Button("Cancel", role: .cancel) {}
+                DialogAction("Cancel", role: .cancel) {}
             }
             .modifier(MacCalendarEventActivation(open: {
                 if let timelineActivate { timelineActivate() }
@@ -601,12 +601,11 @@ struct MacTabletTimelineView: View {
         .onChange(of: selectedEventID) { _, id in
             updateSidebarSelection(id)
         }
-        .confirmationDialog("Recurring Event", isPresented: Binding(
-            get: { pendingTimelineChange != nil }, set: { if !$0 { pendingTimelineChange = nil } }),
-            titleVisibility: .visible) {
-            Button("This Event Only") { commitPendingChange(span: .thisEvent) }
-            Button("All Future Events") { commitPendingChange(span: .futureEvents) }
-            Button("Cancel", role: .cancel) { pendingTimelineChange = nil }
+        .appDialog(Text("Recurring Event"), isPresented: Binding(
+            get: { pendingTimelineChange != nil }, set: { if !$0 { pendingTimelineChange = nil } })) {
+            DialogAction("This Event Only") { commitPendingChange(span: .thisEvent) }
+            DialogAction("All Future Events") { commitPendingChange(span: .futureEvents) }
+            DialogAction("Cancel", role: .cancel) { pendingTimelineChange = nil }
         } message: { Text("This event is part of a series. Update which events?") }
     }
 
@@ -1464,8 +1463,8 @@ struct MacTabletEventEditor: View {
         }
         .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.data], allowsMultipleSelection: true,
             onCompletion: importFiles)
-        .confirmationDialog("Delete Event?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
-            Button("Delete Event", role: .destructive) {
+        .appDialog(Text("Delete Event?"), isPresented: $showDeleteConfirmation) {
+            DialogAction("Delete Event", role: .destructive) {
                 guard let event = target.event else { return }
                 do {
                     try store.delete(event, span: event.hasRecurrenceRules ? .futureEvents : .thisEvent)
@@ -1473,12 +1472,12 @@ struct MacTabletEventEditor: View {
                     onClose()
                 } catch { errorMessage = error.localizedDescription }
             }
-            Button("Cancel", role: .cancel) {}
+            DialogAction("Cancel", role: .cancel) {}
         }
-        .confirmationDialog("Please try again.", isPresented: Binding(
+        .appDialog(Text("Please try again."), isPresented: Binding(
             get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
         )) {
-            Button("OK", role: .cancel) {}
+            DialogAction("OK", role: .cancel) {}
         } message: { Text(errorMessage ?? "") }
     }
 
@@ -1706,7 +1705,7 @@ struct MacTabletEventEditor: View {
                 Text("Calendar"); Spacer()
                 Circle().fill(eventColor).frame(width: 11, height: 11)
                 if let source = target.sharedSource, !isEditing && !source.event.isCancelled {
-                    Menu {
+                    CalendarEditorValueMenu(title: "Calendar", value: Text(verbatim: calendarDisplayTitle)) {
                         ForEach(store.writableCalendars, id: \.calendarIdentifier) { calendar in
                             Button(calendar.title) {
                                 guard let event = savedRemoteEvent ?? target.event else { return }
@@ -1717,11 +1716,10 @@ struct MacTabletEventEditor: View {
                                 } catch { errorMessage = error.localizedDescription }
                             }
                         }
-                    } label: { menuValue(calendarDisplayTitle) }
-                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().tint(.secondary)
+                    }
                 } else if usesServerRecord {
                     Text(calendarDisplayTitle).foregroundStyle(.secondary)
-                } else { Menu {
+                } else { CalendarEditorValueMenu(title: "Calendar", value: Text(verbatim: calendarDisplayTitle)) {
                     ForEach(store.writableCalendars, id: \.calendarIdentifier) { calendar in
                         Button {
                             calendarIdentifier = calendar.calendarIdentifier
@@ -1731,8 +1729,7 @@ struct MacTabletEventEditor: View {
                             else { Text(calendar.title) }
                         }
                     }
-                } label: { menuValue(calendarDisplayTitle) }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().tint(.secondary)
+                }
                 .disabled(target.event != nil && !canEditEvent)
                 }
             }
@@ -1764,11 +1761,6 @@ struct MacTabletEventEditor: View {
 
     private func menuRow<Options: View>(_ title: LocalizedStringKey, value: String, @ViewBuilder options: @escaping () -> Options) -> some View {
         CalendarEventEditorMenuRow(title: title, value: value, options: options)
-    }
-
-    private func menuValue(_ value: String) -> some View {
-        AppMenuValueLabel(value, chevronFont: CalendarTypography.caption)
-            .font(CalendarTypography.body).foregroundStyle(.secondary)
     }
 
     private func alertRow(_ title: LocalizedStringKey, selection: Binding<TimeInterval?>, separator: Bool) -> some View {
@@ -2081,21 +2073,21 @@ struct MacTabletCalendarEditor: View {
                     pageContent(colorPage: true).navigationBarBackButtonHidden()
                 }
         }
-        .confirmationDialog(LocalizedStringKey(isReceivedLocal ? "Remove Shared Calendar?" : "Delete Calendar?"), isPresented: $confirmsDeletion, titleVisibility: .visible) {
-            Button(LocalizedStringKey(isReceivedLocal ? "Remove" : "Delete Calendar"), role: .destructive) {
+        .appDialog(Text(LocalizedStringKey(isReceivedLocal ? "Remove Shared Calendar?" : "Delete Calendar?")), isPresented: $confirmsDeletion) {
+            DialogAction(LocalizedStringKey(isReceivedLocal ? "Remove" : "Delete Calendar"), role: .destructive) {
                 guard let existing = target.calendar else { return }
                 Task {
                     do { try await store.deleteCalendar(existing); onClose() }
                     catch { errorMessage = error.localizedDescription }
                 }
             }
-            Button("Cancel", role: .cancel) {}
+            DialogAction("Cancel", role: .cancel) {}
         } message: {
-            if !isReceivedLocal { Text("Deleting this calendar will delete all of its events.") }
+            isReceivedLocal ? nil : Text("Deleting this calendar will delete all of its events.")
         }
-        .confirmationDialog("Calendar Error", isPresented: Binding(get: { errorMessage != nil },
+        .appDialog(Text("Calendar Error"), isPresented: Binding(get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } })) {
-            Button("OK", role: .cancel) {}
+            DialogAction("OK", role: .cancel) {}
         } message: { Text(errorMessage ?? "") }
     }
 

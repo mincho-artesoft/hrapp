@@ -1225,6 +1225,8 @@
 "Category" = "Categoria";
 "All categories" = "Todas as categorias";
 "Show in booking search" = "Mostrar na pesquisa de reservas";
+"Description" = "Descrição";
+"Automatically confirm bookings" = "Confirmar reservas automaticamente";
 "Your booking calendar" = "Seu calendário de reservas";
 "No matching calendars." = "Nenhum calendário correspondente.";
 
@@ -1370,7 +1372,7 @@
 "Search bookings" = "Pesquisar reservas";
 "Sensitivity" = "Nível de privacidade";
 "Show As" = "Mostrar disponibilidade como";
-"Sign in to Cloud Calendars to use bookings." = "Sign in to Cloud Calendars to use bookings.";
+"Sign in to Cloud Calendars to use bookings." = "Entre no Cloud Calendars para usar as reservas.";
 "Sign-in code" = "Código de login";
 "Sports and fitness" = "Esportes e preparação física";
 "Sports coaching" = "Treinamento esportivo";
@@ -1381,10 +1383,10 @@
 "Tattoo consultation" = "Consulta de tatuagem";
 "Technical support" = "Suporte técnico";
 "Tentative" = "Reservado provisoriamente";
-"The guest will be asked to accept this change." = "The guest will be asked to accept this change.";
+"The guest will be asked to accept this change." = "O convidado receberá uma solicitação para aceitar esta alteração.";
 "This calendar changed. Refresh and try again." = "Este calendário mudou. Atualize e tente novamente.";
 "This calendar has active bookings." = "Este calendário tem reservas ativas.";
-"This time slot is no longer available." = "This time slot is no longer available.";
+"This time slot is no longer available." = "Este horário não está mais disponível.";
 "Time slots overlap." = "Os intervalos de tempo se sobrepõem.";
 "Too many time slots." = "Muitos intervalos de tempo.";
 "Tutoring" = "Tutoria";
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Próximas";
 "History" = "Histórico";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Datas ou fuso horário para todo o dia inválidos.";
+"Invalid all-day time slot." = "Horário inválido para o dia todo.";
+"Invalid confirmation setting." = "Configuração de confirmação inválida.";
+"Invalid daily schedule." = "Programação diária inválida.";
+"Invalid location." = "Localização inválida.";
+"Invalid map location." = "Localização inválida no mapa.";
+"Invalid repeat pattern or time zone." = "Padrão de repetição ou fuso horário inválido.";
+"Invalid video call link." = "Link de videochamada inválido.";
+"The daily schedule must fit within one day." = "A programação diária deve caber dentro de um dia.";
+
+"Sign in to book this time." = "Sign in to book this time slot.";

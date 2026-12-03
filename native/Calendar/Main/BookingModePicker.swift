@@ -1,5 +1,9 @@
 import SwiftUI
 
+extension Notification.Name {
+    static let openBookingNotification = Notification.Name("openBookingNotification")
+}
+
 enum BookingViewMode: String {
     case appointments, availability
 

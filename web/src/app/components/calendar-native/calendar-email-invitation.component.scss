@@ -1,15 +1,14 @@
 @use "calendar-sheet";
 @include calendar-sheet.layout;
 :host { display:contents; }
-dialog.native-sheet {
+cc-dialog.native-sheet {
   margin:auto; padding:0; width:min(600px, calc(100% - 28px)); height:fit-content;
   max-height:calc(100dvh - 36px); color:var(--cal-text);
   --invite-grouped:#000; --invite-panel:#1c1c1e;
   background:var(--invite-grouped); font:17px/1.35 var(--font-body);
 }
-dialog.light {--invite-grouped:#f2f2f7; --invite-panel:white;}
-dialog:not([open]) { display:none; }
-dialog::backdrop { background:#0006; }
+cc-dialog.light {--invite-grouped:#f2f2f7; --invite-panel:white;}
+cc-dialog:not([open]) { display:none; }
 .sheet-heading { background:transparent; }
 .sheet-body { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; flex:1 1 auto; gap:22px; padding:24px 22px; }
 h3,p {margin:0;}
@@ -37,5 +36,5 @@ button:disabled {opacity:.5; cursor:default;}
 .add {justify-content:center; min-height:48px;background:var(--cal-blue);color:white;border-radius:var(--r-pill);padding:14px;font-weight:600;}
 .add cc-calendar-progress {min-height:0;}
 @media (max-width:600px) {
-  dialog.native-sheet {width:100%;max-width:100%;min-height:min(50dvh,460px);max-height:90dvh;margin:auto 0 0;border-radius:var(--calendar-compact-sheet-corners);padding-bottom:env(safe-area-inset-bottom);}
+  cc-dialog.native-sheet {width:100%;max-width:100%;min-height:min(50dvh,460px);max-height:90dvh;margin:auto 0 0;border-radius:var(--calendar-compact-sheet-corners);padding-bottom:env(safe-area-inset-bottom);}
 }

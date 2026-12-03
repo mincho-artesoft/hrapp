@@ -6,7 +6,6 @@ import { ARTICLE_FAMILIES } from '../../content/article-topics';
 import { ArticleLocale, Family } from '../../content/types';
 import { ActiveLocaleService } from '../../core/active-locale.service';
 import { DEFAULT_LOCALE, Locale, linkPath } from '../../core/locales';
-import { RevealDirective } from '../../core/reveal.directive';
 
 interface TopicPill {
   readonly family: Family;
@@ -27,13 +26,12 @@ interface FeaturedGuideCard {
 @Component({
   selector: 'app-guides-preview',
   standalone: true,
-  imports: [RevealDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (featured().length) {
       <section id="guides" class="section guides" aria-labelledby="guides-title">
         <div class="shell">
-          <header class="guides__head" appReveal>
+          <header class="guides__head">
             <div class="guides__head-copy">
               <p class="eyebrow">{{ copy().nav.articles }}</p>
               <h2 id="guides-title" class="section-title">{{ heading() }}</h2>
@@ -48,7 +46,7 @@ interface FeaturedGuideCard {
             </a>
           </header>
 
-          <nav class="guides__topics" aria-label="Guide categories" appReveal [revealDelay]="80">
+          <nav class="guides__topics" aria-label="Guide categories">
             @for (topic of topics(); track topic.family) {
               <a class="chip guides__topic" [href]="topic.href">
                 <span class="guides__topic-dot" [attr.data-family]="topic.family" aria-hidden="true"></span>
@@ -59,12 +57,10 @@ interface FeaturedGuideCard {
           </nav>
 
           <div class="guides__grid">
-            @for (card of featured(); track card.slug; let i = $index) {
+            @for (card of featured(); track card.slug) {
               <a
                 class="card guides__card"
                 [href]="card.href"
-                appReveal="zoom"
-                [revealDelay]="i * 60"
               >
                 <div class="guides__card-top">
                   <span class="guides__badge" [attr.data-family]="card.family">{{ card.familyLabel }}</span>
@@ -76,7 +72,7 @@ interface FeaturedGuideCard {
             }
           </div>
 
-          <div class="guides__foot" appReveal [revealDelay]="180">
+          <div class="guides__foot">
             <a class="btn btn--primary" [href]="hubHref()">
               <span>{{ copy().nav.articles }} — {{ heading() }}</span>
               <span aria-hidden="true">→</span>

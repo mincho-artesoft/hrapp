@@ -1,3 +1,4 @@
+import { CalendarDialogComponent } from './calendar-dialog.component';
 import { calendarDateFormatter } from '../../core/calendar-format-preferences';
 import {
   ChangeDetectionStrategy,
@@ -41,7 +42,7 @@ type Panel = 'layers' | 'locations' | 'info';
 @Component({
   selector: 'cc-wind-map',
   standalone: true,
-  imports: [A11yModule, CalendarSymbolComponent, CalendarNativeTextPipe, CalendarWeatherMapSurfaceComponent],
+  imports: [CalendarDialogComponent, A11yModule, CalendarSymbolComponent, CalendarNativeTextPipe, CalendarWeatherMapSurfaceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calendar-wind-map.component.html',
   styleUrl: './calendar-wind-map.component.scss',
@@ -66,7 +67,7 @@ export class CalendarWindMapComponent implements OnDestroy {
   readonly field = signal<MapField | null>(null);
   readonly viewport = signal<MapViewport | undefined>(undefined);
   readonly surface = viewChild<CalendarWeatherMapSurfaceComponent>('surface');
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('mapDialog');
+  private readonly dialog = viewChild.required<CalendarDialogComponent>('mapDialog');
   private readonly local = inject(CalendarLocalization);
   private readonly api = inject(CalendarPlatformApiService);
   private readonly weather = inject(CalendarForecastService);
@@ -304,7 +305,7 @@ export class CalendarWindMapComponent implements OnDestroy {
     this.position.set(this.nowIndex());
     this.viewport.set(undefined);
     this.expanded.set(true);
-    this.dialog().nativeElement.showModal();
+    this.dialog().show();
     // Use an already granted browser location, as native does with its last known fix.
     if (!this.locationCache() && navigator.permissions && navigator.geolocation) {
       void navigator.permissions
@@ -331,7 +332,7 @@ export class CalendarWindMapComponent implements OnDestroy {
     }
   }
   close() {
-    this.dialog().nativeElement.close();
+    this.dialog().close();
   }
   resetView() {
     this.stop();

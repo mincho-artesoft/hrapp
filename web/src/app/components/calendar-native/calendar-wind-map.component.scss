@@ -59,7 +59,7 @@ button:focus-visible,
   background: #122c39;
   cursor: pointer;
 }
-dialog {
+cc-dialog {
   --panel: rgb(4 48 71 / 0.9);
   position: fixed;
   inset: 0;
@@ -76,7 +76,7 @@ dialog {
   background: #13242c;
   color-scheme: dark;
 }
-dialog.temperature {
+cc-dialog.temperature {
   --panel: rgb(36 36 36 / 0.91);
 }
 h2,

@@ -1,12 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
   HostListener,
+  afterNextRender,
   computed,
   inject,
   input,
   signal,
   type TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
@@ -28,6 +32,7 @@ interface NavItem {
 
 @Component({
   selector: 'app-header',
+  host: {'[class.calendar-workspace]': '!!calendarSection()'},
   standalone: true,
   imports: [LanguageSwitcherComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,10 +43,11 @@ export class HeaderComponent {
   readonly pageAction = input<TemplateRef<unknown>>();
   private readonly scroll = inject(ScrollService);
   private readonly themeService = inject(ThemeService);
-  private readonly localization = inject(CalendarLocalization);
+  readonly localization = inject(CalendarLocalization);
   private readonly active = inject(ActiveLocaleService);
   private readonly router = inject(Router);
 
+  readonly calendarSection = this.active.calendarSection;
   readonly theme = this.themeService.theme;
 
   toggleTheme(): void {
@@ -57,6 +63,38 @@ export class HeaderComponent {
   readonly isScrolled = this.scroll.isScrolled;
   readonly progress = this.scroll.progress;
   readonly menuOpen = signal(false);
+  readonly compact = signal(false);
+  readonly showCalendarLinks = signal(false);
+  private readonly calendarLinks = viewChild.required<ElementRef<HTMLElement>>('calendarLinks');
+  private readonly navSpace = viewChild.required<ElementRef<HTMLElement>>('navSpace');
+  private readonly links = viewChild.required<ElementRef<HTMLElement>>('links');
+  private readonly menuButton = viewChild.required<ElementRef<HTMLButtonElement>>('menuButton');
+
+  constructor() {
+    const destroy = inject(DestroyRef);
+    afterNextRender(() => {
+      const space = this.navSpace().nativeElement;
+      const links = this.links().nativeElement;
+      const calendarLinks = this.calendarLinks().nativeElement;
+      const button = this.menuButton().nativeElement;
+      const fit = () => {
+        // Compare against the space available with the menu button removed.
+        const buttonWidth = button.getBoundingClientRect().width;
+        const extra = buttonWidth ? buttonWidth + parseFloat(getComputedStyle(button.parentElement!).columnGap) : 0;
+        const required = links.getBoundingClientRect().width;
+        const compact = !required || required > space.getBoundingClientRect().width + extra;
+        this.compact.set(compact);
+        this.showCalendarLinks.set(compact && calendarLinks.offsetWidth > 0 && calendarLinks.offsetWidth <= space.clientWidth);
+        if (!compact) this.closeMenu();
+      };
+      fit();
+      const observer = new ResizeObserver(fit);
+      observer.observe(space);
+      observer.observe(links);
+      observer.observe(calendarLinks);
+      destroy.onDestroy(() => observer.disconnect());
+    });
+  }
 
   readonly copy = this.active.copy;
   readonly storeCta = computed(() => storeCta(this.active.locale().code));
@@ -68,6 +106,7 @@ export class HeaderComponent {
       case 'articles': return this.isArticlesRoute();
       case 'compare': return this.isCompareRoute();
       case 'about': return this.active.currentPath().startsWith('/about/');
+      case 'catalog': return this.calendarSection() === '/catalog';
       case 'calendar': return this.isCalendarRoute();
       case 'appointments':
       case 'availability': return this.active.calendarSection() === '/calendar/bookings' && this.active.bookingMode() === key;
@@ -83,7 +122,8 @@ export class HeaderComponent {
     const articlesHref = linkPath(locale, '/articles');
     const calendarHref = this.active.calendarHref('/calendar');
     const items: NavItem[] = [
-      { label: 'Web Calendar', href: calendarHref, key: 'calendar', isRoute: true },
+      { label: this.localization.text('Web Calendar'), href: calendarHref, key: 'calendar', isRoute: true },
+      { label: this.localization.text('Bookings'), href: this.active.calendarHref('/catalog'), key: 'catalog', isRoute: true },
       { label: this.active.calendarSection() ? this.localization.text('My bookings') : n.myBookings,
         href: this.active.calendarHref('/calendar/bookings', locale, undefined, 'appointments'), key: 'appointments', isRoute: true },
       { label: this.active.calendarSection() ? this.localization.text('Booking calendars') : n.bookingCalendars,
@@ -105,7 +145,7 @@ export class HeaderComponent {
 
   followLink(event: MouseEvent, item: NavItem): void {
     this.closeMenu();
-    if (item.key !== 'calendar' && !isBookingMode(item.key)) return;
+    if (item.key !== 'calendar' && item.key !== 'catalog' && !isBookingMode(item.key)) return;
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
     event.preventDefault();

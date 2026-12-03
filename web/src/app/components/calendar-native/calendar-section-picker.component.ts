@@ -9,7 +9,7 @@ import { CalendarNativeTextPipe } from '../../core/calendar-localization';
   template: `
     <nav [attr.aria-label]="label() | nativeText" [style.--columns]="columns()">
       @for (option of options(); track option.value) {
-        <button type="button" [attr.aria-pressed]="value() === option.value" [title]="option.label | nativeText"
+        <button type="button" [attr.aria-pressed]="value() === option.value"
           (click)="valueChange.emit(option.value)">{{ option.label | nativeText }}</button>
       }
     </nav>

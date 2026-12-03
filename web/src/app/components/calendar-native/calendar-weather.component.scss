@@ -714,3 +714,16 @@ em[data-band=hot] { --band: #ff881a, #e61717; }
   user-select: none;
   touch-action: pan-y;
 }
+
+:host(.site-weather-preview) {
+  --cal-blue: #66bbff;
+  --weather-calendar-accent: #66bbff;
+  overflow: visible;
+  font-family: var(--font-body);
+}
+.preview-readings { position: relative; display: grid; flex: 1; padding: 16px; }
+:host(.site-weather-preview) .weather-scene { border-radius: 16px; }
+:host(.site-weather-preview) .weather-modal { z-index: 1100; }
+@media (min-width: 761px) {
+  :host(.site-weather-preview) .forecast-detail { max-width: 760px; }
+}

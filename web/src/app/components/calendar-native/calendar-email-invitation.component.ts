@@ -1,5 +1,6 @@
+import { CalendarDialogComponent } from './calendar-dialog.component';
 import { calendarDateFormatter } from '../../core/calendar-format-preferences';
-import { afterNextRender, computed, Component, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, computed, Component, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { CalendarLocalization, CalendarNativeTextPipe } from '../../core/calendar-localization';
 import { CalendarNativeService, PendingInvitation } from '../../core/calendar-native.service';
 import { computeIosEventStyle } from "../../core/ios-event-palette";
@@ -10,9 +11,9 @@ import { CalendarProgressComponent } from './calendar-progress.component';
 
 @Component({
   selector: 'cc-email-invitation',
-  imports: [CalendarNativeTextPipe, CalendarProgressComponent, CalendarChoiceComponent, CalendarSymbolComponent],
+  imports: [CalendarDialogComponent, CalendarNativeTextPipe, CalendarProgressComponent, CalendarChoiceComponent, CalendarSymbolComponent],
   template: `
-    <dialog #sheet class="native-sheet" [class.light]="theme() === 'light'" aria-labelledby="email-invitation-title"
+    <cc-dialog #sheet class="native-sheet" [class.light]="theme() === 'light'" aria-labelledby="email-invitation-title"
       (cancel)="$event.preventDefault(); close()">
       <header class="sheet-heading">
         <button type="button" class="round-button" [attr.aria-label]="'Close' | nativeText" [disabled]="saving()" (click)="close()"><cc-symbol name="xmark" /></button>
@@ -60,7 +61,7 @@ import { CalendarProgressComponent } from './calendar-progress.component';
           @if (!invitation()) { <button type="button" (click)="retry.update(increment)">{{ 'Try Again' | nativeText }}</button> }
         }
       </div>
-    </dialog>`,
+    </cc-dialog>`,
   styleUrl: './calendar-email-invitation.component.scss',
 })
 export class CalendarEmailInvitationComponent {
@@ -100,7 +101,7 @@ export class CalendarEmailInvitationComponent {
   readonly changed = output<void>();
   readonly api = inject(CalendarPlatformApiService);
   private readonly sharing = inject(CalendarNativeService);
-  private readonly sheet = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
+  private readonly sheet = viewChild.required<CalendarDialogComponent>('sheet');
   readonly invitation = signal<PendingInvitation | null>(null);
   private acceptedInvitation: PendingInvitation | null = null;
   readonly loading = signal(true);
@@ -110,7 +111,7 @@ export class CalendarEmailInvitationComponent {
   readonly increment = (n: number) => n + 1;
 
   constructor() {
-    afterNextRender(() => this.sheet().nativeElement.showModal());
+    afterNextRender(() => this.sheet().show());
     effect(onCleanup => {
       const link = this.link();
       const token = this.api.token();

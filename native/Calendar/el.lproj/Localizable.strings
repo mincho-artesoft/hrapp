@@ -1225,6 +1225,8 @@
 "Category" = "Κατηγορία";
 "All categories" = "Όλες οι κατηγορίες";
 "Show in booking search" = "Εμφάνιση στην αναζήτηση κρατήσεων";
+"Description" = "Περιγραφή";
+"Automatically confirm bookings" = "Αυτόματη επιβεβαίωση κρατήσεων";
 "Your booking calendar" = "Το ημερολόγιο κρατήσεών σας";
 "No matching calendars." = "Δεν βρέθηκαν αντίστοιχα ημερολόγια.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Προσεχείς";
 "History" = "Ιστορικό";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Μη έγκυρες ολοήμερες ημερομηνίες ή ζώνη ώρας.";
+"Invalid all-day time slot." = "Μη έγκυρη ολοήμερη χρονοθυρίδα.";
+"Invalid confirmation setting." = "Μη έγκυρη ρύθμιση επιβεβαίωσης.";
+"Invalid daily schedule." = "Μη έγκυρο ημερήσιο πρόγραμμα.";
+"Invalid location." = "Μη έγκυρη τοποθεσία.";
+"Invalid map location." = "Μη έγκυρη τοποθεσία χάρτη.";
+"Invalid repeat pattern or time zone." = "Μη έγκυρο μοτίβο επανάληψης ή ζώνη ώρας.";
+"Invalid video call link." = "Μη έγκυρος σύνδεσμος βιντεοκλήσης.";
+"The daily schedule must fit within one day." = "Το ημερήσιο πρόγραμμα πρέπει να ταιριάζει σε μία ημέρα.";
+
+"Sign in to book this time." = "Συνδεθείτε για να κάνετε κράτηση για αυτό το χρονικό διάστημα.";

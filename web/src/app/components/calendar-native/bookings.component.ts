@@ -1,3 +1,6 @@
+import { bookingDays } from '../../core/booking-days';
+import { CalendarDialogComponent } from './calendar-dialog.component';
+import { appointmentLabel, searchDirectory, withBookingLocation } from '../../core/booking-directory';
 import { CalendarActionSheetComponent } from './calendar-action-sheet.component';
 import { bookingRange, CalendarGuestBookingActionComponent } from './calendar-guest-booking-action.component';
 import {bookingMinutes, type BookingBreak, type BookingDailyPattern} from '../../../../../backend/src/booking/booking-daily-pattern';
@@ -17,11 +20,11 @@ import { CalendarRepeatComponent } from './calendar-repeat.component';
 import { CalendarEventTitleLocationComponent, CalendarEventRepeatFieldsComponent, CalendarEventRemovalComponent, eventRepeatChoices } from './calendar-event-editor-fields';
 import { CalendarRepeatRule, WebCalendarEvent } from '../../core/calendar-platform-api.service';
 import { calendarDayStart, instant, wallDate } from '../../core/calendar-recurrence';
-import { ChangeDetectorRef, Component, computed, ElementRef, inject, input, output, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, inject, input, output, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CalendarNativeTextPipe, CalendarLocalization } from '../../core/calendar-localization';
-import { BookingWorkspace, BookingPurpose, BookingCalendar, BookingListing, BookingSlot, Availability, Appointment, isBookingHistory, bookingID, guestBookingSlots, isBusySlot } from '../../core/booking-workspace';
+import { BookingWorkspace, BookingPurpose, BookingCalendar, BookingListing, BookingSlot, Availability, Appointment, bookingHistory, isBookingHistory, bookingID, guestBookingSlots, isBusySlot } from '../../core/booking-workspace';
 
 function clockMinutes(value:string) {
   return /^\d{2}:\d{2}$/.test(value) ? Number(value.slice(0,2))*60 + Number(value.slice(3,5)) : NaN;
@@ -29,7 +32,7 @@ function clockMinutes(value:string) {
 function clockText(value:number) {
   return [Math.floor(value/60),value%60].map(n=>String(n).padStart(2,'0')).join(':');
 }
-interface InputSlot extends LocationDraft {allDay:boolean; breaks:BookingBreak[]; gap:number; closeMinute:number; firstMinute:number;hourStep:number; firstHour:number; lastHour:number; id:string; title:string; date:string; start:string; end:string; endDate:string; choice:string; rule?:CalendarRepeatRule; zone:string; original?:BookingSlot}
+interface InputSlot extends LocationDraft {allDay:boolean; breaks:BookingBreak[]; gap:number; closeMinute:number; firstMinute:number;hourStep:number; firstHour:number; lastHour:number; id:string; title:string; description:string; date:string; start:string; end:string; endDate:string; choice:string; rule?:CalendarRepeatRule; zone:string; original?:BookingSlot}
 const frequencies = ['daily','weekly','monthly','yearly'] as const;
 type BookingPanel = 'edit'|'slot'|'lookup'|'offer'|'share'|'appointment';
 function localTime(date:Date, zone:string) {
@@ -55,7 +58,7 @@ function inputSlot(s:BookingSlot):InputSlot {
     closeMinute:pattern ? pattern.last+duration : 18*60, firstMinute:pattern?.first ?? clockMinutes(start.slice(11)),
     firstHour:hours[0] ?? Number(start.slice(11,13)), lastHour:hours.at(-1) ?? 17,
     hourStep:pattern ? -1 : hours.length > 1 ? hours[1] - hours[0] : 0,date:start.slice(0,10),start:start.slice(11),end:end.slice(11),endDate:s.allDay ? localTime(new Date(Date.parse(s.end)-1),zone).slice(0,10) : end.slice(0,10),
-    title:s.title ?? '',location:s.location ?? '',structuredLocation:s.structuredLocation,videoCallURL:s.videoCallURL ?? ''};
+    title:s.title ?? '',description:s.description ?? '',location:s.location ?? '',structuredLocation:s.structuredLocation,videoCallURL:s.videoCallURL ?? ''};
 }
 
 interface BookingDecisionPrompt {
@@ -67,7 +70,7 @@ interface BookingDecisionPrompt {
 }
 
 @Component({
-  selector:'cc-bookings', standalone:true, imports:[CalendarActionSheetComponent, CalendarGuestBookingActionComponent, NgTemplateOutlet, CalendarGuestBookingGridComponent, CalendarSectionPickerComponent, CalendarInvitationActionsComponent, CalendarChoiceComponent, CalendarRemovalComponent, CalendarProgressComponent, FormsModule, CalendarNativeTextPipe, CalendarRepeatComponent, CalendarEventTitleLocationComponent, CalendarEventRepeatFieldsComponent, CalendarEventRemovalComponent, CalendarDateTimeComponent, CalendarLocationEditorComponent, CalendarSymbolComponent],
+  selector:'cc-bookings', standalone:true, imports: [CalendarDialogComponent, CalendarActionSheetComponent, CalendarGuestBookingActionComponent, NgTemplateOutlet, CalendarGuestBookingGridComponent, CalendarSectionPickerComponent, CalendarInvitationActionsComponent, CalendarChoiceComponent, CalendarRemovalComponent, CalendarProgressComponent, FormsModule, CalendarNativeTextPipe, CalendarRepeatComponent, CalendarEventTitleLocationComponent, CalendarEventRepeatFieldsComponent, CalendarEventRemovalComponent, CalendarDateTimeComponent, CalendarLocationEditorComponent, CalendarSymbolComponent],
   templateUrl:'./bookings.component.html', styleUrl:'./bookings.component.scss',
 })
 export class BookingsComponent implements OnInit, OnDestroy {
@@ -81,8 +84,8 @@ export class BookingsComponent implements OnInit, OnDestroy {
   readonly locale = inject(CalendarLocalization);
   private readonly route = inject(ActivatedRoute);
   private readonly changeDetector = inject(ChangeDetectorRef);
-  readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
-  private readonly timesSheet = viewChild<ElementRef<HTMLDialogElement>>('timesSheet');
+  readonly dialog = viewChild.required<CalendarDialogComponent>('sheet');
+  private readonly timesSheet = viewChild<CalendarDialogComponent>('timesSheet');
   readonly panel = signal<BookingPanel>('lookup');
   readonly timelineRequested = output<string>();
   readonly message = signal('');
@@ -91,7 +94,13 @@ export class BookingsComponent implements OnInit, OnDestroy {
   readonly offerMode = signal<'list'|'grid'>('list');
   readonly myMode = signal<'list'|'grid'|'history'>('list');
   readonly inspectedId = signal('');
-  readonly inspected = computed(() => this.store.data().appointments.find(r => r.id === this.inspectedId()));
+  readonly linkedCalendarId = signal('');
+  readonly linkedHost = computed(() => this.mode() === 'availability'
+    ? this.store.data().calendars.find(c => c.id === this.linkedCalendarId()) : undefined);
+  readonly inspected = computed(() => {
+    const rows = this.mode() === 'availability' ? this.linkedHost()?.requests : this.store.data().appointments;
+    return rows?.find(r => r.id === this.inspectedId() && (!this.linkedCalendarId() || r.calendarId === this.linkedCalendarId()));
+  });
   readonly myAppointments = computed(() => this.store.data().appointments.filter(r => this.matchesAppointment(r)));
   readonly listedAppointments = computed(() => {
     const rows = this.myMode() === 'history' ? this.store.history() : this.store.upcoming();
@@ -101,27 +110,39 @@ export class BookingsComponent implements OnInit, OnDestroy {
   private matchesAppointment(r: Appointment) {
     return this.matches(r.calendarTitle, r.title ?? '', r.hostName, this.statusLabel(r), this.locale.text(this.statusLabel(r)));
   }
-  inspect(r: Appointment) { this.inspectedId.set(r.id); this.show('appointment'); }
+  inspect(r: Appointment) { this.linkedCalendarId.set(r.calendarId); this.inspectedId.set(r.id); this.show('appointment'); }
   readonly offerModes = [{value:'list',label:'List'}, {value:'grid',label:'MultiDay'}] as const;
   readonly myModes = [...this.offerModes, {value:'history',label:'History'}] as const;
   readonly offerRevision = signal(0);
   readonly isBusySlot = isBusySlot;
-  readonly displaySlots = computed(() => { const page=this.offer(); return page ? guestBookingSlots(page) : []; });
+  readonly slotDays = computed(() => { const page=this.offer(); return bookingDays(page ? guestBookingSlots(page) : [],this.locale); });
   readonly offer = signal<Availability|null>(null);
   private readonly directory = signal<BookingListing[]>([]);
   readonly directoryLoading = signal(false);
   readonly directoryError = signal('');
   readonly search = signal('');
+  readonly venue = signal('');
+  readonly offerVenue = signal('');
+  private venueTimer?: ReturnType<typeof setTimeout>;
+  changeVenue(value: string) {
+    this.venue.set(value);
+    ++this.directoryVersion;
+    this.directory.set([]); this.directoryLoading.set(true);
+    clearTimeout(this.venueTimer);
+    this.venueTimer=setTimeout(()=>void this.loadDirectory(),250);
+  }
   readonly category = signal('');
   readonly filterType = signal('');
   readonly categories = [{value: '', label: 'All categories'}, ...catalog.map(group => ({value: group.title, label: group.title}))];
   private directoryVersion = 0;
   listed = true;
+  autoConfirm = false;
   readonly status = bookingStatus;
   readonly slotStatus = slotStatus;
   readonly pendingTimelineRequests = computed(() => this.timelineCalendar()?.requests.filter(r => this.needsHostResponse(r)) ?? []);
+  readonly timelineHistory = computed(() => bookingHistory(this.timelineCalendar()?.requests ?? []));
   needsHostResponse(request: Appointment) {
-    return request.status === 'pending' && !request.proposal && Date.parse(request.end) > Date.now();
+    return request.status === 'pending' && !request.cancelledByGuest && !request.proposal && Date.parse(request.end) > Date.now();
   }
   canCancel(r:Appointment) {
     return (r.status==='pending'||r.status==='accepted') && Math.max(Date.parse(r.start), Date.parse(r.proposal?.start ?? r.start)) > Date.now();
@@ -149,6 +170,7 @@ export class BookingsComponent implements OnInit, OnDestroy {
   editing: BookingCalendar|null = null;
   draftID = '';
   title = '';
+  calendarDescription = '';
   slot?: InputSlot;
   occurrence = false;
   reservation?: Appointment;
@@ -161,24 +183,7 @@ export class BookingsComponent implements OnInit, OnDestroy {
   choosingType = false;
   typeSearch = '';
   readonly catalog = catalog;
-  readonly results = computed(() => {
-    const fold = (value:string) => value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase();
-    const query = fold(this.search().trim());
-    const category = this.category();
-    const matchingTypes = new Set<string>();
-    const allowedTypes = this.catalog.find(group => group.title === category)?.types;
-    for (const group of this.catalog) {
-      const groupMatches = [group.title, this.locale.text(group.title)].some(value => fold(value).includes(query));
-      for (const type of group.types) {
-        if (groupMatches || [type, this.typeLabel(type)].some(value => fold(value).includes(query))) matchingTypes.add(type);
-      }
-    }
-    return this.directory().filter(item => {
-      const type = item.appointmentType || 'General appointment';
-      return (!allowedTypes || allowedTypes.includes(type)) && (!this.filterType() || type === this.filterType()) &&
-        (!query || matchingTypes.has(type) || [item.title,item.hostName,type,item.customType ?? ''].some(value => fold(value).includes(query)));
-    }).sort((a,b) => a.title.localeCompare(b.title, this.locale.locale()));
-  });
+  readonly results = computed(() => searchDirectory(this.directory(),this.search(),this.category(),this.filterType(),this.locale));
   get filteredTypes() {
     const query=this.typeSearch.trim().toLocaleLowerCase();
     const category = this.panel() === 'lookup' ? this.category() : '';
@@ -199,13 +204,7 @@ export class BookingsComponent implements OnInit, OnDestroy {
     this.category.set(value);
     this.filterType.set('');
   }
-  typeLabel(type:string) {
-    if (type==='Other') {
-      const translated=this.locale.text('Other appointment type');
-      if (translated!=='Other appointment type') return translated;
-    }
-    return this.locale.text(type);
-  }
+  typeLabel(type:string) { return appointmentLabel(type,this.locale); }
   purpose(c:BookingPurpose) {
     return c.appointmentType==='Other' && c.customType ? c.customType : this.typeLabel(c.appointmentType || 'General appointment');
   }
@@ -236,7 +235,7 @@ export class BookingsComponent implements OnInit, OnDestroy {
     const previous=this.offer();
     if(!previous?.nextFrom)return;
     await this.perform(async()=>{
-      const page=await this.store.request<Availability>('/'+previous.id+'?includeBusy=true&from='+encodeURIComponent(previous.nextFrom!));
+      const page=await this.store.request<Availability>(withBookingLocation('/'+previous.id+'?includeBusy=true&from='+encodeURIComponent(previous.nextFrom!),this.offerVenue()));
       const oldBusy = previous.busy ?? [], seen = new Set(oldBusy.map(s=>s.id));
       this.offer.set({...page,slots:[...previous.slots,...page.slots],busy:[...oldBusy,...(page.busy ?? []).filter(s=>!seen.has(s.id))]});
     });
@@ -244,28 +243,36 @@ export class BookingsComponent implements OnInit, OnDestroy {
   private operation = 0;
 
   ngOnInit() {
+    const link = new URLSearchParams(this.route.snapshot.fragment ?? '');
+    const calendar = link.get('calendar'), request = link.get('request');
+    if (calendar && request && bookingID.test(calendar) && bookingID.test(request)) {
+      this.linkedCalendarId.set(calendar);
+      this.inspectedId.set(request);
+      queueMicrotask(() => this.show('appointment'));
+      return;
+    }
     const id = this.route.snapshot.queryParamMap.get('bookingCalendar')?.toLowerCase();
     if (id && bookingID.test(id)) {
       queueMicrotask(async () => {
         this.show('lookup');
         await this.preview(id);
-        if (this.panel() === 'lookup' && this.dialog().nativeElement.open) {
+        if (this.panel() === 'lookup' && this.dialog().open) {
           void this.loadDirectory();
         }
       });
     }
   }
-  ngOnDestroy() {++this.operation; ++this.directoryVersion;}
+  ngOnDestroy() {clearTimeout(this.venueTimer); ++this.operation; ++this.directoryVersion;}
   matches(...values:string[]) {return values.join(' ').toLocaleLowerCase().includes(this.query().trim().toLocaleLowerCase());}
 
   range(slot: BookingSlot) {
     return bookingRange(slot, this.locale);
   }
-  slotDetail(title:string, slot:BookingSlot) { return [title,slot.title,this.range(slot),slot.location].filter(Boolean).join(' · '); }
-  openTimes() { this.message.set(''); this.timesSheet()?.nativeElement.showModal(); }
-  get hasOpenSheet() { return this.dialog().nativeElement.open || !!this.timesSheet()?.nativeElement.open; }
+  slotDetail(calendar:Availability, slot:BookingSlot) { return [calendar.title,calendar.calendarDescription,slot.title,slot.description,this.range(slot),slot.location].filter(Boolean).join(' · '); }
+  openTimes() { this.message.set(''); this.timesSheet()?.show(); }
+  get hasOpenSheet() { return this.dialog().open || !!this.timesSheet()?.open; }
   openLookup() {
-    this.offer.set(null); this.search.set(''); this.category.set(''); this.filterType.set('');
+    this.offer.set(null); this.venue.set(''); this.search.set(''); this.category.set(''); this.filterType.set('');
     this.show('lookup'); void this.loadDirectory();
   }
   async loadDirectory() {
@@ -274,7 +281,7 @@ export class BookingsComponent implements OnInit, OnDestroy {
     try {
       let after: string|null = null;
       do {
-        const page: {calendars:BookingListing[]; next:string|null} = await this.store.request('/directory' + (after ? '?after='+encodeURIComponent(after) : ''));
+        const page: {calendars:BookingListing[]; next:string|null} = await this.store.request(withBookingLocation('/directory' + (after ? '?after='+encodeURIComponent(after) : ''),this.venue()));
         if (version !== this.directoryVersion || token !== this.store.api.token()) return;
         this.directory.update(items => [...items,...page.calendars]);
         after = page.next;
@@ -285,12 +292,12 @@ export class BookingsComponent implements OnInit, OnDestroy {
       if (version === this.directoryVersion) this.directoryLoading.set(false);
     }
   }
-  sheetClosed() { ++this.directoryVersion; this.offerMode.set('list'); }
+  sheetClosed() { clearTimeout(this.venueTimer); ++this.directoryVersion; this.offerMode.set('list'); }
   show(panel:BookingPanel) {
     this.locationDraft=undefined;this.customRepeat=false;this.choosingType=false;this.dateFocus.set(null);
     this.panel.set(panel);this.message.set('');
     this.changeDetector.detectChanges();
-    if (!this.dialog().nativeElement.open) this.dialog().nativeElement.showModal();
+    if (!this.dialog().open) this.dialog().show();
   }
   edit(calendar:BookingCalendar|null) {
     this.confirmingRemoval = false;
@@ -298,7 +305,9 @@ export class BookingsComponent implements OnInit, OnDestroy {
     this.customType=calendar?.customType || '';this.choosingType=false;
     this.editing=calendar;this.draftID=calendar?.id ?? crypto.randomUUID();
     this.title=calendar?.title ?? '';
+    this.calendarDescription=calendar?.calendarDescription ?? '';
     this.listed=calendar?.listed ?? true;
+    this.autoConfirm=calendar?.autoConfirm ?? false;
     this.show('edit');
   }
   openSlot(calendar:BookingCalendar, existing?:BookingSlot, occurrence=false, seed?:BookingSlot, reservation?:Appointment) {
@@ -453,7 +462,7 @@ export class BookingsComponent implements OnInit, OnDestroy {
     if (this.locationDraft) { finishLocation(this.locationDraft);this.locationDraft=undefined; }
     else if (this.customRepeat) this.customRepeat=false;
     else if (this.choosingType) this.choosingType=false;
-    else this.dialog().nativeElement.close();
+    else this.dialog().close();
   }
   get sheetTitle() {
     if(this.locationDraft) return 'Location';
@@ -463,7 +472,7 @@ export class BookingsComponent implements OnInit, OnDestroy {
       case 'edit':return 'Booking calendar';
       case 'slot':if(this.reservation) return this.reservation.proposal ? 'Proposed change' : 'Booking'; return this.slot?.original ? 'Available time' : 'Add time slot';
       case 'share':return 'Share';
-      case 'appointment':return 'My booking';
+      case 'appointment':return this.mode() === 'availability' ? 'Booking' : 'My booking';
       case 'lookup':
       case 'offer':return 'Open booking calendar';
     }
@@ -481,10 +490,10 @@ export class BookingsComponent implements OnInit, OnDestroy {
     return this.perform(async()=>{
       const old=this.editing;
       const id=this.draftID;
-      const values={title:this.title,listed:this.listed,appointmentType:this.type,customType:this.type==='Other'?this.customType.trim():'',
+      const values={title:this.title,calendarDescription:this.calendarDescription.trim(),listed:this.listed,autoConfirm:this.autoConfirm,appointmentType:this.type,customType:this.type==='Other'?this.customType.trim():'',
         slots:old?.slots ?? []};
       await this.store.request('/'+id,'PUT',{...values,revision:old?.revision ?? 0});
-      this.dialog().nativeElement.close();
+      this.dialog().close();
       await this.store.refresh();
     });
   }
@@ -519,8 +528,8 @@ export class BookingsComponent implements OnInit, OnDestroy {
         await this.store.request('/'+calendar.id+'/occurrences/'+encodeURIComponent(s.id),'PUT',remove
           ? {revision:calendar.revision,remove:true}
           : {revision:calendar.revision,start:bounds!.start.toISOString(),end:bounds!.end.toISOString(),
-             allDay:s.allDay,timeZone:s.zone,title:s.title.trim(),...venue});
-        this.dialog().nativeElement.close();
+             allDay:s.allDay,timeZone:s.zone,title:s.title.trim(),description:s.description.trim(),...venue});
+        this.dialog().close();
         await this.store.refresh();
         return;
       }
@@ -534,11 +543,11 @@ export class BookingsComponent implements OnInit, OnDestroy {
         const hoursOfDay = !s.allDay && s.hourStep>0 ? Array.from({length:1+(s.lastHour-s.firstHour)/s.hourStep}, (_,i)=>s.firstHour+i*s.hourStep) : null;
         const rule = s.rule ? {...s.rule,frequency:frequencies.indexOf(s.rule.frequency)} : hoursOfDay || dailyPattern ?
           {frequency:0,interval:1,endDate:instant(new Date(s.date+'T23:59:59.999Z'),s.zone)!.toISOString()} : null;
-        slots.push({id:s.id,title:s.title.trim(),...venue, hoursOfDay, dailyPattern, allDay:s.allDay, rule,
+        slots.push({id:s.id,title:s.title.trim(),description:s.description.trim(),...venue, hoursOfDay, dailyPattern, allDay:s.allDay, rule,
           start:start.toISOString(),end:end.toISOString(),timeZone:s.zone});
       }
       await this.store.request('/'+calendar.id,'PUT',{title:calendar.title,slots,revision:calendar.revision});
-      this.dialog().nativeElement.close();
+      this.dialog().close();
       await this.store.refresh();
     });
   }
@@ -547,7 +556,7 @@ export class BookingsComponent implements OnInit, OnDestroy {
     if (!calendar || !this.confirmingRemoval || this.busy()) return;
     return this.perform(async()=>{
       await this.store.request('/'+calendar.id+'?revision='+calendar.revision,'DELETE');
-      this.dialog().nativeElement.close();await this.store.refresh();
+      this.dialog().close();await this.store.refresh();
     });
   }
   async share(calendar: BookingCalendar) {
@@ -579,16 +588,17 @@ export class BookingsComponent implements OnInit, OnDestroy {
       return;
     }
     void this.perform(async () => {
-      await this.openOffer(id);
+      await this.openOffer(id,this.venue());
       this.search.set('');
     });
   }
-  async openOffer(id:string) {
-    this.offer.set(await this.store.request<Availability>('/'+id+'?includeBusy=true'));
+  async openOffer(id:string, location='') {
+    this.offerVenue.set(location);
+    this.offer.set(await this.store.request<Availability>(withBookingLocation('/'+id+'?includeBusy=true',location)));
     this.offerMode.set('list');
     this.show('offer');
   }
-  preview(id:string) { return this.perform(() => this.openOffer(id)); }
+  preview(id:string, location='') { return this.perform(() => this.openOffer(id, location)); }
   book(slot:BookingSlot) {
     const calendar = this.offer();
     if (!calendar || calendar.isOwner || (isBusySlot(slot) && !slot.myBookingId)) return;
@@ -599,14 +609,14 @@ export class BookingsComponent implements OnInit, OnDestroy {
           await this.store.request(path+slot.myBookingId+'/cancel','PUT');
           this.message.set(this.locale.text('Cancelled')+' · '+this.range(slot));
         } else {
-          await this.store.request(path+crypto.randomUUID(),'PUT',{slotId:slot.id});
-          this.message.set(this.locale.text('Pending')+' · '+this.range(slot));
+          const receipt = await this.store.request<{status?:string}>(path+crypto.randomUUID(),'PUT',{slotId:slot.id});
+          this.message.set(this.locale.text(receipt?.status === 'accepted' ? 'Accepted' : 'Pending')+' · '+this.range(slot));
         }
       } finally {
         this.offerRevision.update(n=>n+1);
         void this.store.refresh();
-        if (this.dialog().nativeElement.open) {
-          const page=await this.store.request<Availability>('/'+calendar.id+'?includeBusy=true');
+        if (this.dialog().open) {
+          const page=await this.store.request<Availability>(withBookingLocation('/'+calendar.id+'?includeBusy=true',this.offerVenue()));
           if (this.offer()?.id===calendar.id) this.offer.set(page);
         }
       }

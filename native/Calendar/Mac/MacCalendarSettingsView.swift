@@ -46,7 +46,7 @@ struct MacCalendarSettingsView: View {
                             .tag(AppThemePreference.dark)
                     }
                     .labelsHidden()
-                    .tint(.appBlue)
+                    .tint(.secondary)
                     .environment(\.layoutDirection, appPreferences.layoutDirection)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -68,7 +68,7 @@ struct MacCalendarSettingsView: View {
                         }
                     }
                     .labelsHidden()
-                    .tint(.appBlue)
+                    .tint(.secondary)
                     .environment(\.layoutDirection, appPreferences.layoutDirection)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -90,7 +90,7 @@ struct MacCalendarSettingsView: View {
                             .tag(MeasurementUnitsPreference.imperial)
                     }
                     .labelsHidden()
-                    .tint(.appBlue)
+                    .tint(.secondary)
                     .environment(\.layoutDirection, appPreferences.layoutDirection)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -110,7 +110,7 @@ struct MacCalendarSettingsView: View {
                         }
                     }
                     .labelsHidden()
-                    .tint(.appBlue)
+                    .tint(.secondary)
                     .environment(\.layoutDirection, appPreferences.layoutDirection)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -130,7 +130,7 @@ struct MacCalendarSettingsView: View {
                         }
                     }
                     .labelsHidden()
-                    .tint(.appBlue)
+                    .tint(.secondary)
                     .environment(\.layoutDirection, appPreferences.layoutDirection)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -150,7 +150,7 @@ struct MacCalendarSettingsView: View {
                         }
                     }
                     .labelsHidden()
-                    .tint(.appBlue)
+                    .tint(.secondary)
                     .environment(\.layoutDirection, appPreferences.layoutDirection)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)

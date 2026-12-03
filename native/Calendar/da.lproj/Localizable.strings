@@ -1225,6 +1225,8 @@
 "Category" = "Kategori";
 "All categories" = "Alle kategorier";
 "Show in booking search" = "Vis i søgning efter bookinger";
+"Description" = "Beskrivelse";
+"Automatically confirm bookings" = "Bekræft bookinger automatisk";
 "Your booking calendar" = "Din bookingkalender";
 "No matching calendars." = "Ingen matchende kalendere.";
 
@@ -1373,7 +1375,7 @@
 "Sign in to Cloud Calendars to use bookings." = "Log ind på Cloud Calendars for at bruge reservationer.";
 "Sign-in code" = "Log ind kode";
 "Sports and fitness" = "Sport og fitness";
-"Sports coaching" = "Sports coaching";
+"Sports coaching" = "Sportstræning";
 "Start" = "Start";
 "Swimming lesson" = "Svømmeundervisning";
 "Syncing…" = "Synkroniserer...";
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Kommende";
 "History" = "Historik";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Ugyldige heldagsdatoer eller tidszone.";
+"Invalid all-day time slot." = "Ugyldig heldagstidsrum.";
+"Invalid confirmation setting." = "Ugyldig bekræftelsesindstilling.";
+"Invalid daily schedule." = "Ugyldig dagsplan.";
+"Invalid location." = "Ugyldig placering.";
+"Invalid map location." = "Ugyldig kortplacering.";
+"Invalid repeat pattern or time zone." = "Ugyldigt gentagelsesmønster eller tidszone.";
+"Invalid video call link." = "Ugyldigt videoopkaldslink.";
+"The daily schedule must fit within one day." = "Dagsplanen skal passe inden for én dag.";
+
+"Sign in to book this time." = "Log ind for at booke denne tid.";

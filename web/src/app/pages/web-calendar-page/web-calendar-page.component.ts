@@ -1,3 +1,4 @@
+import { CalendarDialogComponent } from '../../components/calendar-native/calendar-dialog.component';
 import { CalendarActionSheetComponent } from '../../components/calendar-native/calendar-action-sheet.component';
 import { CalendarEventTitleLocationComponent, CalendarEventRepeatFieldsComponent, CalendarEventRemovalComponent } from '../../components/calendar-native/calendar-event-editor-fields';
 import { BookingsComponent } from '../../components/calendar-native/bookings.component';
@@ -191,7 +192,7 @@ const HOUR_PX = 50;
     BookingWorkspace, CalendarPlatformApiService, CalendarNativeService, CalendarProviderService, CalendarForecastService,
   ],
   standalone: true,
-  imports: [CalendarActionSheetComponent, CalendarAnchoredMenuDirective, CalendarEventTitleLocationComponent, CalendarEventRepeatFieldsComponent, CalendarEventRemovalComponent,
+  imports: [CalendarDialogComponent, CalendarActionSheetComponent, CalendarAnchoredMenuDirective, CalendarEventTitleLocationComponent, CalendarEventRepeatFieldsComponent, CalendarEventRemovalComponent,
     CalendarSearchFieldComponent,
     CalendarLocationEditorComponent,CalendarLocationMapComponent,CalendarDetailTimelineComponent,CalendarWeekStripComponent,CalendarRangePickerComponent,CalendarDateTimeComponent,CalendarRepeatComponent,CalendarNativeTextPipe,
     CalendarNativeDatePipe,

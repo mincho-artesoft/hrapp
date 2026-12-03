@@ -184,27 +184,25 @@ struct MonthCalendarView: View {
         }
         
         // (G) Диалог за повтарящо се събитие
-        .confirmationDialog(LocalizedStringKey("This is a repeating event."),
-                            isPresented: $showRepeatingDialog,
-                            titleVisibility: .visible) {
-            Button(LocalizedStringKey("Save for This Event Only")) {
+        .appDialog(Text(LocalizedStringKey("This is a repeating event.")), isPresented: $showRepeatingDialog) {
+            DialogAction(LocalizedStringKey("Save for This Event Only")) {
                 if let ev = repeatingEvent, let day = repeatingNewDate {
                     moveEvent(ev, to: day, span: .thisEvent)
                 } else if let local = repeatingLocal, let day = repeatingNewDate {
                     moveAppLocalEvent(local, to: day, span: .thisEvent)
                 }
             }
-            Button(LocalizedStringKey("Save for Future Events")) {
+            DialogAction(LocalizedStringKey("Save for Future Events")) {
                 if let ev = repeatingEvent, let day = repeatingNewDate {
                     moveEvent(ev, to: day, span: .futureEvents)
                 } else if let local = repeatingLocal, let day = repeatingNewDate {
                     moveAppLocalEvent(local, to: day, span: .futureEvents)
                 }
             }
-            Button(LocalizedStringKey("Cancel"), role: .cancel) {}
+            DialogAction(LocalizedStringKey("Cancel"), role: .cancel) {}
         }
-        .alert("Calendar", isPresented: Binding(get: { repeatError != nil }, set: { if !$0 { repeatError = nil } })) {
-            Button("OK") { repeatError = nil }
+        .appDialog(Text("Calendar"), isPresented: Binding(get: { repeatError != nil }, set: { if !$0 { repeatError = nil } })) {
+            DialogAction("OK") { repeatError = nil }
         } message: { Text(repeatError ?? "") }
     }
 

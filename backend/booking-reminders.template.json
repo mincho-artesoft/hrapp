@@ -1,0 +1,27 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Dispatch due Cloud Calendars booking notices every minute",
+  "Parameters": {
+    "CalendarFunctionArn": {"Type": "String", "Description": "ARN of the calendar API Lambda with booking notifications enabled"}
+  },
+  "Resources": {
+    "BookingReminders": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Name": "cloud-calendars-booking-reminders",
+        "ScheduleExpression": "rate(1 minute)",
+        "State": "ENABLED",
+        "Targets": [{"Id": "CalendarAPI", "Arn": {"Ref": "CalendarFunctionArn"}}]
+      }
+    },
+    "AllowBookingReminders": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "Principal": "events.amazonaws.com",
+        "FunctionName": {"Ref": "CalendarFunctionArn"},
+        "SourceArn": {"Fn::GetAtt": ["BookingReminders", "Arn"]}
+      }
+    }
+  }
+}

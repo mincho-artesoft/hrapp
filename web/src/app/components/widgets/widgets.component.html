@@ -2,18 +2,18 @@
   <div class="widgets__inner shell">
     <!-- ------------------------------------------------------------ copy -->
     <div class="widgets__copy">
-      <p class="eyebrow" appReveal="fade">{{ eyebrow() }}</p>
+      <p class="eyebrow">{{ eyebrow() }}</p>
 
-      <h2 class="section-title" appReveal="up" [revealDelay]="60">
+      <h2 class="section-title">
         {{ copy().title[0] }}<br />
         <span class="grad-cyan">{{ copy().title[1] }}</span>
       </h2>
 
-      <p class="section-lead" appReveal="up" [revealDelay]="140">{{ copy().lead }}</p>
+      <p class="section-lead">{{ copy().lead }}</p>
 
-      <ul class="points" appRevealStagger="110">
+      <ul class="points">
         @for (p of points(); track p.title) {
-          <li class="points__item" appReveal="left">
+          <li class="points__item">
             <span class="points__icon" [attr.data-icon]="p.icon" aria-hidden="true"></span>
             <div>
               <h3>{{ p.title }}</h3>
@@ -25,7 +25,7 @@
     </div>
 
     <!-- ---------------------------------------------------------- device -->
-    <div class="widgets__stage" appReveal="rotate">
+    <div class="widgets__stage">
       <div class="widgets__phone" appTilt [tiltMax]="7" [tiltLift]="20">
         <!-- The bezel shrink-wraps the clip rather than the clip being fitted
              into a frame of a fixed shape: the video sets its own height from

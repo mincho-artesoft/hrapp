@@ -1689,15 +1689,14 @@ enum EventAppClipSharing {
 
     @MainActor
     private static func presentMailUnavailable(from presenter: UIViewController) {
-        let alert = UIAlertController(
+        let alert = AppDialogController(
             title: NSLocalizedString("Mail is not configured", comment: "Email unavailable title"),
             message: NSLocalizedString(
                 "Add a Mail account on this device, then try again.",
                 comment: "Email unavailable message"
-            ),
-            preferredStyle: .alert
+            )
         )
-        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+        alert.add(NSLocalizedString("OK", comment: ""))
         presenter.present(alert, animated: true)
     }
 
@@ -1756,15 +1755,14 @@ enum EventAppClipSharing {
     @MainActor
     private static func presentSyncError(from presenter: UIViewController?) {
         guard let presenter, presenter.presentedViewController == nil else { return }
-        let alert = UIAlertController(
+        let alert = AppDialogController(
             title: NSLocalizedString("Unable to share event", comment: "Share sync failure title"),
             message: NSLocalizedString(
                 "The event could not be saved to your Cloud Calendars account. Please try again.",
                 comment: "Share sync failure message"
-            ),
-            preferredStyle: .alert
+            )
         )
-        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+        alert.add(NSLocalizedString("OK", comment: ""))
         presenter.present(alert, animated: true)
     }
 

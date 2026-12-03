@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, randomUUID, verify } from 'node:crypto';
-import { PushService } from '../src/push/push.service';
+import { PushService, bookingPushState } from '../src/push/push.service';
 import { APNsService } from '../src/push/apns.service';
 import { keys } from '../src/store/keys';
 import { hashKey } from '../src/util/ids';
@@ -50,6 +50,25 @@ async function run() {
   assert.equal((await service.register(other, id, { ...registration, secret: 'c'.repeat(64), revision: 2 })).status, 403);
   console.log('PASS registration: verified account, validation, environment isolation, capability, stale revisions');
 
+  {
+    const calendarId = randomUUID(), requestId = randomUUID();
+    const booking = {id:requestId,guestId:'receiver',decision:'accepted',start:'2099-01-01T10:00:00Z',end:'2099-01-01T11:00:00Z'};
+    const key = 'booking-calendars/'+calendarId+'.json';
+    await store.putJSON(key,{owner:'sender',requests:[booking]});
+    await service.enqueueBooking({calendarId,requestId,principalId:'receiver',mode:'appointments',
+      title:'Booking accepted',body:'Studio',expiresAt:Date.now()+60000,state:bookingPushState(booking)});
+    const job = queued.pop();
+    await service.dispatch(job);
+    await service.dispatch(job);
+    assert.equal(sent.length,1);
+    assert.equal(sent.pop().payload.bookingMode,'appointments');
+    await service.dispatch({...job,id:randomUUID(),expiresAt:Date.now()-1});
+    await service.dispatch({...job,id:randomUUID(),mode:'availability'});
+    await store.putJSON(key,{owner:'sender',requests:[{...booking,decision:'declined'}]});
+    await service.dispatch({...job,id:randomUUID()});
+    assert.equal(sent.length,0);
+    console.log('PASS booking push deduplication, role, expiry and stale decision checks');
+  }
   const recipient = { invitedEmail: email, emails: [email], access: 'reader' };
   const event = { title: 'Original title دبي', end: new Date(Date.now() + 86400_000).toISOString(), recipients: [recipient] };
   await store.putJSON(keys.event('sender-cal', 'event'), event);

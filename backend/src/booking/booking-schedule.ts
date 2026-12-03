@@ -13,7 +13,7 @@ export type BookingPlace = {
   videoCallURL?: string;
   structuredLocation?: {title: string; latitude?: number; longitude?: number; radius: number};
 };
-export type Slot = BookingPlace & { title?: string; id: string; start: string; end: string; rule?: BookingRule; timeZone?: string; excludedStarts?: string[]; hoursOfDay?: number[]; dailyPattern?: BookingDailyPattern; allDay?: boolean };
+export type Slot = BookingPlace & { description?: string; title?: string; id: string; start: string; end: string; rule?: BookingRule; timeZone?: string; excludedStarts?: string[]; hoursOfDay?: number[]; dailyPattern?: BookingDailyPattern; allDay?: boolean };
 export type Occurrence = Omit<Slot, 'rule' | 'excludedStarts' | 'hoursOfDay' | 'dailyPattern'>;
 export const day = 86400000;
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -151,7 +151,7 @@ export function bookingPlace(input: BookingPlace, previous?: BookingPlace): Book
 }
 
 function slotOccurrence(slot: Slot, id: string, start: string, end: string): Occurrence {
-  return {id, start, end, ...(slot.allDay && {allDay:true,timeZone:slot.timeZone}), ...(slot.title ? {title:slot.title} : {}), ...bookingPlace(slot)};
+  return {id, start, end, ...(slot.allDay && {allDay:true,timeZone:slot.timeZone}), ...(slot.title ? {title:slot.title} : {}), ...(slot.description && {description:slot.description}), ...bookingPlace(slot)};
 }
 
 function recurrence(slot: Slot, from: number) {

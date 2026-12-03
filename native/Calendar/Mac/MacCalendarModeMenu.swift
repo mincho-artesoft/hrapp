@@ -18,14 +18,12 @@ struct MacCalendarModeMenu: View {
 /// Menu navigation stays separate from the calendar display modes on Mac.
 struct MacCalendarMenuButton: View {
     let tint: Color
+    var bookingHeader = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "gearshape")
-                .font(.system(size: 20, weight: .regular))
-                .frame(width: 30, height: 30)
-                .contentShape(Rectangle())
+            MacCalendarHeaderIcon(symbol: "gearshape", bookingHeader: bookingHeader)
         }
         .buttonStyle(.plain)
         .foregroundStyle(tint)
@@ -92,18 +90,32 @@ struct MacChoiceMenuRow<Content: View>: View {
 
 struct MacCalendarViewPicker: View {
     let selectedTab: Int
+    let symbol: String
     let tint: Color
     let onSelect: (Int) -> Void
     @State private var isOpen = false
     var body: some View {
         Button { isOpen.toggle() } label: {
-            Image(systemName: MacCalendarMode(rawValue: selectedTab)?.symbol ?? "calendar")
-                .font(.system(size: 20)).frame(width: 30, height: 30).contentShape(Rectangle())
+            MacCalendarHeaderIcon(symbol: symbol,
+                                  bookingHeader: selectedTab == CalendarHeaderMode.bookings.rawValue)
         }.buttonStyle(.plain).foregroundStyle(tint).help("Calendar views")
         .accessibilityLabel("Calendar views")
         .appMacMenu(isPresented: $isOpen) {
             MacCalendarModeMenu(selectedTab: selectedTab) { isOpen = false; onSelect($0) }
         }
+    }
+}
+
+private struct MacCalendarHeaderIcon: View {
+    let symbol: String
+    let bookingHeader: Bool
+
+    var body: some View {
+        let size = bookingHeader ? CalendarHeaderLayout.buttonSize : 30
+        Image(systemName: symbol)
+            .font(.system(size: bookingHeader ? CalendarHeaderLayout.symbolSize : 20, weight: .regular))
+            .frame(width: size, height: size)
+            .contentShape(Rectangle())
     }
 }
 #endif

@@ -1,3 +1,4 @@
+import { CalendarDialogComponent } from './calendar-dialog.component';
 import { calendarHourCycle } from '../../core/calendar-format-preferences';
 import { A11yModule } from '@angular/cdk/a11y';
 import { CalendarWeekStripComponent } from './calendar-week-strip.component';
@@ -19,6 +20,7 @@ import {
   HostListener,
   computed,
   PLATFORM_ID,
+  Injector,
 } from "@angular/core";
 import { CommonModule, isPlatformBrowser } from "@angular/common";
 import { FormsModule } from "@angular/forms";
@@ -43,7 +45,7 @@ import { CalendarWindMapComponent } from './calendar-wind-map.component';
 @Component({
   selector: "cc-weather",
   standalone: true,
-  imports: [A11yModule, CalendarWeekStripComponent, CalendarWeatherDetailComponent, CalendarAnchoredMenuDirective,
+  imports: [CalendarDialogComponent, A11yModule, CalendarWeekStripComponent, CalendarWeatherDetailComponent, CalendarAnchoredMenuDirective,
     CalendarSearchFieldComponent,
     CalendarNativeTextPipe,
     CalendarNativeDatePipe,
@@ -60,7 +62,8 @@ import { CalendarWindMapComponent } from './calendar-wind-map.component';
 export class CalendarWeatherComponent implements OnInit {
   readonly Math = Math;
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly calendarForecast = inject(CalendarForecastService);
+  private readonly injector = inject(Injector);
+  private get calendarForecast() { return this.injector.get(CalendarForecastService); }
   readonly service = inject(WeatherService);
   readonly modes = input<CalendarChoice[]>([]);
   private readonly localization = inject(CalendarLocalization);
@@ -72,7 +75,10 @@ export class CalendarWeatherComponent implements OnInit {
   readonly openMenu = output<void>();
   readonly createEvent = output<{date:string;instant?:string;timeZone:string}>();
 
-  readonly weather = signal<Snapshot | null>(null);
+  /** The public weather demo supplies its forecast and owns its city selector. */
+  readonly previewForecast = input<Snapshot>();
+  private readonly regionForecast = signal<Snapshot | null>(null);
+  readonly weather = computed(() => this.previewForecast() ?? this.regionForecast());
   readonly saved = signal<Place[]>([]);
   readonly snapshots = signal<Record<number, Snapshot>>({});
   readonly regions = signal(false);
@@ -120,7 +126,11 @@ export class CalendarWeatherComponent implements OnInit {
   readonly currentHour = computed(() => this.forecastHours()[0]);
   readonly compassTicks = Array.from({length: 60}, (_, i) => i);
   private readonly destroyRef = inject(DestroyRef);
-  readonly solarMinute = signal(new Date());
+  private readonly currentMinute = signal(new Date());
+  readonly solarMinute = computed(() => {
+    const observation = this.previewForecast()?.observedInstant;
+    return observation ? new Date(observation) : this.currentMinute();
+  });
 
   readonly solarPoint = computed(() => {
     const s = this.weather(), today = s?.skyDays?.[0];
@@ -197,7 +207,7 @@ export class CalendarWeatherComponent implements OnInit {
     return uv < 3 ? 'Low' : uv < 6 ? 'Moderate' : uv < 8 ? 'High' : uv < 11 ? 'Very High' : 'Extreme';
   }
 
-  localNow(zone: string, date = new Date()) {
+  localNow(zone: string, date = this.solarMinute()) {
     try {
       return new Intl.DateTimeFormat("sv-SE", {
         timeZone: zone || "UTC",
@@ -211,7 +221,7 @@ export class CalendarWeatherComponent implements OnInit {
         .format(date)
         .replace(" ", "T");
     } catch {
-      return new Date().toISOString().slice(0, 16);
+      return date.toISOString().slice(0, 16);
     }
   }
 
@@ -289,7 +299,8 @@ export class CalendarWeatherComponent implements OnInit {
   ngOnInit() {
     this.destroyRef.onDestroy(() => this.endRegionPress());
     if (!this.isBrowser || typeof localStorage === "undefined") return;
-    const timer = setInterval(() => this.solarMinute.set(new Date()), 60000);
+    if (this.previewForecast()) return;
+    const timer = setInterval(() => this.currentMinute.set(new Date()), 60000);
     this.destroyRef.onDestroy(() => clearInterval(timer));
     try {
       const places = JSON.parse(
@@ -407,7 +418,7 @@ export class CalendarWeatherComponent implements OnInit {
     try {
       const snapshot = await this.forecast(place);
       if (generation !== this.generation) return;
-      this.weather.set(snapshot);
+      this.regionForecast.set(snapshot);
       this.calendarForecast.selectedPlace.set(snapshot.place);
       if (selection !== 'preview' && this.isBrowser && typeof localStorage !== "undefined") {
         localStorage.setItem("cc.mac.selectedRegion", String(place.id));
@@ -546,7 +557,7 @@ export class CalendarWeatherComponent implements OnInit {
       const next = this.saved()[0];
       if (next) void this.select(next);
       else {
-        this.weather.set(null);
+        this.regionForecast.set(null);
         this.calendarForecast.selectedPlace.set(null);
         this.regions.set(false);
       }

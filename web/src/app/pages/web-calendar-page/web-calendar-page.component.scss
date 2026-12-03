@@ -25,11 +25,11 @@
 }
 
 .calendar-account-action cc-symbol { color: #34c759; }
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .calendar-account-action { min-width: 40px; padding-inline: 0; }
   .calendar-account-action span { display: none; }
 }
-@media (max-width: 360px) {
+@include upto($bp-xs) {
   .calendar-header-action { min-width: 40px; padding-inline: 0; }
   .calendar-header-action > span { display: none; }
 }
@@ -2320,6 +2320,7 @@ cc-calendar-menu {
   place-items: center;
 }
 .cal-login-screen {
+  min-width: 0;
   width: 100%;
   padding: 24px;
 }
@@ -3115,23 +3116,36 @@ cc-calendar-menu {
 .touch-edit-menu .edit-menu-page cc-symbol { width: 12px; height: 16px; }
 .ev-block, .allday-pill, .month-pill, .native-list-row { -webkit-touch-callout: none; }
 
+.studio .cal-toolbar.booking-root-toolbar {
+  min-height: 52px;
+  padding: 4px 16px;
+  gap: 9px;
+  border-bottom: 0;
+}
+.booking-root-toolbar .cal-toolbar__right { gap: 9px; }
+.booking-root-toolbar .toolbar-icon { width: 36px; height: 36px; }
 .booking-header-actions { flex: 1; min-width: 0; }
 .booking-header-row {
-  display: flex;
+  display: inline-grid;
+  grid-template-columns: 22px minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  max-width: 740px;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
   min-height: 44px;
-  padding: 4px 16px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--calendar-section-radius);
   background: var(--cal-panel);
   color: var(--cal-blue);
-  font: inherit;
+  font: 400 17px/22px var(--font-body);
   text-align: start;
   cursor: pointer;
 }
+.booking-header-row cc-symbol { width: 22px; }
+.booking-header-row > span { overflow-wrap: anywhere; }
+.studio--light .booking-root-toolbar { background: var(--cal-panel); }
+.studio--light .booking-header-row { background: var(--cal-bg); }
 
 .booking-timeline .cal-toolbar__left { flex: 1; min-width: 0; }
 .booking-calendar-title { min-width: 0; margin: 0; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

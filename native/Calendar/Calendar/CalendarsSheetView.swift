@@ -153,11 +153,11 @@ struct CalendarsSheetView: View {
             Task { await loadSharedICloudCalendars() }
         }
 
-        .alert("Permission required", isPresented: $showCalendarPermission) {
-            Button("Open Settings") {
+        .appDialog(Text("Permission required"), isPresented: $showCalendarPermission) {
+            DialogAction("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
-            Button("Cancel", role: .cancel) {}
+            DialogAction("Cancel", role: .cancel) {}
         } message: {
             Text("Allow full calendar access for Cloud Calendars in Settings to create an iCloud calendar.")
         }
@@ -997,22 +997,20 @@ private struct SharedICloudCalendarInfoView: View {
                 }
             }
         }
-        .alert(item: $presentedAlert) { alert in
+        .appDialog(item: $presentedAlert) { alert in
             switch alert {
             case .confirmRemoval:
-                Alert(
-                    title: Text("Remove Shared Calendar?"),
-                    primaryButton: .destructive(Text("Remove")) {
+                AppDialog(
+                    title: Text("Remove Shared Calendar?")) {
+                    DialogAction("Remove", role: .destructive) {
                         Task { await leaveSharedCalendar() }
-                    },
-                    secondaryButton: .cancel()
-                )
+                    }
+                    DialogAction("Cancel", role: .cancel) {}
+                }
             case .failed(let message):
-                Alert(
+                AppDialog(
                     title: Text("Unable to Update Calendar"),
-                    message: Text(message),
-                    dismissButton: .default(Text("OK"))
-                )
+                    message: Text(message)) { DialogAction("OK") {} }
             }
         }
     }

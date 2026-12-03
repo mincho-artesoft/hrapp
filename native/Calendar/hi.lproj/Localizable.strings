@@ -1225,6 +1225,8 @@
 "Category" = "श्रेणी";
 "All categories" = "सभी श्रेणियाँ";
 "Show in booking search" = "बुकिंग खोज में दिखाएँ";
+"Description" = "विवरण";
+"Automatically confirm bookings" = "बुकिंग की अपने आप पुष्टि करें";
 "Your booking calendar" = "आपका बुकिंग कैलेंडर";
 "No matching calendars." = "कोई मेल खाता कैलेंडर नहीं मिला।";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "आगामी";
 "History" = "इतिहास";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "पूरे दिन की तारीखें या समय क्षेत्र अमान्य.";
+"Invalid all-day time slot." = "पूरे दिन का समय स्लॉट अमान्य है.";
+"Invalid confirmation setting." = "अमान्य पुष्टिकरण सेटिंग.";
+"Invalid daily schedule." = "अमान्य दैनिक शेड्यूल.";
+"Invalid location." = "अमान्य स्थान.";
+"Invalid map location." = "अमान्य मानचित्र स्थान.";
+"Invalid repeat pattern or time zone." = "अमान्य दोहराव पैटर्न या समय क्षेत्र.";
+"Invalid video call link." = "अमान्य वीडियो कॉल लिंक.";
+"The daily schedule must fit within one day." = "दैनिक कार्यक्रम एक दिन के भीतर फिट होना चाहिए।";
+
+"Sign in to book this time." = "इस टाइम स्लॉट को बुक करने के लिए साइन इन करें।";

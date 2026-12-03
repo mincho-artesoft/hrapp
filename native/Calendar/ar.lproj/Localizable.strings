@@ -1226,6 +1226,8 @@
 "Category" = "الفئة";
 "All categories" = "كل الفئات";
 "Show in booking search" = "إظهار في البحث عن تقاويم الحجز";
+"Description" = "الوصف";
+"Automatically confirm bookings" = "تأكيد الحجوزات تلقائيًا";
 "Your booking calendar" = "تقويم الحجز الخاص بك";
 "No matching calendars." = "لا توجد تقاويم مطابقة.";
 
@@ -1399,3 +1401,16 @@
 
 "Upcoming" = "القادمة";
 "History" = "السجل";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "تواريخ اليوم بأكمله أو المنطقة الزمنية غير صالحة.";
+"Invalid all-day time slot." = "الفترة الزمنية لليوم كله غير صالحة.";
+"Invalid confirmation setting." = "إعداد التأكيد غير صالح.";
+"Invalid daily schedule." = "الجدول اليومي غير صالح.";
+"Invalid location." = "الموقع غير صالح.";
+"Invalid map location." = "موقع الخريطة غير صالح.";
+"Invalid repeat pattern or time zone." = "نمط التكرار أو المنطقة الزمنية غير صالح.";
+"Invalid video call link." = "رابط مكالمة الفيديو غير صالح.";
+"The daily schedule must fit within one day." = "يجب أن يتناسب الجدول اليومي مع يوم واحد.";
+
+"Sign in to book this time." = "قم بتسجيل الدخول لحجز هذه الفترة الزمنية.";

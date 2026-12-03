@@ -3,8 +3,9 @@ import { Appointment, Availability, BookingSlot, BookingWorkspace, guestBookingS
 import { bookingStatus } from '../../core/booking-status';
 import { CalendarLocalization, CalendarNativeTextPipe } from '../../core/calendar-localization';
 import { calendarDateFormatter } from '../../core/calendar-format-preferences';
-import { wallDate } from '../../core/calendar-recurrence';
+import { localDay, dayForSlot } from '../../core/booking-days';
 import { nativeTimelineLayout } from '../../core/calendar-timeline-layout';
+import { CalendarSymbolComponent } from './calendar-symbol.component';
 import { CalendarProgressComponent } from './calendar-progress.component';
 import { CalendarRangePickerComponent } from './calendar-range-picker.component';
 import { bookingRange, CalendarGuestBookingActionComponent } from './calendar-guest-booking-action.component';
@@ -14,17 +15,11 @@ interface GridSlot extends BookingSlot { appointment?: Appointment }
 function midnight(date: Date, offset = 0) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset);
 }
-function localDay(date: Date) {
-  return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
-}
-function dayForSlot(slot: BookingSlot, date: Date) {
-  return slot.allDay && slot.timeZone ? wallDate(date,slot.timeZone).toISOString().slice(0,10) : localDay(date);
-}
 function minutes(date: Date) { return date.getHours()*60 + date.getMinutes(); }
 
 @Component({
   selector: 'cc-guest-booking-grid',
-  standalone: true, imports: [CalendarNativeTextPipe, CalendarProgressComponent, CalendarGuestBookingActionComponent, CalendarRangePickerComponent],
+  standalone: true, imports: [CalendarSymbolComponent, CalendarNativeTextPipe, CalendarProgressComponent, CalendarGuestBookingActionComponent, CalendarRangePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calendar-guest-booking-grid.component.html', styleUrl: './calendar-guest-booking-grid.component.scss',
 })
@@ -38,7 +33,10 @@ export class CalendarGuestBookingGridComponent implements OnInit {
   readonly firstWeekday = input(0);
   readonly chosenCount = signal<number|null>(null);
   readonly reserve = output<BookingSlot>();
-  private readonly store = inject(BookingWorkspace);
+  readonly publicSelection = output<{slot:BookingSlot; trigger:HTMLButtonElement}>();
+  readonly venue = input('');
+  readonly publicSlots = input<(id:string, range:URLSearchParams, signal:AbortSignal) => Promise<BookingSlot[]>>();
+  private readonly store = inject(BookingWorkspace, {optional:true});
   readonly locale = inject(CalendarLocalization);
   readonly first = signal('');
   readonly today = localDay(new Date());
@@ -75,6 +73,7 @@ export class CalendarGuestBookingGridComponent implements OnInit {
       return {key,day,allDay,blocks};
     });
   });
+  readonly hasTimedSlots = computed(() => this.columns().some(c => c.blocks.length));
   readonly hasAllDay = computed(() => this.columns().some(c => c.allDay.length));
   readonly hours = computed(() => {
     const blocks = this.columns().flatMap(c=>c.blocks);
@@ -93,24 +92,29 @@ export class CalendarGuestBookingGridComponent implements OnInit {
     effect(onCleanup => {
       const offer = this.offer();
       if (!offer) return;
-      const id = offer.id, day = this.first(), count = this.count(), token = this.store.api.token();
+      const load = this.publicSlots(), store = this.store;
+      const id = offer.id, day = this.first(), count = this.count(), token = load ? null : store?.api.token();
       this.revision(); this.attempt();
       this.page.set(null); this.selected.set(null); this.error.set('');
-      if (!day || !token) return;
+      if (!day || (!load && !token)) return;
+      const controller = new AbortController();
       let current = true, timer: ReturnType<typeof setTimeout> | undefined;
-      onCleanup(()=>{current=false; clearTimeout(timer);});
+      onCleanup(()=>{current=false; controller.abort(); clearTimeout(timer);});
       const start = new Date(day+'T00:00:00');
       const params = new URLSearchParams({from:midnight(start,-1).toISOString(),to:midnight(start,count+1).toISOString()});
+      if (this.venue().trim()) params.set('location',this.venue().trim());
       const update = async () => {
         try {
           if (document.visibilityState === 'hidden' && this.page()) return;
-          const result = await this.store.request<Availability>('/'+id+'?'+params);
-          if (!current || token!==this.store.api.token()) return;
+          const result = load
+            ? {...offer, slots:await load(id,params,controller.signal)}
+            : await store!.request<Availability>('/'+id+'?'+params);
+          if (!current || (!load && token!==store?.api.token())) return;
           this.page.set(result); this.error.set('');
           const choice = this.selected();
           if (choice) this.selected.set(guestBookingSlots(result).find(s=>s.id===choice.id && s.myBookingId===choice.myBookingId && s.start===choice.start && s.end===choice.end) ?? null);
         } catch (e) {
-          if (current) { this.page.set(null); this.selected.set(null); this.error.set((e as Error).message); }
+          if (current) { this.page.set(null); this.selected.set(null); this.error.set(load ? 'Data unavailable' : (e as Error).message); }
         } finally {
           if (current) timer=setTimeout(update,30_000);
         }
@@ -124,6 +128,9 @@ export class CalendarGuestBookingGridComponent implements OnInit {
     this.setDay(first ? dayForSlot(first,new Date(first.start)) : this.today);
   }
   setDay(day: string) { if (/^\d{4}-\d{2}-\d{2}$/.test(day)) this.first.set(day < this.today ? this.today : day); }
+  movePeriod(direction:number) {
+    this.setDay(localDay(midnight(new Date(this.first()+'T00:00:00'),direction*this.count())));
+  }
   changeRange(range:{start:string;end:string}) {
     const count=Math.round((Date.parse(range.end)-Date.parse(range.start))/86400000)+1;
     this.chosenCount.set(Math.max(1,Math.min(31,count)));
@@ -139,18 +146,22 @@ export class CalendarGuestBookingGridComponent implements OnInit {
       const label = r.cancelledByGuest ? 'Cancelled' : r.proposal && (r.status === 'accepted' || r.status === 'pending') ? 'Proposed change' : bookingStatus[r.status].label;
       return [r.calendarTitle, r.title, this.locale.text(label)].filter(Boolean).join(' · ');
     }
-    return s.myBookingId ? this.locale.text('My booking') : this.busy(s) ? this.locale.text('Busy') : s.title || this.locale.text('Available time'); }
+    return s.myBookingId ? this.locale.text('My booking') : this.busy(s) ? this.locale.text('Busy') : [s.title || this.locale.text('Available time'),s.location].filter(Boolean).join(' · '); }
   time(s:BookingSlot) {
     const fmt=this.locale.shortTime();
     return s.allDay ? this.locale.text('All-day') : fmt.format(new Date(s.start))+' – '+fmt.format(new Date(s.end));
   }
   hour(n:number) { return this.locale.shortTime().format(new Date(2000,0,1,n)); }
   detail(s:BookingSlot) {
-    return [this.title(), s.title, bookingRange(s,this.locale), s.location].filter(Boolean).join(' · ');
+    return [this.title(), this.offer()?.calendarDescription, s.title, s.description, bookingRange(s,this.locale), s.location].filter(Boolean).join(' · ');
   }
   select(s:GridSlot, event:MouseEvent) {
     if (this.disabled(s)) return;
     if (s.appointment) { this.inspect.emit(s.appointment); return; }
+    if (this.publicSlots()) {
+      this.publicSelection.emit({slot:s,trigger:event.currentTarget as HTMLButtonElement});
+      return;
+    }
     this.tile = event.currentTarget as HTMLButtonElement;
     this.selected.set(s);
   }

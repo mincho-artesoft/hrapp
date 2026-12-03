@@ -1225,6 +1225,8 @@
 "Category" = "หมวดหมู่";
 "All categories" = "ทุกหมวดหมู่";
 "Show in booking search" = "แสดงในการค้นหาปฏิทินการจอง";
+"Description" = "คำอธิบาย";
+"Automatically confirm bookings" = "ยืนยันการจองโดยอัตโนมัติ";
 "Your booking calendar" = "ปฏิทินการจองของคุณ";
 "No matching calendars." = "ไม่พบปฏิทินที่ตรงกัน";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "ที่กำลังจะมาถึง";
 "History" = "ประวัติ";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "วันที่หรือเขตเวลาทั้งวันไม่ถูกต้อง";
+"Invalid all-day time slot." = "ช่วงเวลาทั้งวันไม่ถูกต้อง";
+"Invalid confirmation setting." = "การตั้งค่าการยืนยันไม่ถูกต้อง";
+"Invalid daily schedule." = "ตารางรายวันไม่ถูกต้อง";
+"Invalid location." = "ตำแหน่งไม่ถูกต้อง";
+"Invalid map location." = "ตำแหน่งแผนที่ไม่ถูกต้อง";
+"Invalid repeat pattern or time zone." = "รูปแบบหรือเขตเวลาซ้ำไม่ถูกต้อง";
+"Invalid video call link." = "ลิงก์แฮงเอาท์วิดีโอไม่ถูกต้อง";
+"The daily schedule must fit within one day." = "ตารางรายวันต้องพอดีภายในหนึ่งวัน";
+
+"Sign in to book this time." = "ลงชื่อเข้าใช้เพื่อจองช่วงเวลานี้";

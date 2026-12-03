@@ -54,12 +54,18 @@ struct CalendarMacRoot: View {
                     ZStack(alignment: .topTrailing) {
                         VStack(spacing: 0) {
                             if bookingTimelineID == nil {
-                                CalendarSearchHeader(isSearching: searching, height: CalendarHeaderLayout.height) {
-                                    header
-                                } search: {
-                                    searchBar
+                                if selectedTab == MacCalendarMode.bookings.rawValue {
+                                    CalendarScreenHeader(currentView: selectedTab,
+                                        bookingAction: BookingHeaderAction(mode: bookingMode) { bookingOffer = $0 },
+                                        onSearch: nil, onViewChange: { selectedTab = $0 })
+                                } else {
+                                    CalendarSearchHeader(isSearching: searching, height: CalendarHeaderLayout.height) {
+                                        header
+                                    } search: {
+                                        searchBar
+                                    }
+                                    Divider()
                                 }
-                                if selectedTab != MacCalendarMode.bookings.rawValue { Divider() }
                             }
                             if selectedTab == 7 { menuPage }
                             else if searching && !search.isEmpty {
@@ -109,8 +115,8 @@ struct CalendarMacRoot: View {
         }
         .appSheet(item: $webChallenge) { challenge in WebStudioAuthSheetView(initialChallenge: challenge) }
         .appSheet(isPresented: $accountOpen) { MacCalendarAccountView(store: store.backend) }
-        .alert("Calendar", isPresented: Binding(get: { store.errorMessage != nil || store.backend.error != nil }, set: { if !$0 { store.errorMessage = nil; store.backend.error = nil } })) {
-            Button("OK") { store.errorMessage = nil; store.backend.error = nil }
+        .appDialog(Text("Calendar"), isPresented: Binding(get: { store.errorMessage != nil || store.backend.error != nil }, set: { if !$0 { store.errorMessage = nil; store.backend.error = nil } })) {
+            DialogAction("OK") { store.errorMessage = nil; store.backend.error = nil }
         } message: { Text(store.errorMessage ?? store.backend.error ?? "") }
         .onReceive(NotificationCenter.default.publisher(for: .notificationDraggableMenuViewSub)) { _ in
             accountOpen = false; selectedTab = 7; menuSection = 2
@@ -142,7 +148,16 @@ struct CalendarMacRoot: View {
     private func openExternalURL(_ url: URL) {
         if CloudAccountManager.shared.handleBrowserCallback(url) ||
             CloudAccountManager.calendarConnections.handleBrowserCallback(url) { return }
-        if let challenge = WebAuthChallengePayload(url: url) {
+        if let booking = BookingEmailLink(url: url) {
+            search = ""; searching = false
+            viewMenuIsOpen = false; rangePickerIsOpen = false
+            accountOpen = false
+            bookingOffer = nil
+            bookingTimelineID = nil
+            bookingMode = booking.mode
+            selectedTab = MacCalendarMode.bookings.rawValue
+            booking.open()
+        } else if let challenge = WebAuthChallengePayload(url: url) {
             webChallenge = challenge
         } else if let calendar = SharedCalendarInvitationPayload(url: url) {
             invitation = .calendar(calendar)
@@ -166,9 +181,6 @@ struct CalendarMacRoot: View {
     private var header: some View {
         HStack(spacing: 9) {
             switch selectedTab {
-            case MacCalendarMode.bookings.rawValue:
-                BookingHeaderAction(mode: bookingMode) { bookingOffer = $0 }
-                    .frame(maxWidth: 740).frame(maxWidth: .infinity, alignment: .leading)
             case 1, 5:
                 Button {
                     displayedMonth = calendar.dateInterval(of: .month, for: selectedDate)?.start ?? selectedDate
@@ -188,9 +200,9 @@ struct CalendarMacRoot: View {
                 EmptyView()
             }
 
-            if selectedTab != MacCalendarMode.bookings.rawValue { Spacer(minLength: 8) }
+            Spacer(minLength: 8)
 
-            if selectedTab != 7 && selectedTab != MacCalendarMode.bookings.rawValue {
+            if selectedTab != 7 {
                 Button(action: newEvent) {
                     Image(systemName: "plus")
                         .font(.system(size: 21, weight: .medium))
@@ -230,7 +242,7 @@ struct CalendarMacRoot: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, selectedTab == MacCalendarMode.bookings.rawValue ? 4 : 8)
+        .padding(.vertical, 8)
         .frame(minHeight: 46)
     }
 

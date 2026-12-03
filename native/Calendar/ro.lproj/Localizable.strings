@@ -1225,6 +1225,8 @@
 "Category" = "Categorie";
 "All categories" = "Toate categoriile";
 "Show in booking search" = "Afișează în căutarea de rezervări";
+"Description" = "Descriere";
+"Automatically confirm bookings" = "Confirmă automat rezervările";
 "Your booking calendar" = "Calendarul tău de rezervări";
 "No matching calendars." = "Nu s-au găsit calendare.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Viitoare";
 "History" = "Istoric";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Date nevalide pentru toată ziua sau fus orar.";
+"Invalid all-day time slot." = "Interval orar nevalid pentru toată ziua.";
+"Invalid confirmation setting." = "Setare de confirmare nevalidă.";
+"Invalid daily schedule." = "Program zilnic nevalid.";
+"Invalid location." = "Locație nevalidă.";
+"Invalid map location." = "Locație nevalidă pe hartă.";
+"Invalid repeat pattern or time zone." = "Model de repetare sau fus orar nevalid.";
+"Invalid video call link." = "Link pentru apel video nevalid.";
+"The daily schedule must fit within one day." = "Programul zilnic trebuie să se potrivească într-o zi.";
+
+"Sign in to book this time." = "Conectați-vă pentru a rezerva acest interval orar.";

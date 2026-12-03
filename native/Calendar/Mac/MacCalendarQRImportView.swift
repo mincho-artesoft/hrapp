@@ -68,8 +68,8 @@ struct MacCalendarQRImportView: View {
             case .failure(let failure): error = failure.localizedDescription
             }
         }
-        .alert("Unable to scan", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK", role: .cancel) { error = nil }
+        .appDialog(Text("Unable to scan"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            DialogAction("OK", role: .cancel) { error = nil }
         } message: { Text(error ?? "") }
     }
 

@@ -1,0 +1,129 @@
+<section [attr.lang]="locale.locale()" [attr.dir]="locale.direction()" [attr.aria-label]="'Bookings' | nativeText">
+  @if (demo) {
+    <p class="demo"><strong>{{ 'Product demonstration' | nativeText }}</strong> · София / Sofia · Пловдив / Plovdiv · Варна / Varna</p>
+  }
+  <div class="filters" role="search" [attr.aria-label]="'Search bookings' | nativeText">
+    <label class="search">
+      <cc-symbol name="magnifyingglass" [pointSize]="19" />
+      <input #search type="search" [placeholder]="'Search by name, category, or link' | nativeText"
+        [attr.aria-label]="'Search by name, category, or link' | nativeText" [value]="query()" (input)="query.set(search.value)">
+    </label>
+    <label class="search">
+      <cc-symbol name="mappin.and.ellipse" [pointSize]="18" />
+      <input #place type="search" maxlength="256" [placeholder]="'Location' | nativeText" [attr.aria-label]="'Location' | nativeText"
+        [value]="venue()" (input)="changeVenue(place.value)">
+    </label>
+    <label>
+      <select #group [attr.aria-label]="'Category' | nativeText" [value]="category()" (change)="category.set(group.value); type.set('')">
+        <option value="">{{ 'All categories' | nativeText }}</option>
+        @for (item of groups; track item.title) { <option [value]="item.title">{{ item.title | nativeText }}</option> }
+      </select>
+      <cc-symbol name="chevron.up.chevron.down" [pointSize]="11" />
+    </label>
+    <label>
+      <select #kind [attr.aria-label]="'Appointment type' | nativeText" [value]="type()" (change)="type.set(kind.value)">
+        <option value="">{{ 'Appointment type' | nativeText }}</option>
+        @for (item of types(); track item) { <option [value]="item">{{ label(item) }}</option> }
+      </select>
+      <cc-symbol name="chevron.up.chevron.down" [pointSize]="11" />
+    </label>
+  </div>
+  <div class="heading">
+    <h2 aria-live="polite">{{ 'Booking calendars' | nativeText }} <span>{{ locale.integer().format(results().length) }}</span></h2>
+    @if (query() || venue() || category() || type()) {
+      <button type="button" (click)="reset()">{{ 'Clear search' | nativeText }}</button>
+    }
+  </div>
+  <div class="directory">
+    @for (row of results(); track row.id) {
+      <article>
+        <button class="listing" type="button" (click)="open(row, viewer)" aria-haspopup="dialog">
+          <span class="icon"><cc-symbol name="calendar.badge.clock" [pointSize]="25" /></span>
+          <span class="details">
+            <strong dir="auto">{{ row.title }}</strong>
+            <span class="meta"><bdi>{{ purpose(row) }}</bdi> · <bdi>{{ host(row) }}</bdi></span>
+            @if (row.calendarDescription) { <span class="description" dir="auto">{{ row.calendarDescription }}</span> }
+          </span>
+          <span class="disclose"><span>{{ 'Available times' | nativeText }}</span><cc-symbol name="chevron.forward" [pointSize]="14" /></span>
+        </button>
+      </article>
+    }
+  </div>
+  @if (loading()) { <p class="status" role="status">{{ 'Loading…' | nativeText }}</p> }
+  @else if (failed()) {
+    <div class="status" role="alert">{{ 'Search unavailable.' | nativeText }} <button (click)="load()">{{ 'Try Again' | nativeText }}</button></div>
+  } @else if (!results().length) {
+    <div class="status" role="status"><cc-symbol name="calendar" [pointSize]="36" />
+      {{ (entries().length ? 'No matching calendars.' : 'No booking calendars yet.') | nativeText }}
+    </div>
+  }
+  <cc-dialog #viewer aria-labelledby="viewer-title" (close)="close()">
+    @if (offer(); as calendar) {
+      <header>
+        <button class="close" autofocus [attr.aria-label]="'Close' | nativeText" (click)="viewer.close()"><cc-symbol name="xmark" [pointSize]="16" /></button>
+        <h2 id="viewer-title" dir="auto">{{ calendar.title }}</h2>
+        <cc-section-picker label="Calendar views" [columns]="2" [options]="modes" [value]="mode()" (valueChange)="mode.set($event)" />
+      </header>
+      @if (demo || venue().trim()) {
+        <p class="notice">@if (demo) { {{ 'Product demonstration' | nativeText }} } @if (venue().trim()) { <bdi>{{ 'Location' | nativeText }} · {{ venue() }}</bdi> }</p>
+      }
+      @if (checking()) {
+        <p class="notice" role="status">{{ 'Loading…' | nativeText }}</p>
+      } @else if (checkFailed()) {
+        <p class="notice" role="alert">{{ 'Data unavailable' | nativeText }}
+          <button type="button" (click)="retry.set(retry()+1)">{{ 'Try Again' | nativeText }}</button>
+        </p>
+      } @else if (isOwner()) {
+        <p class="notice" role="status">{{ 'Your booking calendar' | nativeText }}</p>
+      }
+      @if (notice()) { <p role="status" class="notice receipt">{{ notice() | nativeText }}</p> }
+      @if (mode()==='grid' && !fetching() && !timeError()) {
+        <cc-guest-booking-grid [offer]="calendar" [publicSlots]="publicSlots" [revision]="revision()" [saving]="saving() || checking() || checkFailed()"
+          (publicSelection)="choose($event.slot, $event.trigger)" [firstWeekday]="firstWeekday()" />
+      } @else {
+        <div class="times">
+          <h3>{{ 'Available times' | nativeText }}</h3>
+          @for (day of slotDays(); track day.key) {
+            <div class="slot-day">
+              <h4 class="day-title" [class.today]="day.today">{{ day.title }}</h4>
+              <ul [attr.aria-label]="day.title">
+                @for (row of day.rows; track row.slot) {
+                  <li><button #timeButton class="time" type="button" aria-haspopup="dialog"
+                    [attr.aria-label]="(isOwner() ? ('Your booking calendar' | nativeText) : ('Book' | nativeText)) + ' · ' + range(row.slot) + (row.slot.location ? ' · '+row.slot.location : '')"
+                    [disabled]="saving() || checking() || checkFailed() || isOwner()" (click)="choose(row.slot,timeButton)">
+                    <bdi>{{ row.label }} @if (row.slot.location) { <small>{{ row.slot.title }} · {{ row.slot.location }}</small> }</bdi>
+                    @if (!isOwner()) { <span>{{ 'Book' | nativeText }}</span> }
+                  </button></li>
+                }
+              </ul>
+            </div>
+          }
+          @if (fetching()) { <p role="status">{{ 'Loading…' | nativeText }}</p> }
+          @else if (timeError()) {
+            <p role="alert">{{ 'Data unavailable' | nativeText }}</p>
+            <button (click)="loadTimes()">{{ 'Try Again' | nativeText }}</button>
+          } @else if (times().nextFrom) {
+            <button (click)="loadTimes()">{{ 'More available times' | nativeText }}</button>
+          } @else if (!times().slots.length) { <p role="status">{{ 'No available times.' | nativeText }}</p> }
+        </div>
+      }
+      <cc-dialog #login class="login" [attr.aria-label]="'Sign in to book this time.' | nativeText"
+        (cancel)="$event.preventDefault(); finishLogin(login,false)">
+        @if (signingIn()) {
+          <button class="close" type="button" [attr.aria-label]="'Close'|nativeText" (click)="finishLogin(login,false)">
+            <cc-symbol name="xmark" [pointSize]="16" />
+          </button>
+          <app-platform-auth-card class="calendar-auth" title="Sign in to book this time."
+            [includeCalendarScopeOnOAuth]="false" (signedIn)="finishLogin(login,true)" />
+        }
+      </cc-dialog>
+      @if (!signingIn() && !checking() && !checkFailed() && !isOwner()) {
+        @if (choice(); as picked) {
+          <cc-guest-booking-action [tile]="picked.trigger" [busy]="saving()"
+            [detail]="calendar.title + ' · ' + range(picked.slot) + '\n' + (demo ? (('Product demonstration' | nativeText) + ' · ' + picked.slot.location) : (identity() || ('Sign in to book this time.' | nativeText)))"
+            (confirmed)="confirm(login)" (dismissed)="choice.set(null)" />
+        }
+      }
+    }
+  </cc-dialog>
+</section>

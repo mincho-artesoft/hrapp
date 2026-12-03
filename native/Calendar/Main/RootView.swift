@@ -344,6 +344,15 @@ struct RootView: View {
                 openDayFromEventNotification(notification)
             }
         .onReceive(NotificationCenter.default.publisher(
+            for: .openBookingNotification)) { notification in
+                guard let mode = notification.object as? BookingViewMode else { return }
+                menuState = .collapsed
+                bookingOffer = nil
+                bookingTimelineID = nil
+                bookingMode = mode
+                selectedTab = CalendarHeaderMode.bookings.rawValue
+            }
+        .onReceive(NotificationCenter.default.publisher(
             for: .openWeatherNotification)) { _ in
                 menuState = .collapsed
                 selectedTab = 6

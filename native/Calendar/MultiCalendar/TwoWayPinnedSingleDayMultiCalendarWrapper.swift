@@ -487,8 +487,8 @@ public struct TwoWayPinnedSingleDayMultiCalendarWrapper: UIViewControllerReprese
                 SharedEventSyncManager.eventStoreDidChange()
                 NotificationCenter.default.post(name: .sharedEventImported, object: nil)
             } catch {
-                let alert = UIAlertController(title: nil, message: error.localizedDescription, preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+                let alert = AppDialogController(title: nil, message: error.localizedDescription)
+                alert.add(NSLocalizedString("OK", comment: ""))
                 presentationController?.present(alert, animated: true)
             }
             lastRenderedEvents = []
@@ -504,17 +504,15 @@ public struct TwoWayPinnedSingleDayMultiCalendarWrapper: UIViewControllerReprese
                 }
             }
             guard event.realEvent.hasRecurrenceRules else { move(.thisEvent); return }
-            let alert = UIAlertController(
+            let alert = AppDialogController(
                 title: NSLocalizedString("Recurring Event", comment: ""),
-                message: NSLocalizedString("This event is part of a series. Update which events?", comment: ""),
-                preferredStyle: .actionSheet)
-            alert.addAction(UIAlertAction(title: NSLocalizedString("This Event Only", comment: ""), style: .default) { _ in move(.thisEvent) })
-            alert.addAction(UIAlertAction(title: NSLocalizedString("All Future Events", comment: ""), style: .default) { _ in move(.futureEvents) })
-            alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel) { _ in
+                message: NSLocalizedString("This event is part of a series. Update which events?", comment: ""))
+            alert.add(NSLocalizedString("This Event Only", comment: "")) { move(.thisEvent) }
+            alert.add(NSLocalizedString("All Future Events", comment: "")) { move(.futureEvents) }
+            alert.add(NSLocalizedString("Cancel", comment: ""), role: .cancel) {
                 self.lastRenderedEvents = []
                 self.reloadCurrentRange(debug: false)
-            })
-            alert.popoverPresentationController?.sourceView = presentationController?.view
+            }
             presentationController?.present(alert, animated: true)
         }
 
@@ -576,34 +574,32 @@ public struct TwoWayPinnedSingleDayMultiCalendarWrapper: UIViewControllerReprese
         }
         
         @MainActor public func askUserForRecurring(event: EKEvent, newDate: Date, isResize: Bool) {
-            let alert = UIAlertController(
+            let alert = AppDialogController(
                 title: NSLocalizedString("Recurring Event", comment: ""),
-                message: NSLocalizedString("This event is part of a series. Update which events?", comment: ""),
-                preferredStyle: .actionSheet
+                message: NSLocalizedString("This event is part of a series. Update which events?", comment: "")
             )
-            alert.addAction(UIAlertAction(title: NSLocalizedString("This Event Only", comment: ""), style: .default, handler: { _ in
+            alert.add(NSLocalizedString("This Event Only", comment: "")) {
                 if !isResize {
                     self.applyDragChanges(event, newStartDate: newDate, span: .thisEvent, isAllDay: false)
                 } else {
                     self.applyResizeChanges(event, descriptor: nil, forcedNewDate: newDate, span: .thisEvent)
                 }
-            }))
-            alert.addAction(UIAlertAction(title: NSLocalizedString("All Future Events", comment: ""), style: .default, handler: { _ in
+            }
+            alert.add(NSLocalizedString("All Future Events", comment: "")) {
                 if !isResize {
                     self.applyDragChanges(event, newStartDate: newDate, span: .futureEvents, isAllDay: false)
                 } else {
                     self.applyResizeChanges(event, descriptor: nil, forcedNewDate: newDate, span: .futureEvents)
                 }
-            }))
-            alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel, handler: { _ in 
+            }
+            alert.add(NSLocalizedString("Cancel", comment: ""), role: .cancel) {
                 self.reloadCurrentRange()
-            }))
+            }
             
             if let windowScene = UIApplication.shared.connectedScenes
                 .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene,
                let window = windowScene.windows.first(where: { $0.isKeyWindow }),
                let root = window.rootViewController {
-                alert.popoverPresentationController?.sourceView = root.view
                 root.present(alert, animated: true)
             }
         }

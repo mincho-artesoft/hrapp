@@ -61,30 +61,26 @@ struct SharedEventImportView: View {
                 importState = .alreadyExists
             }
         }
-        .alert(item: $importAlert) { alert in
+        .appDialog(item: $importAlert) { alert in
             switch alert {
             case .permission:
-                Alert(
+                AppDialog(
                     title: Text("Calendar Access Required"),
-                    message: Text("Allow calendar access in Settings to add this event."),
-                    primaryButton: .default(Text("Open Settings")) {
+                    message: Text("Allow calendar access in Settings to add this event.")) {
+                    DialogAction("Open Settings") {
                         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
                         UIApplication.shared.open(url)
-                    },
-                    secondaryButton: .cancel()
-                )
+                    }
+                    DialogAction("Cancel", role: .cancel) {}
+                }
             case .noCalendar:
-                Alert(
+                AppDialog(
                     title: Text("Unable to add event"),
-                    message: Text("Couldn’t find a writable calendar."),
-                    dismissButton: .default(Text("OK"))
-                )
+                    message: Text("Couldn’t find a writable calendar.")) { DialogAction("OK") {} }
             case .failed:
-                Alert(
+                AppDialog(
                     title: Text("Unable to add event"),
-                    message: Text("Please try again."),
-                    dismissButton: .default(Text("OK"))
-                )
+                    message: Text("Please try again.")) { DialogAction("OK") {} }
             }
         }
         .presentationDetents([.medium, .large])

@@ -178,35 +178,30 @@ struct CalendarEventEditorMenuRow<Options: View>: View {
     var body: some View {
         #if os(macOS)
         HStack {
-            Text(title)
+            Text(title).foregroundStyle(Color.primary)
             Spacer()
-            Menu(content: options) {
-                AppMenuValueLabel(value, chevronFont: CalendarTypography.caption)
-                    .font(CalendarTypography.body).foregroundStyle(.secondary)
-            }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().tint(.secondary)
-            .accessibilityLabel(Text(title)).accessibilityValue(value)
+            CalendarEditorValueMenu(title: title, value: value, options: options)
         }
         #else
-        LabeledContent(title) {
+        LabeledContent {
             Menu(content: options) { CalendarEventEditorMenuValue(text: value) }
                 .tint(.secondary)
                 .accessibilityLabel(Text(title)).accessibilityValue(value)
+        } label: {
+            Text(title).foregroundStyle(Color.primary)
         }
         #endif
     }
 }
 
-#if !os(macOS)
 struct CalendarEventEditorMenuValue: View {
     let text: Text
     var body: some View {
         HStack(spacing: 4) {
-            text.lineLimit(1)
-            Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
+            text.lineLimit(1).truncationMode(.tail)
+            Image(systemName: "chevron.up.chevron.down").font(CalendarTypography.caption2.weight(.semibold))
                 .accessibilityHidden(true)
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.secondary)
     }
 }
-#endif

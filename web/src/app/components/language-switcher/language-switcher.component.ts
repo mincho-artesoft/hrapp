@@ -43,7 +43,7 @@ export class LanguageSwitcherComponent {
   private readonly router = inject(Router);
 
   readonly current = computed(() => this.active.calendarSection() ? this.workspace.locale() : this.active.locale().hreflang);
-  readonly label = computed(() => this.active.copy().nav.language);
+  readonly label = computed(() => this.active.calendarSection() ? this.workspace.text('Language') : this.active.copy().nav.language);
   private readonly calendarOptions = computed(() => this.workspace.languages.map(({value}) => ({
     code: value, label: new Intl.DisplayNames([value], {type: 'language'}).of(value) ?? value,
     dir: calendarLanguageDirection(value), site: siteForCalendarLanguage(value),

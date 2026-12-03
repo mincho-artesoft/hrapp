@@ -84,13 +84,13 @@ struct MacEventRecipientsView: View {
         .appSheet(isPresented: $sharing) {
             if let localEvent { HRAppMacEventShareView(store: store, event: localEvent) }
         }
-        .confirmationDialog("Remove Access?", isPresented: Binding(
+        .appDialog(Text("Remove Access?"), isPresented: Binding(
             get: { removing != nil }, set: { if !$0 { removing = nil } }
         ), presenting: removing) { recipient in
-            Button("Remove Access", role: .destructive) {
+            DialogAction("Remove Access", role: .destructive) {
                 Task { await save(changes: [:], removed: [recipient.id]) }
             }
-            Button("Cancel", role: .cancel) { removing = nil }
+            DialogAction("Cancel", role: .cancel) { removing = nil }
         } message: { recipient in Text(recipient.displayEmail) }
     }
 
@@ -119,7 +119,7 @@ struct MacEventRecipientsView: View {
                     Task { await save(changes: [recipient.id: access], removed: []) }
                 })) {
                     ForEach(CloudCalendarsAPI.EventAccess.allCases) { Text($0.title).tag($0) }
-                }.labelsHidden().fixedSize()
+                }.labelsHidden().compactSecondaryValue().fixedSize()
             } else {
                 Text(recipient.isAnonymous ? CloudCalendarsAPI.EventAccess.reader.title : recipient.access.title)
                     .foregroundStyle(.secondary)

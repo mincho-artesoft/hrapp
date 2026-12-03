@@ -9,7 +9,6 @@ import { wallDate } from '../../core/calendar-recurrence';
 import { CalendarSymbolComponent } from './calendar-symbol.component';
 
 const hour = 3_600_000;
-const hourHeight = 40;
 
 @Component({
   selector: 'cc-detail-timeline',
@@ -17,7 +16,7 @@ const hourHeight = 40;
   imports: [CalendarNativeTextPipe, NgStyle, CalendarSymbolComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="preview" [style.height.px]="hours() * hourHeight" [attr.aria-label]="'Event timeline' | nativeText">
+    <div class="preview" [style.height.px]="hours() * hourHeight()" [attr.aria-label]="'Event timeline' | nativeText">
       @for (hour of labels(); track $index) {
         <div class="hour" [style.top.px]="hour.top"><span>{{hour.text}}</span><i></i></div>
       }
@@ -25,10 +24,10 @@ const hourHeight = 40;
         @for (block of blocks(); track block.id) {
           <div class="event" [class.selected]="block.id === selected().id"
                [ngStyle]="style(block.data, block.depth)" [style.inset-inline-start.%]="block.leftPct" [style.width.%]="block.widthPct"
-               [style.top.px]="Math.max(0, block.startMinutes) * hourHeight / 60"
-               [style.height.px]="Math.max(16, (Math.min(hours() * 60, block.endMinutes) - Math.max(0, block.startMinutes)) * hourHeight / 60 - 2)"
+               [style.top.px]="Math.max(0, block.startMinutes) * hourHeight() / 60"
+               [style.height.px]="Math.max(16, (Math.min(hours() * 60, block.endMinutes) - Math.max(0, block.startMinutes)) * hourHeight() / 60 - 2)"
                [style.z-index]="block.depth * 2 + (block.id === selected().id ? 1 : 0)">
-            <div class="content" [style.max-height.px]="Math.max(0, (block.contentEndMinutes - Math.max(0, block.startMinutes)) * hourHeight / 60 - 2)">
+            <div class="content" [style.max-height.px]="Math.max(0, (block.contentEndMinutes - Math.max(0, block.startMinutes)) * hourHeight() / 60 - 2)">
               @if (block.startMinutes >= 0 || block.id === selected().id) {
                 <strong [class.cancelled]="block.data.status === 'cancelled'">@if (block.data.readOnly) {<cc-symbol name="lock.fill" /> }{{block.data.title}} @if (block.data.details?.recurrenceRules?.length) {<cc-symbol name="repeat" [pointSize]="10" />}</strong>
                 @if (block.data.location) {
@@ -45,6 +44,8 @@ const hourHeight = 40;
     </div>`,
   styles: [`
     :host {display:block; padding:16px 0}
+    :host(.feature-preview) .event {font-size:12px}
+    :host(.feature-preview) .events {inset-inline:72px 10px}
     .preview {position:relative; overflow:hidden}
     .hour {position:absolute; inset-inline:0; display:flex; gap:8px; height:40px}
     .hour > span {width:58px; text-align:end; white-space:nowrap; font-size:11px; color:var(--cal-muted); transform:translateY(-7px); flex-shrink:0}
@@ -71,13 +72,18 @@ export class CalendarDetailTimelineComponent {
   readonly timeFormat = input('system');
   private readonly localization = inject(CalendarLocalization);
   readonly Math = Math;
-  readonly hourHeight = hourHeight;
+  readonly visibleWindow = input<{start: number; hours: number; hourHeight: number}>();
+  readonly hourHeight = computed(() => this.visibleWindow()?.hourHeight ?? 40);
 
   readonly hours = computed(() => {
+    const window = this.visibleWindow();
+    if (window) return window.hours;
     const event = this.selected();
     return !event.allDay && Date.parse(event.end) - Date.parse(event.start) < hour ? 3 : 4;
   });
   readonly origin = computed(() => {
+    const window = this.visibleWindow();
+    if (window) return window.start;
     const start = Date.parse(this.selected().start);
     if (this.selected().allDay) return start;
     const anchor = new Date(start + hour / 2);
@@ -90,7 +96,7 @@ export class CalendarDetailTimelineComponent {
     const first = origin - wallDate(new Date(origin), this.timeZone()).getUTCMinutes() * 60_000;
     return Array.from({length: this.hours() + 1}, (_, i) => {
       const tick = first + i * hour;
-      return {text: this.clock(tick), top: (tick - origin) / hour * hourHeight};
+      return {text: this.clock(tick), top: (tick - origin) / hour * this.hourHeight()};
     });
   });
   readonly blocks = computed(() => {

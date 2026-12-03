@@ -1225,6 +1225,8 @@
 "Category" = "Danh mục";
 "All categories" = "Tất cả danh mục";
 "Show in booking search" = "Hiển thị trong tìm kiếm lịch đặt hẹn";
+"Description" = "Mô tả";
+"Automatically confirm bookings" = "Tự động xác nhận đặt chỗ";
 "Your booking calendar" = "Lịch đặt hẹn của bạn";
 "No matching calendars." = "Không có lịch phù hợp.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Sắp tới";
 "History" = "Lịch sử";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Ngày hoặc múi giờ cả ngày không hợp lệ.";
+"Invalid all-day time slot." = "Khoảng thời gian cả ngày không hợp lệ.";
+"Invalid confirmation setting." = "Cài đặt xác nhận không hợp lệ.";
+"Invalid daily schedule." = "Lịch trình hàng ngày không hợp lệ.";
+"Invalid location." = "Vị trí không hợp lệ.";
+"Invalid map location." = "Vị trí bản đồ không hợp lệ.";
+"Invalid repeat pattern or time zone." = "Mẫu hoặc múi giờ lặp lại không hợp lệ.";
+"Invalid video call link." = "Liên kết cuộc gọi điện video không hợp lệ.";
+"The daily schedule must fit within one day." = "Lịch trình hàng ngày phải phù hợp trong vòng một ngày.";
+
+"Sign in to book this time." = "Đăng nhập để đặt chỗ thời gian này.";

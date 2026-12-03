@@ -343,3 +343,28 @@ test('every supported calendar language covers the English dictionary and bookin
     for (const key of keys) assert.ok(translations[key]?.trim(), value + ': ' + key);
   }
 });
+
+test('booking validation errors match the app and web in every language', async () => {
+  const root = new URL('../../../', import.meta.url);
+  const messages = new Set();
+  for (const file of ['booking-calendars.controller','booking-schedule','booking-daily-pattern']) {
+    const source = await readFile(new URL('backend/src/booking/'+file+'.ts',root),'utf8');
+    for (const [,message] of source.matchAll(/(?:fail\(\d+,|error:)\s*['"]([^'"\n]+)['"]/g)) messages.add(message);
+  }
+  assert.ok(messages.has('Invalid confirmation setting.'));
+  const locales = new URL('web/public/calendar-locales/',root);
+  for (const file of await readdir(locales)) {
+    if (!file.endsWith('.json')) continue;
+    const code = file.slice(0,-5);
+    const web = JSON.parse(await readFile(new URL(file,locales),'utf8'));
+    const app = await readFile(new URL('native/Calendar/'+code+'.lproj/Localizable.strings',root),'utf8');
+    const native = new Map([...app.matchAll(/^"([^"]+)"\s*=\s*"(.+)";/gm)].map(([,key,value]) => [key,value]));
+    for (const message of messages) {
+      assert.ok(web[message]?.trim() && native.get(message)?.trim(),code+' '+message);
+      if (!code.startsWith('en')) {
+        assert.notEqual(web[message],message,code+' web '+message);
+        assert.notEqual(native.get(message),message,code+' native '+message);
+      }
+    }
+  }
+});

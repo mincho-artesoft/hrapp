@@ -43,7 +43,7 @@
       (pointerup)="finish($event)"
       (pointercancel)="cancel()"
       (lostpointercapture)="$event.target === $event.currentTarget && cancel()"
-      (pointerleave)="!sweep() && cancel()"
+      (pointerleave)="$event.buttons && !sweep() && cancel()"
     >
       @for (weekday of weekdays(); track $index) {
         <small>{{ weekday | nativeDate: "EEE" }}</small>

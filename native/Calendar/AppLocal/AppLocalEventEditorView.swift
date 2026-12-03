@@ -465,15 +465,15 @@ struct AppLocalEventEditorView: View {
             .navigationDestination(isPresented: $showCustomRecurrenceEditor) {
                 customRecurrenceEditor
             }
-            .confirmationDialog("Delete Event?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
-                Button("Delete Event", role: .destructive) { deleteEvent() }
-                Button("Cancel", role: .cancel) {}
+            .appDialog(Text("Delete Event?"), isPresented: $showDeleteConfirmation) {
+                DialogAction("Delete Event", role: .destructive) { deleteEvent() }
+                DialogAction("Cancel", role: .cancel) {}
             }
-            .alert("Please try again.", isPresented: Binding(
+            .appDialog(Text("Please try again."), isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
             )) {
-                Button("OK", role: .cancel) {}
+                DialogAction("OK", role: .cancel) {}
             } message: {
                 Text(errorMessage ?? localizedEventEditorString("Please try again."))
             }

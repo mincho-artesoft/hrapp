@@ -10,7 +10,6 @@ import {
 import { DOCUMENT } from '@angular/common';
 
 import { ActiveLocaleService } from '../../core/active-locale.service';
-import { RevealDirective } from '../../core/reveal.directive';
 
 interface Qa {
   q: string;
@@ -20,7 +19,6 @@ interface Qa {
 @Component({
   selector: 'app-faq',
   standalone: true,
-  imports: [RevealDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './faq.component.html',
   styleUrl: './faq.component.scss',

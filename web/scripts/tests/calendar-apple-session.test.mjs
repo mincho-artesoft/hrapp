@@ -1,21 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFile, stat } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { dist, serveSite } from './serve-built-site.mjs';
 import { chromium } from 'playwright';
 
 const origin = 'https://www.cloud-calendars.com';
 const apiOrigin = 'https://api.cloud-calendars.com';
-const dist = new URL('../../dist/arte-calendar/browser/', import.meta.url);
-
-async function serveSite(route, url) {
-  if (url.pathname.startsWith('/media/')) return route.fulfill({status: 404, body: ''});
-  let file = fileURLToPath(new URL('.' + url.pathname, dist));
-  const entry = await stat(file).catch(() => null);
-  if (!entry) return route.fulfill({status: 404, body: ''});
-  if (entry.isDirectory()) file = file.replace(/\/$/, '') + '/index.html';
-  return route.fulfill({path: file});
-}
 
 test('Apple sign-in opens the existing calendar workspace even when profile loading needs a retry', async () => {
   const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel: process.env.CHROME_CHANNEL} : {});
@@ -82,6 +72,24 @@ test('Apple sign-in opens the existing calendar workspace even when profile load
     const signOut = header.getByRole('button', {name: 'Sign Out', exact: true});
     const account = header.getByRole('button', {name: 'Cloud Calendars account', exact: true});
     const dialog = page.getByRole('dialog', {name: 'Cloud Calendars account', exact: true});
+    const burger = header.locator('.hdr__burger');
+    const links = header.locator('.hdr__nav');
+    await page.setViewportSize({width: 2200, height: 850});
+    await links.waitFor();
+    await checkNoHover(page, links.locator('a:not(.is-active)').first());
+    await checkNoHover(page, header.locator('.theme-btn'));
+    await checkNoHover(page, header.locator('.lang__btn'));
+    const fitWidth = await links.evaluate(nav =>
+      Math.ceil(innerWidth - nav.parentElement.getBoundingClientRect().width + nav.getBoundingClientRect().width));
+    await page.setViewportSize({width: fitWidth - 1, height: 850});
+    await burger.click();
+    await header.locator('#mobile-nav').getByRole('link', {name: 'My bookings'}).waitFor();
+    assert.equal(await links.isVisible(), false);
+    await page.setViewportSize({width: fitWidth, height: 850});
+    await links.waitFor();
+    assert.equal(await burger.isVisible(), false);
+    assert.equal(await burger.getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.evaluate(() => document.body.style.overflow), '');
     await account.click();
     await dialog.getByText('Connected', {exact: true}).waitFor();
     for (const name of ['Google Connect', 'Microsoft Connect']) {
@@ -113,6 +121,8 @@ test('Apple sign-in opens the existing calendar workspace even when profile load
       await signOut.click({trial: true});
       const accountBounds = await account.boundingBox();
       const bounds = await signOut.boundingBox();
+      const trigger = await burger.boundingBox();
+      assert.ok(trigger && trigger.x >= 0 && trigger.x + trigger.width <= width);
       assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width);
       assert.ok(accountBounds && accountBounds.x >= 0 && accountBounds.x + accountBounds.width <= bounds.x);
     }
@@ -121,12 +131,15 @@ test('Apple sign-in opens the existing calendar workspace even when profile load
     const siblingAccount = sibling.getByRole('button', {name:'Cloud Calendars account', exact:true});
     await siblingAccount.click();
     await sibling.getByRole('dialog').getByText('Connected', {exact:true}).waitFor();
+    await page.setViewportSize({width: fitWidth - 1, height: 850});
+    await burger.waitFor();
     await signOut.click();
     await sibling.getByRole('button', {name:'Sign in with Apple', exact:true}).waitFor();
     assert.equal(await sibling.getByRole('dialog').count(), 0);
     assert.equal(signOutRequests, 1);
     const signIn = page.getByRole('button', {name: 'Sign in with Apple', exact: true});
     await signIn.waitFor();
+    await links.waitFor();
     assert.equal(await signOut.count(), 0);
     assert.equal(await account.count(), 0);
     assert.equal(await page.locator('.cal-shell').count(), 0);
@@ -309,7 +322,7 @@ test('Arabic calendar settings mirror menus and update the visible clock immedia
     await menu.getByRole('button', {name:translations['Settings'], exact:true}).click();
     const clock = menu.getByRole('button', {name:translations['Time Format'], exact:true});
     await clock.click();
-    const popup = menu.locator('dialog[open]');
+    const popup = menu.locator('cc-dialog[open]');
     await popup.waitFor();
     const bounds = await popup.boundingBox(), anchor = await clock.boundingBox();
     const expectedLeft = Math.max(8, Math.min(anchor.x, page.viewportSize().width - 8 - bounds.width));
@@ -321,4 +334,490 @@ test('Arabic calendar settings mirror menus and update the visible clock immedia
   } finally {
     await browser.close();
   }
+});
+
+test('Available times shows the selected host calendar’s booking history', async () => {
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel: process.env.CHROME_CHANNEL} : {});
+  const first = {id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', title: 'Studio', revision: 1, slots: []};
+  const second = {id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', title: 'Workshop', revision: 1, slots: [], requests: []};
+  const booking = (guestName, status, day) => ({
+    id: guestName, slotId: guestName, guestName, status, hostName: 'Host', calendarId: first.id, calendarTitle: first.title,
+    start: day + 'T13:00:00Z', end: day + 'T14:00:00Z',
+  });
+  first.requests = [
+    booking('Ended', 'accepted', '2000-01-01'),
+    booking('Upcoming', 'accepted', '2099-01-01'),
+    {...booking('Cancelled', 'declined', '2099-02-01'), cancelledByGuest: true},
+    booking('Awaiting response', 'pending', '2099-03-01'),
+    booking('Declined', 'declined', '2099-01-10'),
+  ];
+  try {
+    for (const [lang, width, time, dir] of [['bg', 1440, '24', 'ltr'], ['ar', 375, '12', 'rtl']]) {
+      const page = await browser.newPage({viewport: {width, height: 850}});
+      const labels = JSON.parse(await readFile(new URL('calendar-locales/' + lang + '.json', dist), 'utf8'));
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin === origin) return serveSite(route, url);
+        if (url.origin !== apiOrigin) return route.abort();
+        if (url.pathname === '/me/profile') return route.fulfill({json: {principalId:'host', verifiedEmails:[], identities:[{provider:'apple'}]}});
+        if (url.pathname === '/booking-calendars') return route.fulfill({json: {
+          calendars:[first, second], appointments:[booking('Personal history', 'past', '1999-01-01')],
+        }});
+        return route.fulfill({json: {calendars:[], events:[]}});
+      });
+      await page.addInitScript(time => {
+        localStorage.setItem('cc_web_session_v1', 'isolated-test-session');
+        localStorage.setItem('cc.mac.preferences', JSON.stringify({time, date:'yearMonthDayDot', firstWeekday:'1'}));
+      }, time);
+      await page.goto(origin + '/calendar/bookings/?bookingMode=availability&lang=' + lang);
+      await checkNoHover(page, page.locator('.calendar-open').first(), 'strong');
+      assert.equal(await page.locator('app-web-calendar-page button[title], app-header button[title]').count(),0);
+      for (const calendar of [first, second]) {
+        await page.getByRole('button', {name:calendar.title + ' · ' + labels['Multi-day calendar view']}).click();
+        await page.getByRole('button', {name:labels['Available times'], exact:true}).click();
+        const sheet = page.getByRole('dialog', {name:labels['Available times']});
+        const history = sheet.getByRole('region', {name:labels.History});
+        await history.waitFor();
+        assert.equal(await history.evaluate(el => getComputedStyle(el).direction), dir);
+        if (calendar === first) {
+          assert.deepEqual(await history.locator('.details > strong:first-child').allTextContents(), ['Cancelled','Declined','Ended']);
+          assert.equal(await history.locator('.status').first().innerText(), labels.Cancelled);
+          assert.equal(await history.getByRole('button').count(), 0);
+        } else {
+          await history.getByText(labels['No bookings yet.'], {exact:true}).waitFor();
+          assert.equal(await history.locator('.reservation-summary').count(), 0);
+        }
+        await sheet.getByRole('button', {name:labels.Close, exact:true}).click();
+        await page.locator('.cal-toolbar').getByRole('button', {name:labels.Back, exact:true}).click();
+      }
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Booking calendars default to manual confirmation and retain edits to automatic confirmation', async () => {
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel: process.env.CHROME_CHANNEL} : {});
+  try {
+    for (const [lang, width, time, dir] of [['bg', 1440, '24', 'ltr'], ['ar', 375, '12', 'rtl']]) {
+      const page = await browser.newPage({viewport:{width, height:850}});
+      page.setDefaultTimeout(6000);
+      const labels = JSON.parse(await readFile(new URL('calendar-locales/' + lang + '.json', dist), 'utf8'));
+      let calendar;
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin === origin) return serveSite(route, url);
+        if (url.origin !== apiOrigin) return route.abort();
+        if (url.pathname === '/me/profile') return route.fulfill({json:{principalId:'host', verifiedEmails:[], identities:[{provider:'apple'}]}});
+        if (url.pathname === '/booking-calendars') return route.fulfill({json:{calendars:calendar ? [calendar] : [], appointments:[]}});
+        if (url.pathname.startsWith('/booking-calendars/') && route.request().method() === 'PUT') {
+          const data = route.request().postDataJSON();
+          calendar = {...data, id:url.pathname.split('/').pop(), requests:[], revision:data.revision + 1};
+          return route.fulfill({json:{id:calendar.id, revision:calendar.revision}});
+        }
+        return route.fulfill({json:{calendars:[], events:[]}});
+      });
+      await page.addInitScript(time => {
+        localStorage.setItem('cc_web_session_v1', 'isolated-test-session');
+        localStorage.setItem('cc.mac.preferences', JSON.stringify({time, date:'yearMonthDayDot', firstWeekday:'1'}));
+      }, time);
+      await page.goto(origin + '/calendar/bookings/?bookingMode=availability&lang=' + lang);
+      const sheet = page.getByRole('dialog');
+      const toggle = sheet.getByRole('switch', {name:labels['Automatically confirm bookings']});
+      const save = sheet.getByRole('button', {name:labels.Save, exact:true});
+      const edit = page.getByRole('button', {name:labels['Edit Calendar'], exact:true});
+      await page.getByRole('button', {name:labels['Create booking calendar']}).click();
+      assert.equal(await toggle.isChecked(), false);
+      assert.equal(await toggle.evaluate(el => getComputedStyle(el).direction), dir);
+      await sheet.getByRole('textbox', {name:labels.Name}).fill('Studio');
+      const description = sheet.getByRole('textbox', {name:labels.Description, exact:true});
+      await description.fill('Studio\nДетайли · موعد');
+      await sheet.locator('.type-option').click();
+      await sheet.locator('.type-option[aria-pressed]').first().click();
+      await toggle.click();
+      await save.click();
+      await edit.click();
+      assert.equal(calendar.autoConfirm, true);
+      assert.equal(await description.inputValue(),'Studio\nДетайли · موعد');
+      await description.fill('');
+      assert.equal(await toggle.isChecked(), true);
+      await toggle.click();
+      await save.click();
+      await sheet.waitFor({state:'hidden'});
+      assert.equal(calendar.autoConfirm, false);
+      assert.equal(calendar.calendarDescription, '');
+      await edit.click();
+      assert.equal(await toggle.isChecked(), false);
+      await sheet.getByRole('button',{name:labels.Close,exact:true}).click();
+      await page.getByRole('button',{name:'Studio · '+labels['Multi-day calendar view']}).click();
+      await page.getByRole('button',{name:labels['Available times'],exact:true}).click();
+      const times = page.getByRole('dialog',{name:labels['Available times']});
+      await times.getByRole('button',{name:labels['Add time slot'],exact:true}).click();
+      const editor = page.locator('cc-dialog[open]').filter({has:page.locator('textarea.description-editor')});
+      const notes = editor.getByRole('textbox',{name:labels.Description,exact:true});
+      await notes.fill('Инструкции\nتفاصيل الموعد');
+      await editor.getByRole('button',{name:labels.Save,exact:true}).click();
+      await times.getByText('Инструкции تفاصيل الموعد',{exact:true}).click();
+      assert.equal(await notes.inputValue(),'Инструкции\nتفاصيل الموعد');
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+async function checkNoHover(page, target, child) {
+  await target.waitFor();
+  const subject = child ? target.locator(child) : target;
+  const style = () => subject.evaluate(el => {
+    const s = getComputedStyle(el);
+    return [s.color,s.backgroundColor,s.borderColor,s.transform,s.boxShadow];
+  });
+  await page.mouse.move(1,1);
+  const before = await style();
+  await target.hover();
+  await subject.evaluate(async el => {
+    getComputedStyle(el).color;
+    await Promise.all(el.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})));
+  });
+  assert.deepEqual(await style(),before);
+  assert.equal(await target.getAttribute('title'),null);
+}
+
+test('signed-out booking controls follow the calendar language and direction', async () => {
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {});
+  try {
+    for (const [lang,dir,width] of [['bg','ltr',1200],['ar','rtl',375],['kk','ltr',320]]) {
+      const page = await browser.newPage({viewport:{width,height:820}});
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        return url.origin === origin ? serveSite(route,url) : route.abort();
+      });
+      const labels = JSON.parse(await readFile(new URL('calendar-locales/'+lang+'.json',dist),'utf8'));
+      await page.goto(origin+'/calendar/bookings/?lang='+lang);
+      await page.locator('.studio[dir="'+dir+'"] app-platform-auth-card').waitFor({timeout:10000});
+      await page.getByRole('button',{name:labels['Sign in with Apple'],exact:true}).waitFor({timeout:5000});
+      await page.getByRole('button',{name:labels['Continue with Email'],exact:true}).waitFor({timeout:5000});
+      assert.ok(await page.locator('app-platform-auth-card').evaluate(card => {
+        const rect = card.getBoundingClientRect();
+        return rect.left >= -1 && rect.right <= innerWidth + 1 && card.scrollWidth <= card.clientWidth + 1;
+      }),lang);
+      assert.equal(await page.locator('input[name=email]').getAttribute('placeholder'),labels['Email address (you@company.com)']);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test('booking email landing offers the app, the matching signed-in request and the App Store', async () => {
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {});
+  const calendar = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', request = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const record = {id:request,calendarId:calendar,calendarTitle:'Studio',guestName:'Guest',hostName:'Host',
+    start:'2099-01-01T13:00:00Z',end:'2099-01-01T14:00:00Z',status:'pending',title:'Private lesson'};
+  try {
+    for (const [lang,mode,width,time,dir] of [['bg','availability',1280,'24','ltr'],['ar','appointments',320,'12','rtl']]) {
+      const page = await browser.newPage({viewport:{width,height:820}});
+      page.setDefaultTimeout(12000);
+      const labels = JSON.parse(await readFile(new URL('calendar-locales/'+lang+'.json',dist),'utf8'));
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin === origin) return serveSite(route,url);
+        if (url.origin !== apiOrigin) return route.abort();
+        if (url.pathname === '/me/profile') return route.fulfill({json:{principalId:'person',verifiedEmails:[],identities:[{provider:'apple'}]}});
+        if (url.pathname === '/booking-calendars') return route.fulfill({json:mode === 'availability'
+          ? {calendars:[{id:calendar,title:'Studio',slots:[],revision:1,requests:[record]}],appointments:[]}
+          : {calendars:[],appointments:[record]}});
+        return route.fulfill({json:{events:[],calendars:[]}});
+      });
+      await page.addInitScript(time => {
+        localStorage.setItem('cc_web_session_v1','isolated-test-session');
+        localStorage.setItem('cc.mac.preferences',JSON.stringify({time,date:'yearMonthDayDot',firstWeekday:'1'}));
+      },time);
+      const landing = origin+'/open/booking/?bookingMode='+mode+'&lang='+lang;
+      await page.goto(landing+'#calendar='+calendar+'&request='+request);
+      await page.getByRole('link',{name:labels['Open in Cloud Calendars']}).waitFor();
+      assert.equal(await page.locator('html').getAttribute('dir'),dir);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.equal(await page.locator('#app').getAttribute('href'),'cloudcalendars://booking?mode='+mode+'&calendar='+calendar+'&request='+request);
+      assert.equal(await page.locator('#store').getAttribute('href'),'https://apps.apple.com/app/id6744690319');
+      assert.ok(!(await page.locator('body').innerText()).includes(record.title));
+      await page.getByRole('link',{name:labels['Open Web Calendar']}).click();
+      const sheet = page.getByRole('dialog',{name:labels[mode === 'availability' ? 'Booking' : 'My booking'],exact:true});
+      await sheet.getByText(record.title,{exact:true}).waitFor();
+      await sheet.getByText(mode === 'availability' ? 'Guest' : 'Studio',{exact:true}).waitFor();
+      await page.goto(landing+'#calendar=bad&request=bad');
+      assert.equal(await page.locator('#app').isVisible(),false);
+      assert.equal(new URL(await page.locator('#web').getAttribute('href')).hash,'');
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test('public Bookings catalog searches every page, shows free times and requires sign-in only to book', async () => {
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {});
+  const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', second = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  try {
+    for (const [lang,width,dir,time] of [['bg',1600,'ltr','24'],['ar',320,'rtl','12']]) {
+      const page = await browser.newPage({viewport:{width,height:820},timezoneId:'Europe/Sofia'});
+      page.setDefaultTimeout(10000);
+      const labels = JSON.parse(await readFile(new URL('calendar-locales/'+lang+'.json',dist),'utf8'));
+      const calls=[], writes=[];
+      let available=true, owner=false;
+      const profile={principalId:'guest',verifiedEmails:['guest@example.invalid'],identities:[]};
+      const free={id:'real-slot',start:'2099-01-03T13:00:00Z',end:'2099-01-03T14:00:00Z'};
+      if (lang==='ar') await page.addInitScript(()=>localStorage.setItem('cc_web_session_v1','isolated-test-session'));
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin === origin) return serveSite(route,url);
+        if (url.origin !== apiOrigin) return route.abort();
+        calls.push(url.pathname);
+        if (url.pathname === '/public-bookings') {
+          assert.equal(route.request().headers().authorization,undefined);
+          return route.fulfill({json:url.searchParams.get('after')===id
+            ? {calendars:[{id:second,title:'Salon',appointmentType:'Haircut',hostName:'Alex'}],next:null}
+            : {calendars:[{id,title:'Studio',appointmentType:'Massage',hostName:'María',calendarDescription:'Relax'}],next:id}});
+        }
+        if (url.pathname === '/public-bookings/'+id) {
+          if (url.searchParams.get('from')==='next') return route.fulfill({json:{nextFrom:null,slots:[
+            {start:'2099-01-03T14:00:00Z',end:'2099-01-03T15:00:00Z'},
+            {start:'2099-01-03T22:00:00Z',end:'2099-01-03T23:00:00Z'},
+            {start:'2099-01-04T11:00:00Z',end:'2099-01-05T11:00:00Z',allDay:true,timeZone:'Pacific/Auckland'},
+          ]}});
+          return route.fulfill({json:{nextFrom:writes.length?null:'next',slots:writes.length?[]:[{start:free.start,end:free.end}]}});
+        }
+        if (url.pathname==='/booking-calendars/'+id+'/booking-access') return route.fulfill({json:{isOwner:owner}});
+        if (url.pathname==='/me/profile') return route.fulfill({json:profile});
+        if (url.pathname==='/auth/email/request-code') return route.fulfill({json:{sent:true,expiresInSeconds:60}});
+        if (url.pathname==='/auth/email/verify-code') return route.fulfill({json:{deviceToken:'isolated-test',profile}});
+        if (url.pathname==='/booking-calendars/'+id) return route.fulfill({json:{id,title:'Studio',isOwner:false,slots:available?[free]:[],busy:[]}});
+        if (url.pathname.startsWith('/booking-calendars/'+id+'/requests/') && route.request().method()==='PUT') {
+          writes.push(route.request().postDataJSON());
+          return route.fulfill({json:{id:'test',status:lang==='bg'?'accepted':'pending'}});
+        }
+        return route.fulfill({json:{}});
+      });
+      await page.addInitScript(time => localStorage.setItem('cc.mac.preferences',JSON.stringify({time,date:'yearMonthDayDot',firstWeekday:'1'})),time);
+      await page.goto(origin+'/catalog/?lang='+lang);
+      const catalog=page.locator('app-bookings-page');
+      await catalog.getByText('Salon',{exact:true}).waitFor();
+      assert.equal(await catalog.locator('section').getAttribute('dir'),dir);
+      assert.equal(await page.locator('app-platform-auth-card').count(),0);
+      const header = page.locator('app-header');
+      if (width < 500) await header.locator('.hdr__burger').click();
+      const link = header.getByRole('link',{name:labels.Bookings,exact:true});
+      await link.waitFor();
+      assert.equal(await link.getAttribute('aria-current'),'page');
+      if (width < 500) await header.locator('.hdr__burger').click();
+      const search=catalog.getByRole('searchbox',{name:labels['Search by name, category, or link']});
+      for (const value of ['maria','Relax',labels['Health and wellness'],labels.Massage,origin+'/calendar/bookings/?bookingCalendar='+id]) {
+        await search.fill(value);
+        await catalog.getByText('Salon',{exact:true}).waitFor({state:'hidden'});
+        assert.equal(await catalog.locator('article').count(),1);
+      }
+      await search.fill('');
+      await catalog.getByRole('combobox',{name:labels.Category}).selectOption('Health and wellness');
+      await catalog.getByRole('combobox',{name:labels['Appointment type']}).selectOption('Massage');
+      await catalog.getByText('Salon',{exact:true}).waitFor({state:'hidden'});
+      assert.equal(await catalog.locator('.listing').count(),1);
+      await catalog.locator('.listing').click();
+      const viewer = catalog.getByRole('dialog',{name:'Studio'});
+      const grid = viewer.locator('cc-guest-booking-grid');
+      const slot = grid.locator('.day .block').first();
+      await slot.waitFor();
+      assert.equal(await grid.locator('.days .day').count(),width < 600 ? 3 : 7);
+      assert.equal(await viewer.evaluate(el => getComputedStyle(el).direction),dir);
+      assert.ok(await viewer.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      assert.equal(await viewer.getByText(labels.Book,{exact:true}).count(),0);
+      const prompt=page.locator('cc-guest-booking-action cc-dialog[open]');
+      const expected=time==='24'?/2099\.01\.03.*15:00/:/٢٠٩٩\.٠١\.٠٣.*٣:٠٠/;
+      const cancel=async()=>{
+        assert.match(await prompt.innerText(),expected);
+        await prompt.getByRole('button',{name:labels.Cancel,exact:true}).click();
+        await prompt.waitFor({state:'hidden'});
+        assert.equal(writes.length,0);
+      };
+      await slot.click();
+      await prompt.waitFor();
+      assert.equal(await prompt.getAttribute('aria-modal'),'true');
+      assert.ok(await page.evaluate(()=>[12,innerHeight-18].every(y=>{
+        const top=document.elementFromPoint(innerWidth/2,y);
+        return top?.closest('.cc-shade,cc-dialog[open]') && !top.closest('app-header,cc-app-store-bridge');
+      })));
+      assert.equal(await prompt.evaluate(el=>getComputedStyle(el).direction),dir);
+      assert.equal(await catalog.locator('dialog').count(),0);
+      assert.ok(await slot.evaluate(el=>!!el.closest('[inert]')));
+      await page.keyboard.press('Shift+Tab');
+      assert.ok(await prompt.getByRole('button',{name:labels.Cancel,exact:true}).evaluate(el=>el===document.activeElement));
+      await page.keyboard.press('Tab');
+      assert.ok(await prompt.getByRole('button',{name:labels.Book,exact:true}).evaluate(el=>el===document.activeElement));
+      await page.keyboard.press('Escape');
+      await prompt.waitFor({state:'hidden'});
+      assert.ok(await slot.evaluate(el=>document.activeElement===el && !el.closest('[inert]')));
+      await slot.click();
+      await cancel();
+      const date = grid.getByRole('button',{name:labels['Choose date range']});
+      const initial = await date.innerText();
+      await grid.getByRole('button',{name:labels['Next period']}).click();
+      await grid.getByText(labels['No available times.'],{exact:true}).waitFor();
+      assert.notEqual(await date.innerText(),initial);
+      await grid.getByRole('button',{name:labels['Previous period']}).click();
+      await slot.waitFor();
+      await date.click();
+      await viewer.locator('cc-date-grid').waitFor();
+      await date.click();
+      await viewer.getByRole('button',{name:labels.List,exact:true}).click();
+      await viewer.locator('li').waitFor();
+      const firstRow=viewer.locator('li button').first();
+      assert.match(await firstRow.getAttribute('aria-label'),expected);
+      assert.ok((await firstRow.innerText()).includes(labels.Book));
+      assert.doesNotMatch(await firstRow.innerText(),/2099|٢٠٩٩/);
+      await viewer.getByRole('button',{name:labels['More available times']}).click();
+      const days=viewer.locator('.slot-day');
+      await days.nth(2).waitFor();
+      assert.equal(await days.count(),3);
+      assert.equal(await days.first().locator('li').count(),2);
+      for (const [index,day] of (lang==='bg'?['03','04','05']:['٠٣','٠٤','٠٥']).entries()) {
+        assert.ok((await days.nth(index).locator('h4').innerText()).includes(day));
+      }
+      assert.ok((await days.last().innerText()).includes(labels['All-day']));
+      assert.ok(await viewer.locator('.times').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      const changeClock=cycle=>page.evaluate(time=>{
+        const key='cc.mac.preferences';
+        localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)),time}));
+        window.dispatchEvent(new StorageEvent('storage',{key}));
+      },cycle);
+      await changeClock(time==='24'?'12':'24');
+      await firstRow.filter({hasText:time==='24'?/3:00/:/١٥:٠٠/}).waitFor();
+      await changeClock(time);
+      await firstRow.filter({hasText:time==='24'?/15:00/:/٣:٠٠/}).waitFor();
+      await firstRow.click();
+      await cancel();
+      await viewer.getByRole('button',{name:labels.Close,exact:true}).click();
+      await viewer.waitFor({state:'hidden'});
+      await catalog.locator('.listing').click();
+      await slot.waitFor();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if (lang==='bg') assert.ok(calls.every(path => path==='/public-bookings' || path==='/public-bookings/'+id));
+      else assert.ok(calls.includes('/booking-calendars/'+id+'/booking-access'));
+      await slot.click();
+      const confirm=prompt.getByRole('button',{name:labels.Book,exact:true});
+      if (lang==='ar') assert.ok((await prompt.innerText()).includes('guest@example.invalid'));
+      await confirm.click();
+      if (lang==='bg') {
+        const auth=page.locator('app-platform-auth-card');
+        await auth.locator('input[name=email]').fill('guest@example.invalid');
+        await auth.locator('button[type=submit]').last().click();
+        await auth.locator('input[name=otp]').fill('123456');
+        await auth.locator('button[type=submit]').last().click();
+        assert.match(await prompt.innerText(),expected);
+        assert.ok((await prompt.innerText()).includes('guest@example.invalid'));
+        assert.equal(writes.length,0);
+        await confirm.click();
+      }
+      assert.ok((await viewer.locator('.receipt').innerText()).includes(labels[lang==='bg'?'Accepted':'Pending']));
+      assert.equal(writes.length,1);
+      assert.equal(writes[0].slotId,free.id);
+      assert.ok(!(await viewer.innerText()).includes('guest@example.invalid'));
+      assert.equal(writes[0].notificationPreferences.language,lang);
+      await slot.waitFor({state:'hidden'});
+      // A time may be claimed by someone else while the confirmation is open.
+      await viewer.getByRole('button',{name:labels.Close,exact:true}).click();
+      await viewer.waitFor({state:'hidden'});
+      writes.length=0;
+      await catalog.locator('.listing').click();
+      await slot.waitFor();
+      await viewer.getByRole('button',{name:labels.List,exact:true}).click();
+      await firstRow.click();
+      available=false;
+      await confirm.click();
+      assert.equal(await viewer.locator('.receipt').innerText(),labels['This time slot is no longer available.']);
+      assert.ok(!(await viewer.innerText()).includes('guest@example.invalid'));
+      assert.equal(writes.length,0);
+      await viewer.getByRole('button',{name:labels.Close,exact:true}).click();
+      await viewer.waitFor({state:'hidden'});
+      owner=true;
+      await catalog.locator('.listing').click();
+      await viewer.locator('.notice').filter({hasText:labels['Your booking calendar']}).waitFor();
+      assert.ok(!(await viewer.innerText()).includes('guest@example.invalid'));
+      await slot.waitFor();
+      assert.equal(await slot.isEnabled(),false);
+      await viewer.getByRole('button',{name:labels.List,exact:true}).click();
+      await firstRow.waitFor();
+      assert.equal(await firstRow.isEnabled(),false);
+      assert.equal(await viewer.getByText(labels.Book,{exact:true}).count(),0);
+      assert.equal(writes.length,0);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test('location demo filters individual appointments in both views and never submits a booking', async () => {
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {});
+  try {
+    for (const [lang,width,city] of [['bg',1280,'софия'],['ar',360,'SOFIA']]) {
+      const page=await browser.newPage({viewport:{width,height:800}});
+      const labels=JSON.parse(await readFile(new URL('calendar-locales/'+lang+'.json',dist),'utf8'));
+      const calls=[];
+      await page.route('**/*',route=>{
+        const url=new URL(route.request().url());
+        if(url.origin===origin) return serveSite(route,url);
+        if(url.origin===apiOrigin) calls.push(url.pathname);
+        return route.abort();
+      });
+      await page.goto(origin+'/catalog/?demo=1&lang='+lang);
+      const catalog=page.locator('app-bookings-page');
+      await catalog.locator('.listing').nth(2).waitFor();
+      assert.equal(await catalog.locator('h1').count(),0);
+      const input=catalog.getByRole('searchbox',{name:labels.Location,exact:true});
+      await input.fill(city);
+      await catalog.locator('.listing').nth(1).waitFor();
+      assert.equal(await catalog.locator('.listing').count(),2);
+      await catalog.locator('.listing').filter({hasText:'Studio 12'}).click();
+      const viewer=catalog.getByRole('dialog',{name:'Studio 12'});
+      const blocks=viewer.locator('.block');
+      await blocks.first().waitFor();
+      assert.ok((await blocks.allTextContents()).every(s=>s.includes('Sofia')&&!s.includes('Plovdiv')));
+      await viewer.getByRole('button',{name:labels.List,exact:true}).click();
+      const times=viewer.locator('.time');
+      await times.first().waitFor();
+      assert.equal(await times.count(),14);
+      assert.ok((await times.allTextContents()).every(s=>s.includes('Sofia')&&!s.includes('Plovdiv')));
+      await times.first().click();
+      await page.locator('cc-guest-booking-action cc-dialog[open]').getByRole('button',{name:labels.Book,exact:true}).click();
+      await viewer.locator('.receipt').waitFor();
+      assert.equal(await times.count(),13);
+      assert.deepEqual(calls.filter(p=>p.includes('booking')),[]);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test('signed-in search preserves the location in the list and MultiDay',async()=>{
+  const browser=await chromium.launch(process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {});
+  try {
+    const page=await browser.newPage({viewport:{width:1280,height:900}});
+    const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', urls=[];
+    const row={id,title:'Studio 12',hostName:'Mira',isOwner:false,appointmentType:'Massage'};
+    await page.route('**/*',route=>{
+      const url=new URL(route.request().url());
+      if(url.origin===origin) return serveSite(route,url);
+      if(url.origin!==apiOrigin) return route.abort();
+      if(url.pathname==='/me/profile') return route.fulfill({json:{principalId:'guest',verifiedEmails:[],identities:[{provider:'apple'}]}});
+      if(url.pathname==='/booking-calendars') return route.fulfill({json:{calendars:[],appointments:[]}});
+      if(url.pathname==='/booking-calendars/directory') return route.fulfill({json:{calendars:url.searchParams.get('location')==='Sofia'?[row]:[],next:null}});
+      if(url.pathname==='/booking-calendars/'+id) {
+        urls.push(url);
+        return route.fulfill({json:{...row,slots:[{id:'slot',location:'Sofia',start:'2099-01-03T13:00:00Z',end:'2099-01-03T14:00:00Z'}]}});
+      }
+      return route.fulfill({json:{calendars:[],events:[]}});
+    });
+    await page.addInitScript(()=>localStorage.setItem('cc_web_session_v1','isolated-test-session'));
+    await page.goto(origin+'/calendar/bookings/?lang=en');
+    await page.getByRole('button',{name:'Open booking calendar',exact:true}).click();
+    await page.getByRole('searchbox',{name:'Location',exact:true}).fill('Sofia');
+    await page.getByText('Studio 12',{exact:true}).click();
+    await page.getByText('Sofia',{exact:true}).waitFor();
+    await page.locator('cc-dialog[open] cc-section-picker button').last().click();
+    await page.locator('cc-guest-booking-grid .block').first().waitFor();
+    assert.ok(urls.some(url=>url.searchParams.has('to')));
+    assert.ok(urls.every(url=>url.searchParams.get('location')==='Sofia'));
+  } finally { await browser.close(); }
 });

@@ -1221,6 +1221,8 @@
 "Category" = "Категория";
 "All categories" = "Все категории";
 "Show in booking search" = "Показывать в поиске календарей для записи";
+"Description" = "Описание";
+"Automatically confirm bookings" = "Автоматически подтверждать бронирования";
 "Your booking calendar" = "Ваш календарь для записи";
 "No matching calendars." = "Подходящих календарей нет.";
 
@@ -1394,3 +1396,16 @@
 
 "Upcoming" = "Предстоящие";
 "History" = "История";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Неверные даты на весь день или часовой пояс.";
+"Invalid all-day time slot." = "Неверный временной интервал для всего дня.";
+"Invalid confirmation setting." = "Неверная настройка подтверждения.";
+"Invalid daily schedule." = "Неверный распорядок дня.";
+"Invalid location." = "Неверное местоположение.";
+"Invalid map location." = "Неверное местоположение карты.";
+"Invalid repeat pattern or time zone." = "Неверный шаблон повтора или часовой пояс.";
+"Invalid video call link." = "Неверная ссылка на видеовызов.";
+"The daily schedule must fit within one day." = "Распорядок дня должен укладываться в один день.";
+
+"Sign in to book this time." = "Войдите, чтобы забронировать этот временной интервал.";

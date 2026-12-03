@@ -80,7 +80,7 @@ struct SettingsSheetView: View {
                     preferenceLabel("Theme", icon: "circle.lefthalf.filled")
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Picker("", selection: $appPreferences.theme) {
+                    Picker("Theme", selection: $appPreferences.theme) {
                         Text(LocalizedStringKey("System"))
                             .tag(AppThemePreference.system)
                         Text(LocalizedStringKey("Light"))
@@ -90,6 +90,7 @@ struct SettingsSheetView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
+                    .tint(.secondary)
                     .environment(\.layoutDirection, appPreferences.layoutDirection)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -102,7 +103,7 @@ struct SettingsSheetView: View {
                     preferenceLabel("Language", icon: "globe")
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Picker("", selection: $appPreferences.languageIdentifier) {
+                    Picker("Language", selection: $appPreferences.languageIdentifier) {
                         Text(LocalizedStringKey("System"))
                             .tag(AppPreferences.systemLanguageIdentifier)
                         ForEach(appPreferences.availableLanguageIdentifiers, id: \.self) { identifier in
@@ -112,6 +113,7 @@ struct SettingsSheetView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
+                    .tint(.secondary)
                     .environment(\.layoutDirection, appPreferences.layoutDirection)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -124,7 +126,7 @@ struct SettingsSheetView: View {
                     preferenceLabel("Measurement Units", icon: "ruler")
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Picker("", selection: $appPreferences.measurementUnits) {
+                    Picker("Measurement Units", selection: $appPreferences.measurementUnits) {
                         Text(LocalizedStringKey("System"))
                             .tag(MeasurementUnitsPreference.system)
                         Text(LocalizedStringKey("Metric"))
@@ -134,6 +136,7 @@ struct SettingsSheetView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
+                    .tint(.secondary)
                     .environment(\.layoutDirection, appPreferences.layoutDirection)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -146,7 +149,7 @@ struct SettingsSheetView: View {
                     preferenceLabel("Date Format", icon: "calendar")
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Picker("", selection: $appPreferences.dateFormat) {
+                    Picker("Date Format", selection: $appPreferences.dateFormat) {
                         ForEach(AppDateFormatPreference.allCases) { preference in
                             dateFormatOption(preference)
                                 .tag(preference)
@@ -154,6 +157,7 @@ struct SettingsSheetView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
+                    .tint(.secondary)
                     .environment(\.layoutDirection, appPreferences.layoutDirection)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -166,7 +170,7 @@ struct SettingsSheetView: View {
                     preferenceLabel("Time Format", icon: "clock")
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Picker("", selection: $appPreferences.timeFormat) {
+                    Picker("Time Format", selection: $appPreferences.timeFormat) {
                         ForEach(AppTimeFormatPreference.allCases) { preference in
                             timeFormatOption(preference)
                                 .tag(preference)
@@ -174,6 +178,7 @@ struct SettingsSheetView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
+                    .tint(.secondary)
                     .environment(\.layoutDirection, appPreferences.layoutDirection)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -186,7 +191,7 @@ struct SettingsSheetView: View {
                     preferenceLabel("First Day of Week", icon: "calendar.day.timeline.left")
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Picker("", selection: $appPreferences.firstWeekday) {
+                    Picker("First Day of Week", selection: $appPreferences.firstWeekday) {
                         ForEach(FirstWeekdayPreference.allCases) { preference in
                             firstWeekdayOption(preference)
                                 .tag(preference)
@@ -194,6 +199,7 @@ struct SettingsSheetView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
+                    .tint(.secondary)
                     .environment(\.layoutDirection, appPreferences.layoutDirection)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -230,6 +236,7 @@ struct SettingsSheetView: View {
             preferenceIcon(icon)
 
             Text(title)
+                .foregroundStyle(Color.primary)
                 .font(.headline)
                 .lineLimit(2)
                 .minimumScaleFactor(1)

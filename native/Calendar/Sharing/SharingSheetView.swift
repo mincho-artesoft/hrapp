@@ -414,11 +414,10 @@ struct SharingSheetView: View {
                     Task { await pendingInvitationManager.refresh() }
                 }
             }
-            .alert(
-                "Unable to update invitation",
-                isPresented: pendingInvitationErrorIsPresented
+            .appDialog(
+                Text("Unable to update invitation"), isPresented: pendingInvitationErrorIsPresented
             ) {
-                Button("OK", role: .cancel) {
+                DialogAction("OK", role: .cancel) {
                     pendingInvitationErrorMessage = nil
                 }
             } message: {
@@ -977,16 +976,14 @@ private struct SharedEventAccessSheet: View {
                 Task { await loadRecipients() }
             }
             .interactiveDismissDisabled(isSaving)
-            .confirmationDialog(
-                "Remove Access?",
-                isPresented: removalDialogIsPresented,
-                titleVisibility: .visible,
+            .appDialog(
+                Text("Remove Access?"), isPresented: removalDialogIsPresented,
                 presenting: recipientPendingRemoval
             ) { recipient in
-                Button("Remove Access", role: .destructive) {
+                DialogAction("Remove Access", role: .destructive) {
                     removeAccess(from: recipient)
                 }
-                Button("Cancel", role: .cancel) {}
+                DialogAction("Cancel", role: .cancel) {}
             } message: { recipient in
                 Text(recipient.displayEmail)
             }
@@ -1094,9 +1091,9 @@ private struct SharedEventAccessSheet: View {
                     } label: {
                         HStack(spacing: 5) {
                             Text(recipient.access.title)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.secondary)
                             Image(systemName: "chevron.up.chevron.down")
-                                .font(.caption2.weight(.bold))
+                                .font(.caption2.weight(.semibold)).foregroundStyle(Color.secondary)
                         }
                         .font(.subheadline.weight(.semibold))
                         .frame(minWidth: 68, alignment: .trailing)

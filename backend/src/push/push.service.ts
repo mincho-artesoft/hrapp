@@ -11,6 +11,14 @@ type InvitationJob = {
   version: 1; id: string; kind: 'event' | 'calendar'; emailHash: string;
   ownerId: string; resourceId: string; createdAt: number;
 };
+type BookingJob = {
+  version:1; kind:'booking'; id:string; principalId:string; createdAt:number; expiresAt:number;
+  calendarId:string; requestId:string; title:string; body:string; mode:string; state:string;
+};
+type PushJob = InvitationJob | BookingJob;
+export function bookingPushState(r:{decision:string; start:string; end:string; proposal?:{id:string}; answeredProposal?:{id:string}}) {
+  return [r.decision,r.start,r.end,r.proposal?.id,r.answeredProposal?.id].join('|');
+}
 const normalize = (value: unknown) => String(value ?? '').trim().toLowerCase();
 const deviceKey = (id: string) => `push/devices/${id}.json`;
 const principalDevices = (id: string) => `principal/${id}/push-devices/`;
@@ -84,6 +92,15 @@ export class PushService {
       version: 1, id: randomUUID(), kind, emailHash: hashKey(normalize(email)),
       ownerId, resourceId, createdAt: Date.now(),
     };
+    await this.enqueueJob(job);
+  }
+
+  async enqueueBooking(data: Omit<BookingJob,'version'|'kind'|'id'|'createdAt'>) {
+    if (!this.configured) return;
+    await this.enqueueJob({...data, version:1, kind:'booking', id:randomUUID(), createdAt:Date.now()});
+  }
+
+  private async enqueueJob(job:PushJob) {
     if (process.env.PUSH_TRANSPORT === 'storage') {
       this.queue ??= new DurablePushQueue(this.store, item => this.dispatch(item));
       await this.queue.enqueue(job);
@@ -93,7 +110,20 @@ export class PushService {
   }
 
   /** Called only by the queue worker, never by a public HTTP route. */
-  async dispatch(job: InvitationJob): Promise<void> {
+  async dispatch(job: PushJob): Promise<void> {
+    if (job.kind === 'booking') {
+      if (job.version !== 1 || !/^[0-9a-f-]{36}$/i.test(job.id) || !/^[0-9a-f-]{36}$/i.test(job.calendarId)
+          || !Number.isFinite(job.expiresAt) || !job.principalId) throw new Error('Invalid booking push');
+      if (job.expiresAt <= Date.now()) return;
+      const calendar = await this.store.getJSON('booking-calendars/' + job.calendarId + '.json');
+      const booking = calendar?.requests.find((r:any) => r.id === job.requestId);
+      if (!booking || calendar.archived || job.principalId !== (job.mode === 'availability' ? calendar.owner : booking.guestId)
+          || job.state !== bookingPushState(booking)) return;
+      return this.deliver(job,job.principalId,{
+        aps:{alert:{title:job.title,body:job.body},sound:'default','thread-id':'cloud-calendars.bookings'},
+        bookingMode:job.mode,
+      },job.id);
+    }
     if (job.version !== 1 || !['event', 'calendar'].includes(job.kind)
         || !/^[0-9a-f-]{36}$/i.test(job.id) || !job.ownerId || !job.resourceId
         || !job.emailHash || !Number.isFinite(job.createdAt)) throw new Error('Invalid push job');
@@ -117,13 +147,17 @@ export class PushService {
       [job.kind === 'event' ? 'pendingEventInvitationID' : 'pendingCalendarInvitationID']: invitationId,
       cloudCalendarsPush: true,
     };
-    const deviceIndexes = await this.store.listKeys(principalDevices(index.principalId));
+    await this.deliver(job,index.principalId,payload,invitationId);
+  }
+
+  private async deliver(job:PushJob, principalId:string, payload:object, collapse:string) {
+    const deviceIndexes = await this.store.listKeys(principalDevices(principalId));
     const results = await Promise.allSettled(deviceIndexes.map(async (key) => {
       const pointer = await this.store.getJSON(key);
       if (!pointer?.installationId) return;
       const entry = await this.store.getJSONWithETag(deviceKey(pointer.installationId));
       const device = entry?.value;
-      if (!device?.enabled || device.principalId !== index.principalId) return;
+      if (!device?.enabled || device.principalId !== principalId) return;
       if (!(process.env.APNS_ALLOWED_ENVIRONMENTS ?? 'sandbox').split(',').includes(device.environment)) return;
       const receiptKey = `push/receipts/${job.id}/${hashKey(device.token)}.json`;
       const receipt = await this.store.getJSONWithETag(receiptKey);
@@ -136,7 +170,7 @@ export class PushService {
       if (!claimed) throw new Error('Concurrent delivery claim');
       let response;
       try {
-        response = await this.apns.send(device, payload, hashKey(`${job.kind}:${invitationId}`));
+        response = await this.apns.send(device, payload, hashKey(`${job.kind}:${collapse}`), job.kind === 'booking' ? job.expiresAt : undefined);
       } catch (error) {
         await this.store.putJSON(receiptKey, { leaseUntil: 0 });
         throw error;

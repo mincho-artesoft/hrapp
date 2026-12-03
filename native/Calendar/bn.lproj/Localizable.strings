@@ -1227,6 +1227,8 @@
 "Category" = "বিভাগ";
 "All categories" = "সব বিভাগ";
 "Show in booking search" = "বুকিং অনুসন্ধানে দেখান";
+"Description" = "বর্ণনা";
+"Automatically confirm bookings" = "স্বয়ংক্রিয়ভাবে বুকিং নিশ্চিত করুন";
 "Your booking calendar" = "আপনার বুকিং ক্যালেন্ডার";
 "No matching calendars." = "কোনও মিলযুক্ত ক্যালেন্ডার নেই।";
 
@@ -1400,3 +1402,16 @@
 
 "Upcoming" = "আসন্ন";
 "History" = "ইতিহাস";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "সারাদিনের তারিখ বা সময় অঞ্চল অবৈধ।";
+"Invalid all-day time slot." = "অবৈধ সারাদিনের সময় স্লট।";
+"Invalid confirmation setting." = "অবৈধ নিশ্চিতকরণ সেটিং।";
+"Invalid daily schedule." = "অবৈধ দৈনিক সময়সূচী।";
+"Invalid location." = "অবৈধ অবস্থান।";
+"Invalid map location." = "অবৈধ মানচিত্রের অবস্থান।";
+"Invalid repeat pattern or time zone." = "অবৈধ পুনরাবৃত্তি প্যাটার্ন বা সময় অঞ্চল।";
+"Invalid video call link." = "অবৈধ ভিডিও কল লিঙ্ক।";
+"The daily schedule must fit within one day." = "দৈনিক সময়সূচী এক দিনের মধ্যে মাপসই করা আবশ্যক.";
+
+"Sign in to book this time." = "এই সময় স্লট বুক করতে সাইন ইন করুন.";

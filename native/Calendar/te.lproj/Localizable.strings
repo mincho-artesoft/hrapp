@@ -1227,6 +1227,8 @@
 "Category" = "వర్గం";
 "All categories" = "అన్ని వర్గాలు";
 "Show in booking search" = "బుకింగ్ శోధనలో చూపించు";
+"Description" = "వివరణ";
+"Automatically confirm bookings" = "బుకింగ్‌లను ఆటోమేటిక్‌గా నిర్ధారించండి";
 "Your booking calendar" = "మీ బుకింగ్ క్యాలెండర్";
 "No matching calendars." = "సరిపోలే క్యాలెండర్‌లు లేవు.";
 
@@ -1400,3 +1402,16 @@
 
 "Upcoming" = "రాబోయేవి";
 "History" = "చరిత్ర";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "చెల్లని రోజంతా తేదీలు లేదా టైమ్ జోన్.";
+"Invalid all-day time slot." = "చెల్లని రోజంతా టైమ్ స్లాట్.";
+"Invalid confirmation setting." = "చెల్లని నిర్ధారణ సెట్టింగ్.";
+"Invalid daily schedule." = "చెల్లని రోజువారీ షెడ్యూల్.";
+"Invalid location." = "చెల్లని స్థానం.";
+"Invalid map location." = "మ్యాప్ స్థానం చెల్లదు.";
+"Invalid repeat pattern or time zone." = "చెల్లని పునరావృత నమూనా లేదా సమయ క్షేత్రం.";
+"Invalid video call link." = "చెల్లని వీడియో కాల్ లింక్.";
+"The daily schedule must fit within one day." = "రోజువారీ షెడ్యూల్ తప్పనిసరిగా ఒక రోజులో సరిపోతుంది.";
+
+"Sign in to book this time." = "ఈ సమయ స్లాట్‌ను బుక్ చేయడానికి సైన్ ఇన్ చేయండి.";

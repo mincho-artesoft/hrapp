@@ -55,6 +55,11 @@ const eventRoutes: Routes = LOCALES.flatMap((locale) => {
       data: { locale },
     },
     {
+      path: p('catalog'),
+      loadComponent: () => import('./pages/bookings-page/bookings-page.component').then(m => m.BookingsPageComponent),
+      data: { locale },
+    },
+    {
       path: p('calendar'),
       loadComponent: () => import('./pages/web-calendar-page/web-calendar-page.component').then((m) => m.WebCalendarPageComponent),
       data: { locale },

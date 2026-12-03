@@ -1,3 +1,4 @@
+import { CalendarLocalization, CalendarNativeTextPipe } from '../../core/calendar-localization';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -26,13 +27,22 @@ import {
 @Component({
   selector: 'app-platform-auth-card',
   standalone: true,
-  imports: [CommonModule, FormsModule, CalendarSymbolComponent],
+  imports: [CalendarNativeTextPipe, CommonModule, FormsModule, CalendarSymbolComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './platform-auth-card.component.html',
   styleUrl: './platform-auth-card.component.scss',
 })
 export class PlatformAuthCardComponent implements OnInit, OnDestroy {
   readonly api = inject(CalendarPlatformApiService);
+  private readonly localization = inject(CalendarLocalization);
+
+  private signInError(error: unknown, fallback: string) {
+    const message = error instanceof Error ? error.message : '';
+    return message && (this.localization.locale().startsWith('en') || this.localization.text(message) !== message)
+      ? message : fallback;
+  }
+
+  readonly localizedInfo = computed(() => this.localization.text(this.infoMsg()).replace('%s', () => '\u2068' + this.sentTo() + '\u2069'));
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   @Input() badgeText = 'Cloud Calendars Account';
@@ -62,6 +72,7 @@ export class PlatformAuthCardComponent implements OnInit, OnDestroy {
   readonly totpCode = signal('');
   readonly busy = signal(false);
   readonly errorMsg = signal<string | null>(null);
+  readonly sentTo = signal('');
   readonly infoMsg = signal<string | null>(null);
 
   readonly qrChallenge = signal<IosQrChallengeStartResponse | null>(null);
@@ -162,7 +173,7 @@ export class PlatformAuthCardComponent implements OnInit, OnDestroy {
       this.stopQrPolling();
       this.signedIn.emit(profile);
     } catch (e) {
-      this.errorMsg.set(e instanceof Error ? e.message : 'Invalid 6-digit Authenticator code.');
+      this.errorMsg.set(this.signInError(e, 'Invalid 6-digit Authenticator code.'));
     } finally {
       this.busy.set(false);
     }
@@ -180,7 +191,7 @@ export class PlatformAuthCardComponent implements OnInit, OnDestroy {
       if (e instanceof CalendarApiError && e.code === 'oauth_not_configured') {
         this.errorMsg.set('Sign in with Apple is currently unavailable.');
       } else {
-        this.errorMsg.set(e instanceof Error ? e.message : 'Apple sign-in failed.');
+        this.errorMsg.set(this.signInError(e, 'Apple sign-in failed.'));
       }
     } finally {
       this.busy.set(false);
@@ -203,7 +214,7 @@ export class PlatformAuthCardComponent implements OnInit, OnDestroy {
           'Enter your Gmail / Google Workspace address below to sign in instantly with a 6-digit verification code.',
         );
       } else {
-        this.errorMsg.set(e instanceof Error ? e.message : 'Google sign-in failed.');
+        this.errorMsg.set(this.signInError(e, 'Google sign-in failed.'));
       }
     } finally {
       this.busy.set(false);
@@ -226,7 +237,7 @@ export class PlatformAuthCardComponent implements OnInit, OnDestroy {
           'Enter your Microsoft / Outlook / Office 365 email below to sign in instantly with a 6-digit verification code.',
         );
       } else {
-        this.errorMsg.set(e instanceof Error ? e.message : 'Microsoft sign-in failed.');
+        this.errorMsg.set(this.signInError(e, 'Microsoft sign-in failed.'));
       }
     } finally {
       this.busy.set(false);
@@ -245,9 +256,10 @@ export class PlatformAuthCardComponent implements OnInit, OnDestroy {
     try {
       await this.api.requestEmailAuthCode(cleanEmail);
       this.step.set('code');
-      this.infoMsg.set(`We sent a 6-digit verification code to ${cleanEmail}.`);
+      this.sentTo.set(cleanEmail);
+      this.infoMsg.set('We sent a 6-digit verification code to %s.');
     } catch (e) {
-      this.errorMsg.set(e instanceof Error ? e.message : 'Could not send verification code.');
+      this.errorMsg.set(this.signInError(e, 'Could not send verification code.'));
     } finally {
       this.busy.set(false);
     }
@@ -270,7 +282,7 @@ export class PlatformAuthCardComponent implements OnInit, OnDestroy {
       this.stopQrPolling();
       this.signedIn.emit(profile);
     } catch (e) {
-      this.errorMsg.set(e instanceof Error ? e.message : 'Invalid or expired code.');
+      this.errorMsg.set(this.signInError(e, 'Invalid or expired code.'));
     } finally {
       this.busy.set(false);
     }
@@ -284,7 +296,7 @@ export class PlatformAuthCardComponent implements OnInit, OnDestroy {
       this.stopQrPolling();
       this.signedIn.emit(profile);
     } catch (e) {
-      this.errorMsg.set(e instanceof Error ? e.message : 'Could not initialize workspace.');
+      this.errorMsg.set(this.signInError(e, 'Could not initialize workspace.'));
     } finally {
       this.busy.set(false);
     }
@@ -292,6 +304,8 @@ export class PlatformAuthCardComponent implements OnInit, OnDestroy {
 
   backToEmail(): void {
     this.step.set('method');
+    this.infoMsg.set(null);
+    this.sentTo.set('');
     this.code.set('');
     this.errorMsg.set(null);
   }

@@ -115,6 +115,7 @@ export class ActiveLocaleService {
   });
   readonly calendarSection = computed(() => {
     const calendar = localePath(this.current(), '/calendar');
+    if (this.url() === localePath(this.current(), '/catalog')) return '/catalog';
     if (this.url() === calendar) return '/calendar';
     return this.url() === calendar + '/bookings' ? '/calendar/bookings' : null;
   });

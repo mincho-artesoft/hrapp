@@ -14,4 +14,6 @@ main {
 }
 
 /* Calendar sheets must cover the site header, not inherit main's lower stacking level. */
-main:has(app-web-calendar-page :is(.modal-backdrop,.native-backdrop,.weather-modal)){z-index:1001;}
+main:has(cc-dialog[open]),
+main:has(app-web-calendar-page :is(.modal-backdrop,.native-backdrop,.weather-modal)),
+main:has(.site-weather-preview .weather-modal) { z-index: 1001; }

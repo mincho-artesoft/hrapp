@@ -83,15 +83,13 @@ struct AppLocalCalendarEditView: View {
                         .disabled(calendarName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
-            .confirmationDialog(
-                LocalizedStringKey(calendar?.origin == .received ? "Remove Shared Calendar?" : "Delete Calendar?"),
-                isPresented: $showDeleteConfirmation,
-                titleVisibility: .visible
+            .appDialog(
+                Text(LocalizedStringKey(calendar?.origin == .received ? "Remove Shared Calendar?" : "Delete Calendar?")), isPresented: $showDeleteConfirmation
             ) {
-                Button(LocalizedStringKey(calendar?.origin == .received ? "Remove" : "Delete Calendar"), role: .destructive) {
+                DialogAction(LocalizedStringKey(calendar?.origin == .received ? "Remove" : "Delete Calendar"), role: .destructive) {
                     deleteCalendar()
                 }
-                Button("Cancel", role: .cancel) {}
+                DialogAction("Cancel", role: .cancel) {}
             }
         }
     }

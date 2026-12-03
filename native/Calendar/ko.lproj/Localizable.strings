@@ -1225,6 +1225,8 @@
 "Category" = "카테고리";
 "All categories" = "모든 카테고리";
 "Show in booking search" = "예약 검색에 표시";
+"Description" = "설명";
+"Automatically confirm bookings" = "예약 자동 확정";
 "Your booking calendar" = "내 예약 캘린더";
 "No matching calendars." = "일치하는 캘린더가 없습니다.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "예정된 예약";
 "History" = "기록";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "종일 날짜 또는 시간대가 잘못되었습니다.";
+"Invalid all-day time slot." = "종일 시간대가 잘못되었습니다.";
+"Invalid confirmation setting." = "확인 설정이 잘못되었습니다.";
+"Invalid daily schedule." = "일일 일정이 잘못되었습니다.";
+"Invalid location." = "위치가 잘못되었습니다.";
+"Invalid map location." = "지도 위치가 잘못되었습니다.";
+"Invalid repeat pattern or time zone." = "반복 패턴 또는 시간대가 잘못되었습니다.";
+"Invalid video call link." = "화상 통화 링크가 잘못되었습니다.";
+"The daily schedule must fit within one day." = "일일 일정은 하루 안에 맞아야 합니다.";
+
+"Sign in to book this time." = "이 시간대를 예약하려면 로그인하세요.";

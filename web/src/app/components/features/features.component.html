@@ -1,17 +1,17 @@
 <section class="features section" id="features">
   <div class="shell">
     <header class="features__head">
-      <p class="eyebrow" appReveal="fade">{{ copy().eyebrow }}</p>
-      <h2 class="section-title" appReveal="up" [revealDelay]="60">
+      <p class="eyebrow">{{ copy().eyebrow }}</p>
+      <h2 class="section-title">
         {{ copy().title[0] }}<br />
         <span class="grad-viole">{{ copy().title[1] }}</span>
       </h2>
-      <p class="section-lead" appReveal="up" [revealDelay]="130">{{ copy().lead }}</p>
+      <p class="section-lead">{{ copy().lead }}</p>
     </header>
 
     <div class="bento">
       <!-- ============================================ unified sources -->
-      <article class="card bento__tile bento__tile--wide" appReveal="zoom" appTilt [tiltMax]="5">
+      <article class="card bento__tile bento__tile--wide" appTilt [tiltMax]="5">
         <div class="tile__text">
           <h3>{{ copy().unified.title }}</h3>
           <p>{{ copy().unified.body }}</p>
@@ -37,33 +37,16 @@
       </article>
 
       <!-- ============================================ gestures -->
-      <article class="card bento__tile bento__tile--tall" appReveal="zoom" appTilt [tiltMax]="6">
+      <article class="card bento__tile bento__tile--tall">
         <div class="tile__text">
           <h3>{{ copy().gestures.title }}</h3>
           <p>{{ copy().gestures.body }}</p>
         </div>
 
-        <!-- A tiny, looping demonstration of the gesture -->
-        <div class="gesture" aria-hidden="true">
-          <div class="gesture__grid">
-            @for (h of [9,10,11,12,13,14]; track h) {
-              <span class="gesture__row"><em>{{ h }}:00</em></span>
-            }
-          </div>
-
-          <div class="gesture__event gesture__event--static">
-            <b>Standup</b>
-            <i>9:00 – 9:15</i>
-          </div>
-
-          <div class="gesture__event gesture__event--live">
-            <span class="gesture__handle gesture__handle--top"></span>
-            <b>Design review</b>
-            <i>3:00 PM – 4:00 PM</i>
-            <span class="gesture__handle gesture__handle--bottom"></span>
-          </div>
-
-          <span class="gesture__cursor"></span>
+        <div class="gesture" #gesture [attr.lang]="calendar.locale()" [attr.dir]="calendar.direction()">
+          <cc-detail-timeline class="feature-preview" [selected]="review()" [events]="events()"
+            [visibleWindow]="visibleWindow" [dark]="theme.theme() === 'dark'" timeZone="UTC"
+            [timeFormat]="calendar.preferences()['time'] || 'system'" />
         </div>
       </article>
 
@@ -71,7 +54,6 @@
       @for (t of smallTiles(); track t.title) {
         <article
           class="card bento__tile bento__tile--sm"
-          appReveal="zoom"
           appTilt
           [tiltMax]="7"
           [tiltLift]="12"

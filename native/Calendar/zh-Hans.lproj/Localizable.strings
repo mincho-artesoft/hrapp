@@ -1225,6 +1225,8 @@
 "Category" = "类别";
 "All categories" = "所有类别";
 "Show in booking search" = "在预约搜索中显示";
+"Description" = "描述";
+"Automatically confirm bookings" = "自动确认预订";
 "Your booking calendar" = "你的预约日历";
 "No matching calendars." = "没有匹配的日历。";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "即将到来";
 "History" = "历史记录";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "全天日期或时区无效。";
+"Invalid all-day time slot." = "全天时段无效。";
+"Invalid confirmation setting." = "确认设置无效。";
+"Invalid daily schedule." = "每日计划无效。";
+"Invalid location." = "位置无效。";
+"Invalid map location." = "地图位置无效。";
+"Invalid repeat pattern or time zone." = "重复模式或时区无效。";
+"Invalid video call link." = "视频通话链接无效。";
+"The daily schedule must fit within one day." = "每天的日程安排必须在一天之内。";
+
+"Sign in to book this time." = "登录以预订该时段。";

@@ -1225,6 +1225,8 @@
 "Category" = "類別";
 "All categories" = "所有類別";
 "Show in booking search" = "顯示於預約搜尋結果";
+"Description" = "描述";
+"Automatically confirm bookings" = "自動確認預訂";
 "Your booking calendar" = "你的預約行事曆";
 "No matching calendars." = "沒有符合的行事曆。";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "即將到來";
 "History" = "歷史記錄";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "全天日期或時區無效。";
+"Invalid all-day time slot." = "全天時段無效。";
+"Invalid confirmation setting." = "確認設定無效。";
+"Invalid daily schedule." = "每日計劃無效。";
+"Invalid location." = "位置無效。";
+"Invalid map location." = "地圖位置無效。";
+"Invalid repeat pattern or time zone." = "重複模式或時區無效。";
+"Invalid video call link." = "視訊通話連結無效。";
+"The daily schedule must fit within one day." = "每天的日程安排必須在一天之內。";
+
+"Sign in to book this time." = "登入以預訂該時段。";

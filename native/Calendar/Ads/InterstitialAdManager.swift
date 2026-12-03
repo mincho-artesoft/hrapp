@@ -80,7 +80,7 @@ final class InterstitialAdManager: NSObject, FullScreenContentDelegate, Observab
         guard let topVC = UIApplication.shared.topMostViewController,
               topVC.viewIfLoaded?.window != nil,
               !topVC.isBeingPresented, !topVC.isBeingDismissed,
-              !(topVC is UIAlertController) else {
+              !(topVC is UIAlertController), !(topVC is AppDialogController) else {
             print("⚠️ Could not find a view controller to present from")
             return
         }

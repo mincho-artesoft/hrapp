@@ -4,12 +4,15 @@
       <strong>{{ name }}</strong>
       @if (r.title) { <span>{{ r.title }}</span> }
       <span>{{ range(r) }}</span>
+      @if (r.calendarDescription) { <small class="booking-description" dir="auto">{{ r.calendarDescription }}</small> }
+      @if (r.description) { <small class="booking-description" dir="auto">{{ r.description }}</small> }
       @if (r.location) { <small>{{ r.location }}</small> }
       @if (r.videoCallURL) { <a [href]="r.videoCallURL" target="_blank" rel="noopener noreferrer">{{ 'Video Call' | nativeText }}</a> }
       @else if (r.hasVideoCall) { <small>{{ 'Video Call' | nativeText }}</small> }
       @if (r.proposal; as proposal) {
         <strong>{{ 'Proposed change' | nativeText }}</strong><span class="proposal-detail">{{ range(proposal) }}</span>
         @if (proposal.title) { <span class="proposal-detail">{{ proposal.title }}</span> }
+        @if (proposal.description) { <small class="booking-description" dir="auto">{{ proposal.description }}</small> }
         @if (proposal.location) { <span class="proposal-detail">{{ proposal.location }}</span> }
         @if (proposal.videoCallURL) { <a [href]="proposal.videoCallURL" target="_blank" rel="noopener noreferrer">{{ 'Video Call' | nativeText }}</a> }
         @else if (proposal.hasVideoCall) { <small>{{ 'Video Call' | nativeText }}</small> }
@@ -69,13 +72,13 @@
           <div class="native-form-row calendar-summary">
             <button class="calendar-open" type="button" [attr.aria-label]="c.title + ' · ' + ('Multi-day calendar view' | nativeText)" (click)="timelineRequested.emit(c.id)">
               <span class="calendar-glyph" aria-hidden="true"><cc-symbol name="calendar" [pointSize]="22" /></span>
-              <span class="details"><strong>{{ c.title }}</strong><small>{{ purpose(c) }}</small></span>
+              <span class="details"><strong>{{ c.title }}</strong>@if (c.calendarDescription) { <small class="booking-description preview" dir="auto">{{ c.calendarDescription }}</small> }<small>{{ purpose(c) }}</small></span>
             </button>
             <div class="calendar-actions">
-              <button type="button" [attr.aria-label]="'Edit Calendar' | nativeText" [title]="'Edit Calendar' | nativeText" (click)="edit(c)">
+              <button type="button" [attr.aria-label]="'Edit Calendar' | nativeText" (click)="edit(c)">
                 <cc-symbol [pointSize]="17" name="pencil" />
               </button>
-              <button type="button" [attr.aria-label]="'Share' | nativeText" [title]="'Share' | nativeText" (click)="share(c)">
+              <button type="button" [attr.aria-label]="'Share' | nativeText" (click)="share(c)">
                 <cc-symbol [pointSize]="17" name="square.and.arrow.up" />
               </button>
             </div>
@@ -104,7 +107,7 @@
   @if (message() && !sheet.open) { <p role="alert">{{ message() | nativeText }}</p> }
 </section>
 @if (timelineCalendar(); as c) {
-  <dialog #timesSheet aria-labelledby="available-times-title">
+  <cc-dialog #timesSheet aria-labelledby="available-times-title">
     <header class="native-sheet-header">
       <button type="button" class="round-button" [attr.aria-label]="'Close' | nativeText" (click)="timesSheet.close()">
         <cc-symbol name="xmark" [pointSize]="17" />
@@ -128,6 +131,7 @@
             <span class="status-marker details" [style.--status-color]="status[slotStatus(c, s)].color">
               @if (s.title) { <strong>{{ s.title }}</strong> }
               <span>{{ range(s) }}</span>
+              @if (s.description) { <small class="booking-description" dir="auto">{{ s.description }}</small> }
               @if (s.location) { <small>{{ s.location }}</small> }
               @if (s.videoCallURL) { <small>{{ 'Video Call' | nativeText }}</small> }
               @if (s.rule) {
@@ -137,8 +141,20 @@
           </button>
         }
       </div>
+      <section aria-labelledby="booking-calendar-history-title">
+        <h3 id="booking-calendar-history-title" class="group-heading">{{ 'History' | nativeText }}</h3>
+        <div class="native-form-group">
+          @for (r of timelineHistory(); track r.id) {
+            <div class="native-form-row request">
+              <ng-container [ngTemplateOutlet]="reservationRow" [ngTemplateOutletContext]="{ $implicit: r, name: participantName(r.guestName) }" />
+            </div>
+          } @empty {
+            <p class="native-form-row empty">{{ 'No bookings yet.' | nativeText }}</p>
+          }
+        </div>
+      </section>
     </div>
-  </dialog>
+  </cc-dialog>
 }
 <ng-template #typeRow>
   <button type="button" class="native-form-row type-option" [disabled]="busy()" (click)="typeSearch=''; choosingType=true">
@@ -147,7 +163,7 @@
     <cc-symbol class="disclosure" [pointSize]="12" name="chevron.forward" />
   </button>
 </ng-template>
-<dialog #sheet [class.booking-fullscreen]="panel()==='offer'"
+<cc-dialog #sheet [class.booking-fullscreen]="panel()==='offer'"
   aria-labelledby="bookings-sheet-title" (cancel)="onCancel($event)" (close)="sheetClosed()">
   @let subpage = !!locationDraft || choosingType || customRepeat;
   <header class="native-sheet-header">
@@ -193,11 +209,16 @@
     @case ('edit') {
       <div class="native-form-group">
         <label class="native-form-row"><input [attr.aria-label]="'Name'|nativeText" [placeholder]="'Name'|nativeText" [(ngModel)]="title" maxlength="200"></label>
+        <label class="native-form-row"><textarea class="description-editor" rows="2" maxlength="2000" [attr.aria-label]="'Description'|nativeText" [placeholder]="'Description'|nativeText" [(ngModel)]="calendarDescription"></textarea></label>
         <ng-container [ngTemplateOutlet]="typeRow" />
         @if(type==='Other'){<label class="native-form-row"><input [attr.aria-label]="'Custom type (optional)'|nativeText" [placeholder]="'Custom type (optional)'|nativeText" maxlength="100" [(ngModel)]="customType"></label>}
         <label class="native-form-row booking-visibility">
           <span>{{ 'Show in booking search' | nativeText }}</span>
           <input type="checkbox" role="switch" [(ngModel)]="listed">
+        </label>
+        <label class="native-form-row booking-visibility">
+          <span>{{ 'Automatically confirm bookings' | nativeText }}</span>
+          <input type="checkbox" role="switch" [(ngModel)]="autoConfirm">
         </label>
       </div>
       @if(editing) {
@@ -212,6 +233,7 @@
           <cc-event-title-location [(title)]="s.title" [location]="s.location || s.videoCallURL || ''" [allowsVideo]="true" [maxLength]="200"
             (editLocation)="locationDraft=s" (clearLocation)="s.location='';s.structuredLocation=undefined;s.videoCallURL=''" />
           <div class="native-form-group">
+            <label class="native-form-row"><textarea class="description-editor" rows="2" maxlength="2000" [attr.aria-label]="'Description'|nativeText" [placeholder]="'Description'|nativeText" [(ngModel)]="s.description"></textarea></label>
             <label class="native-form-row booking-visibility"><span>{{ 'All-day'|nativeText }}</span><input type="checkbox" role="switch" [ngModel]="s.allDay" (ngModelChange)="setAllDay(s,$event)"></label>
             <cc-date-time label="Starts" [showsTime]="!s.allDay" [(focus)]="dateFocus" [date]="s.date" [time]="s.start" [otherDate]="s.endDate" [otherTime]="s.end"
               [firstWeekday]="firstWeekday()" [timeFormat]="locale.preferences()['time'] || 'system'" (dateChange)="changeStart(s,$event,s.start)" (timeChange)="changeStart(s,s.date,$event)" />
@@ -267,6 +289,10 @@
           <input type="search" [attr.aria-label]="'Search by name, category, or link' | nativeText" [placeholder]="'Search by name, category, or link' | nativeText"
             [ngModel]="search()" [readOnly]="busy()" (ngModelChange)="updateSearch($event)" (keydown.enter)="updateSearch(search(), true)">
         </label>
+        <label class="native-form-row type-search"><cc-symbol name="mappin.and.ellipse" [pointSize]="17" />
+          <input type="search" maxlength="256" [attr.aria-label]="'Location' | nativeText" [placeholder]="'Location' | nativeText"
+            [ngModel]="venue()" [readOnly]="busy()" (ngModelChange)="changeVenue($event)">
+        </label>
         <div class="native-form-row booking-category">
           <cc-choice [rowLabel]="true" [label]="'Category' | nativeText" [options]="categories" [value]="category()"
             [disabled]="busy()" (valueChange)="setCategory($event)" />
@@ -276,8 +302,8 @@
       <h3 class="group-heading">{{ 'Booking calendars' | nativeText }}</h3>
       <div class="native-form-group">
         @for (item of results(); track item.id) {
-          <button type="button" class="native-form-row type-option" [disabled]="busy()" (click)="preview(item.id)">
-            <span class="details"><strong>{{ item.title }}</strong><small>{{ purpose(item) }} · {{ participantName(item.hostName) }}</small></span>
+          <button type="button" class="native-form-row type-option" [disabled]="busy()" (click)="preview(item.id,venue())">
+            <span class="details"><strong>{{ item.title }}</strong>@if (item.calendarDescription) { <small class="booking-description preview" dir="auto">{{ item.calendarDescription }}</small> }<small>{{ purpose(item) }} · {{ participantName(item.hostName) }}</small></span>
             <cc-symbol class="disclosure" name="chevron.forward" [pointSize]="12" />
           </button>
         }
@@ -295,41 +321,62 @@
       </div>
     }
     @case ('appointment') {
-      @if (inspected(); as appointment) {
-        <ng-container [ngTemplateOutlet]="guestRequest" [ngTemplateOutletContext]="{ $implicit:appointment }" />
+      @let appointment = inspected();
+      @if (store.error()) {
+        <p role="alert">{{ store.error() | nativeText }}</p>
+        <button class="native-form-row" (click)="store.refresh()">{{ 'Try Again' | nativeText }}</button>
+      } @else if (!store.loaded()) {
+        <cc-calendar-progress />
+      } @else if (appointment) {
+        @if (linkedHost(); as calendar) {
+          <h3>{{ calendar.title }}</h3>
+          <ng-container [ngTemplateOutlet]="hostRequest" [ngTemplateOutletContext]="{ $implicit:appointment, calendar }" />
+        } @else {
+          <ng-container [ngTemplateOutlet]="guestRequest" [ngTemplateOutletContext]="{ $implicit:appointment }" />
+        }
       } @else { <p>{{ 'No bookings yet.' | nativeText }}</p> }
     }
     @case ('offer') {
       @if (offer(); as calendar) {
         <cc-section-picker class="offer-modes" label="Calendar views" [columns]="2" [options]="offerModes" [value]="offerMode()" (valueChange)="offerMode.set($event)" />
         @if (offerMode()==='grid') {
-          <cc-guest-booking-grid [offer]="calendar" [firstWeekday]="firstWeekday()" [revision]="offerRevision()" [saving]="busy()" (reserve)="book($event)" />
+          <cc-guest-booking-grid [offer]="calendar" [venue]="offerVenue()" [firstWeekday]="firstWeekday()" [revision]="offerRevision()" [saving]="busy()" (reserve)="book($event)" />
         } @else {
           <div class="native-form-group">
             <div class="native-form-row"><strong>{{ calendar.title }}</strong></div>
             <div class="native-form-row">{{ purpose(calendar) }}</div>
+            @if (calendar.calendarDescription) { <div class="booking-description native-form-row" dir="auto">{{ calendar.calendarDescription }}</div> }
             <div class="native-form-row">{{ participantName(calendar.hostName) }}</div>
             @if (calendar.isOwner) { <div class="native-form-row value">{{ 'Your booking calendar' | nativeText }}</div> }
           </div>
           <h3 class="group-heading">{{ 'Available times' | nativeText }}</h3>
-          <div class="native-form-group">
-            @for (s of displaySlots(); track s.id) {
-              <div class="native-form-row row" [class.cancellable-slot]="s.myBookingId && !calendar.isOwner">
-                <div class="status-marker details" [style.--status-color]="isBusySlot(s) ? status.past.color : status.available.color">
-                  @if (isBusySlot(s)) { <strong>{{ (s.myBookingId ? 'My booking' : 'Busy') | nativeText }}</strong> } @else if (s.title) { <strong>{{ s.title }}</strong> }
-                  <span>{{ range(s) }}</span>
-                  @if (s.location) { <small>{{ s.location }}</small> }
-                  @if (s.hasVideoCall) { <small>{{ 'Video Call' | nativeText }}</small> }
-                </div>
-                @if (!calendar.isOwner && (!isBusySlot(s) || s.myBookingId)) {
-                  <cc-guest-booking-action [cancelling]="!!s.myBookingId" [detail]="slotDetail(calendar.title,s)" [busy]="busy()" (confirmed)="book(s)" />
+          @for (day of slotDays(); track day.key) {
+            <div class="slot-day">
+              <h4 class="day-title" [class.today]="day.today">{{ day.title }}</h4>
+              <div class="native-form-group">
+                @for (row of day.rows; track row.slot.id) {
+                  @let s = row.slot;
+                  <div class="native-form-row row" [class.cancellable-slot]="s.myBookingId && !calendar.isOwner">
+                    <div class="status-marker details" [style.--status-color]="isBusySlot(s) ? status.past.color : status.available.color">
+                      @if (isBusySlot(s)) { <strong>{{ (s.myBookingId ? 'My booking' : 'Busy') | nativeText }}</strong> } @else if (s.title) { <strong>{{ s.title }}</strong> }
+                      <span>{{ row.label }}</span>
+                      @if (s.description) { <small class="booking-description" dir="auto">{{ s.description }}</small> }
+                      @if (s.location) { <small>{{ s.location }}</small> }
+                      @if (s.hasVideoCall) { <small>{{ 'Video Call' | nativeText }}</small> }
+                    </div>
+                    @if (!calendar.isOwner && (!isBusySlot(s) || s.myBookingId)) {
+                      <cc-guest-booking-action [cancelling]="!!s.myBookingId" [detail]="slotDetail(calendar,s)" [busy]="busy()" (confirmed)="book(s)" />
+                    }
+                  </div>
                 }
               </div>
-            } @empty { <p class="native-form-row">{{ 'No available times.' | nativeText }}</p> }
-            @if (calendar.nextFrom) {
+            </div>
+          } @empty { <p class="native-form-row">{{ 'No available times.' | nativeText }}</p> }
+          @if (calendar.nextFrom) {
+            <div class="native-form-group">
               <button class="native-form-row action" [disabled]="busy()" (click)="moreTimes()">{{ 'More available times' | nativeText }}</button>
-            }
-          </div>
+            </div>
+          }
         }
       }
     }
@@ -337,7 +384,7 @@
   }
   @if (message()) { <p role="status">{{ message() | nativeText }}</p> }
   </div>
-</dialog>
+</cc-dialog>
 
 @if (decisionPrompt(); as choice) {
   <cc-calendar-action-sheet class="explicit-cancel" [heading]="choice.status === 'accepted' ? 'Accept' : 'Decline'"

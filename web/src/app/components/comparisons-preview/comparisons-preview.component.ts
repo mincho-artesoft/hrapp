@@ -2,18 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 
 import { COMPARISON_CARDS, ComparisonCardMeta } from '../../content/comparisons';
 import { ActiveLocaleService } from '../../core/active-locale.service';
-import { RevealDirective } from '../../core/reveal.directive';
 
 @Component({
   selector: 'app-comparisons-preview',
   standalone: true,
-  imports: [RevealDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isEnglish()) {
       <section id="compare" class="section cmp-preview" aria-labelledby="cmp-preview-title">
         <div class="shell">
-          <header class="cmp-preview__head" appReveal>
+          <header class="cmp-preview__head">
             <div class="cmp-preview__copy">
               <p class="eyebrow">Side-by-Side Matrices</p>
               <h2 id="cmp-preview-title" class="section-title">How Cloud Calendars Compares</h2>
@@ -31,12 +29,10 @@ import { RevealDirective } from '../../core/reveal.directive';
           </header>
 
           <div class="cmp-preview__grid">
-            @for (card of featured; track card.slug; let i = $index) {
+            @for (card of featured; track card.slug) {
               <a
                 class="card cmp-preview__card"
                 [href]="'/compare/' + card.slug + '/'"
-                appReveal="zoom"
-                [revealDelay]="i * 45"
               >
                 <div class="cmp-preview__top">
                   <span class="cmp-preview__badge" [attr.data-group]="card.group">{{ card.badge }}</span>
@@ -48,7 +44,7 @@ import { RevealDirective } from '../../core/reveal.directive';
             }
           </div>
 
-          <nav class="cmp-preview__directory" aria-label="More calendar comparisons" appReveal [revealDelay]="140">
+          <nav class="cmp-preview__directory" aria-label="More calendar comparisons">
             <p class="cmp-preview__dir-label">Explore all remaining comparison matrices:</p>
             <div class="cmp-preview__pills">
               @for (card of moreCards; track card.slug) {
@@ -59,7 +55,7 @@ import { RevealDirective } from '../../core/reveal.directive';
             </div>
           </nav>
 
-          <div class="cmp-preview__foot" appReveal [revealDelay]="180">
+          <div class="cmp-preview__foot">
             <a class="btn btn--primary" href="/compare/">
               <span>Open the Full 30-Page Comparisons Hub</span>
               <span aria-hidden="true">→</span>

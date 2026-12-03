@@ -29,6 +29,7 @@ struct BookingInterval: Codable, Identifiable {
     var start: String
     var end: String
     var title: String?
+    var description: String?
     var location: String?
     var structuredLocation: SharedEventLocation?
     var videoCallURL: String?
@@ -42,6 +43,7 @@ struct BookingInterval: Codable, Identifiable {
     var payload: [String: any Sendable] {
         var fields: [String: any Sendable] = ["id": id, "start": start, "end": end]
         fields["title"] = title
+        fields["description"] = description
         fields["timeZone"] = timeZone
         fields["rule"] = rule?.bookingPayload
         fields["hoursOfDay"] = hoursOfDay
@@ -85,7 +87,7 @@ enum BookingDecision: String { case accepted, declined }
 struct BookingAppointment: Codable, Identifiable {
     let id, slotId, start, end, guestName, hostName, calendarTitle, status: String
     var appointmentType, customType: String?
-    var title, location, calendarId: String?
+    var title, description, calendarDescription, location, calendarId: String?
     var structuredLocation: SharedEventLocation?
     var videoCallURL: String?
     var hasVideoCall: Bool?
@@ -93,7 +95,7 @@ struct BookingAppointment: Codable, Identifiable {
     var timeZone: String?
     var cancelledByGuest: Bool?
     var proposal: BookingInterval?
-    var interval: BookingInterval { .init(id: slotId, start: start, end: end, title: title, location: location, structuredLocation: structuredLocation, videoCallURL: videoCallURL, hasVideoCall: hasVideoCall, timeZone: timeZone, allDay: allDay) }
+    var interval: BookingInterval { .init(id: slotId, start: start, end: end, title: title, description: description, location: location, structuredLocation: structuredLocation, videoCallURL: videoCallURL, hasVideoCall: hasVideoCall, timeZone: timeZone, allDay: allDay) }
     var eventStatus: BookingEventStatus { BookingEventStatus(rawValue: status) ?? .unknown }
     var active: Bool { status == "pending" || status == "accepted" }
     var canCancel: Bool {
@@ -102,15 +104,23 @@ struct BookingAppointment: Codable, Identifiable {
     var displayedInterval: BookingInterval { proposal ?? interval }
     var isHistory: Bool { !active || cancelledByGuest == true || BookingInterval.date(displayedInterval.end) <= .now }
     var statusLabel: String { cancelledByGuest == true ? "Cancelled" : eventStatus.label }
-    var needsHostResponse: Bool { status == "pending" && proposal == nil && BookingInterval.date(end) > .now }
+    var needsHostResponse: Bool { status == "pending" && proposal == nil && !isHistory }
     var needsChangeResponse: Bool { active && proposal != nil && calendarId != nil }
+
+    static func history(in requests: [Self]) -> [Self] {
+        requests.filter(\.isHistory).sorted {
+            BookingInterval.date($0.displayedInterval.start) > BookingInterval.date($1.displayedInterval.start)
+        }
+    }
 }
 struct HostedBookingCalendar: Codable, Identifiable {
     var id = UUID().uuidString.lowercased()
     var title = ""
+    var calendarDescription: String?
     var appointmentType, customType: String?
     var revision = 0
     var listed: Bool?
+    var autoConfirm: Bool?
     var slots: [BookingInterval] = []
     var requests: [BookingAppointment] = []
 
@@ -141,11 +151,12 @@ private struct BookingData: Codable {
         }
     }
     var history: [BookingAppointment] {
-        appointments.filter(\.isHistory).sorted { $0.displayedInterval.start > $1.displayedInterval.start }
+        BookingAppointment.history(in: appointments)
     }
 }
 struct BookingOffer: Decodable, Identifiable {
     let id, title, hostName: String
+    let calendarDescription: String?
     let isOwner: Bool
     var slots: [BookingInterval]
     let appointmentType, customType: String?
@@ -157,6 +168,7 @@ struct BookingOffer: Decodable, Identifiable {
 }
 private struct BookingListing: Decodable, Identifiable {
     let id, title, hostName, appointmentType: String
+    let calendarDescription: String?
     let customType: String?
     let isOwner: Bool
 }
@@ -164,7 +176,7 @@ private struct BookingDirectoryPage: Decodable {
     let calendars: [BookingListing]
     let next: String?
 }
-private struct BookingReceipt: Decodable { let id: String; var revision: Int? }
+private struct BookingReceipt: Decodable { let id: String; var revision: Int?; var status: String? }
 
 enum BookingEventStatus: String {
     case available, pending, accepted, declined, past, unknown
@@ -233,9 +245,46 @@ private func bookingLink(_ id: String) -> URL {
     ])
 }
 
+/// The link selects a record in the signed-in workspace. It never grants access.
+struct BookingEmailLink: Identifiable {
+    let id = UUID()
+    let mode: BookingViewMode
+    let calendarID: String
+    let requestID: String
+
+    init?(url: URL) {
+        guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              parts.scheme == "cloudcalendars", parts.host == "booking",
+              parts.user == nil, parts.password == nil, parts.port == nil,
+              parts.path.isEmpty, let items = parts.queryItems else { return nil }
+        func value(_ name: String) -> String? {
+            let matches = items.filter { $0.name == name }
+            return matches.count == 1 ? matches.first?.value : nil
+        }
+        guard let mode = value("mode").flatMap(BookingViewMode.init(rawValue:)),
+              let calendar = value("calendar"), UUID(uuidString: calendar) != nil,
+              let request = value("request"), UUID(uuidString: request) != nil else { return nil }
+        self.mode = mode
+        calendarID = calendar.lowercased()
+        requestID = request.lowercased()
+    }
+
+    @MainActor func open() {
+        let store = BookingStore.shared
+        store.emailLink = self
+        UserDefaults.standard.set(mode.rawValue, forKey: BookingViewMode.preferenceKey)
+        #if os(iOS)
+        UserDefaults.standard.set(CalendarHeaderMode.bookings.rawValue, forKey: "selectedTabRoot")
+        NotificationCenter.default.post(name: .openBookingNotification, object: mode)
+        #endif
+        Task { await store.refresh() }
+    }
+}
+
 @MainActor
 private final class BookingStore: ObservableObject {
     static let shared = BookingStore()
+    @Published var emailLink: BookingEmailLink?
     @Published private var confirmed = BookingData()
     @Published private var freePreviews: [String: HostedBookingCalendar] = [:]
     private var freeWrites: [String: Task<Void, Error>] = [:]
@@ -413,13 +462,15 @@ private final class BookingStore: ObservableObject {
         }
     }
 
-    func mutate(_ path: String, method: String = "PUT", body: [String: any Sendable]? = nil) async throws {
+    @discardableResult
+    func mutate(_ path: String, method: String = "PUT", body: [String: any Sendable]? = nil) async throws -> String? {
         let session = try await CalendarFeedSession.current()
         if let id = path.split(separator: "/").first { try await freeWrites[String(id)]?.value }
         guard CalendarFeedSession.isCurrent(session) else { throw CancellationError() }
-        let _: BookingReceipt = try await CloudCalendarsAPI.bookingRequest(path, method: method, body: body, session: session)
+        let receipt: BookingReceipt = try await CloudCalendarsAPI.bookingRequest(path, method: method, body: body, session: session)
         guard CalendarFeedSession.isCurrent(session) else { throw CancellationError() }
         await refresh()
+        return receipt.status
     }
 }
 
@@ -443,13 +494,13 @@ struct BookingChangeNotice: View {
                         Image(systemName: "bell.fill").foregroundStyle(Color.appBlue)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Proposed change").font(CalendarTypography.headline)
-                            Text(verbatim: first.calendarTitle).font(CalendarTypography.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                            Text(verbatim: first.calendarTitle).font(CalendarTypography.subheadline).foregroundStyle(Color.secondary).lineLimit(1)
                         }
                         Spacer()
                         if store.data.pendingChanges.count > 1 {
                             Text(verbatim: localizedIntegerString(store.data.pendingChanges.count)).monospacedDigit()
                         }
-                        Image(systemName: "chevron.forward").font(CalendarTypography.caption).foregroundStyle(.secondary)
+                        Image(systemName: "chevron.forward").font(CalendarTypography.caption).foregroundStyle(Color.secondary)
                     }
                     .padding(.horizontal, 16).padding(.vertical, 6)
                     .frame(minHeight: 44).contentShape(Rectangle())
@@ -485,16 +536,21 @@ struct BookingHeaderAction: View {
                 else { newCalendar = HostedBookingCalendar() }
             } label: {
                 Label(title, systemImage: mode == .appointments ? "magnifyingglass" : "calendar.badge.plus")
+                    .foregroundStyle(Color.appBlue)
+                    #if os(macOS)
+                    .labelStyle(BookingHeaderMacLabelStyle())
+                    #else
                     .labelStyle(.titleAndIcon)
+                    #endif
                     .font(CalendarTypography.body)
                     .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 44, alignment: .leading)
                     .padding(.horizontal, 16)
                     .background(CalendarPalette.secondaryGroupedBackground, in: RoundedRectangle(cornerRadius: CalendarCorners.formSection))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(Color.appBlue)
             .help(Text(title))
             .appSheet(isPresented: $lookupOpen, onDismiss: {
                 if let selectedOffer, CalendarFeedSession.isCurrent(session) {
@@ -512,6 +568,18 @@ struct BookingHeaderAction: View {
         }
     }
 }
+
+#if os(macOS)
+/// Match the iOS label column so switching actions keeps the title in place.
+private struct BookingHeaderMacLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon.frame(width: 22, alignment: .leading)
+            configuration.title
+        }
+    }
+}
+#endif
 
 struct BookingsContent: View {
     let mode: BookingViewMode
@@ -549,11 +617,11 @@ private struct BookingDecisionPrompt {
 private extension View {
     func bookingDecisionConfirmation(_ selection: Binding<BookingDecisionPrompt?>,
                                      confirm: @escaping (BookingDecisionPrompt) -> Void) -> some View {
-        alert(Text(selection.wrappedValue?.title ?? "Bookings"), isPresented: Binding(
+        appDialog(Text(selection.wrappedValue?.title ?? "Bookings"), isPresented: Binding(
             get: { selection.wrappedValue != nil }, set: { if !$0 { selection.wrappedValue = nil } }
         ), presenting: selection.wrappedValue) { prompt in
-            Button(role: prompt.decision == .declined ? .destructive : nil) { confirm(prompt) } label: { Text(prompt.title) }
-            Button("Cancel", role: .cancel) {}
+            DialogAction(label: Text(prompt.title), role: prompt.decision == .declined ? .destructive : nil) { confirm(prompt) }
+            DialogAction("Cancel", role: .cancel) {}
         } message: { prompt in Text(verbatim: prompt.details) }
     }
 
@@ -562,16 +630,16 @@ private extension View {
                                         details: @escaping (Item) -> String,
                                         confirm: @escaping (Item) -> Void) -> some View {
         let isCancellation = selection.wrappedValue.map(cancelling) ?? false
-        return alert(isCancellation ? Text("Cancel booking") : Text("Book"),
+        return appDialog(isCancellation ? Text("Cancel booking") : Text("Book"),
                      isPresented: Binding(get: { selection.wrappedValue != nil },
                                           set: { if !$0 { selection.wrappedValue = nil } }),
                      presenting: selection.wrappedValue) { item in
             if isCancellation {
-                Button("Cancel booking", role: .destructive) { confirm(item) }
-                Button("Keep booking", role: .cancel) {}
+                DialogAction("Cancel booking", role: .destructive) { confirm(item) }
+                DialogAction("Keep booking", role: .cancel) {}
             } else {
-                Button("Book") { confirm(item) }
-                Button("Cancel", role: .cancel) {}
+                DialogAction("Book") { confirm(item) }
+                DialogAction("Cancel", role: .cancel) {}
             }
         } message: { item in Text(verbatim: details(item)) }
     }
@@ -615,7 +683,7 @@ private struct SignedInBookingsContent: View {
                     }
                     let source = entry.proposed ? request?.proposal : request?.interval
                     let slot = BookingInterval(id: entry.slotID, start: DeviceCalendarEvent.iso(entry.start), end: DeviceCalendarEvent.iso(entry.end),
-                        title: source?.title ?? base?.title, location: entry.location,
+                        title: source?.title ?? base?.title, description: source == nil ? base?.description : source?.description, location: entry.location,
                         structuredLocation: source == nil ? base?.structuredLocation : source?.structuredLocation,
                         videoCallURL: entry.videoCallURL, timeZone: entry.zone ?? base?.timeZone, allDay: entry.allDay)
                     slotTarget = .init(calendar: schedule, slot: slot, occurrence: true, reservation: request)
@@ -631,12 +699,11 @@ private struct SignedInBookingsContent: View {
                     }
                 }, onCreate: { interval, allDay in slotTarget = .init(calendar: schedule, initialAllDay: allDay, initialInterval: interval) })
                     .id(schedule.id)
-                    .confirmationDialog("Recurring Event", isPresented: Binding(
-                        get: { recurringMove != nil }, set: { if !$0 { recurringMove = nil } }),
-                        titleVisibility: .visible, presenting: recurringMove) { change in
-                        Button("This Event Only") { apply(change, future: false) }
-                        Button("All Future Events") { apply(change, future: true) }
-                        Button("Cancel", role: .cancel) { recurringMove = nil }
+                    .appDialog(Text("Recurring Event"), isPresented: Binding(
+                        get: { recurringMove != nil }, set: { if !$0 { recurringMove = nil } }), presenting: recurringMove) { change in
+                        DialogAction("This Event Only") { apply(change, future: false) }
+                        DialogAction("All Future Events") { apply(change, future: true) }
+                        DialogAction("Cancel", role: .cancel) { recurringMove = nil }
                     } message: { _ in Text("This event is part of a series. Update which events?") }
             } else {
                 VStack(spacing: 0) {
@@ -661,13 +728,43 @@ private struct SignedInBookingsContent: View {
             guard store.belongs(to: session), let id = request.calendarId else { return }
             store.decide(calendarID: id, requestID: request.id, decision: prompt.decision) { failure = $0 }
         }
+        .appSheet(item: $store.emailLink) { link in
+            BookingSheet(title: link.mode == .availability ? "Booking" : "My booking", leading: "Close",
+                         back: { store.emailLink = nil }) {
+                CalendarSharingForm {
+                    if let error = store.error {
+                        Text(verbatim: error)
+                        Button("Try Again") { Task { await store.refresh() } }
+                    } else if !store.belongs(to: session) || !store.loaded {
+                        ProgressView()
+                    } else if link.mode == .availability,
+                              let calendar = store.data.calendars.first(where: { $0.id == link.calendarID }),
+                              let request = calendar.requests.first(where: { $0.id == link.requestID }) {
+                        CalendarSharingSection(rows: true) {
+                            Text(verbatim: calendar.title)
+                            BookingHostRequestRow(calendarID: calendar.id, request: request) {
+                                store.emailLink = nil
+                                failure = $0
+                            }
+                        }
+                    } else if link.mode == .appointments,
+                              let request = store.data.appointments.first(where: {
+                                  $0.calendarId == link.calendarID && $0.id == link.requestID
+                              }) {
+                        CalendarSharingSection(rows: true) { BookingGuestRequestRow(request: request, session: session) }
+                    } else {
+                        Text("No bookings yet.").foregroundStyle(Color.secondary)
+                    }
+                }
+            }
+        }
         .appSheet(item: $inspecting) { selected in
             BookingSheet(title: "My booking", leading: "Close", back: { inspecting = nil }) {
                 CalendarSharingForm {
                     if let current = store.data.appointments.first(where: { $0.id == selected.id }) {
                         CalendarSharingSection(rows: true) { BookingGuestRequestRow(request: current, session: session) }
                     } else {
-                        Text("No bookings yet.").foregroundStyle(.secondary)
+                        Text("No bookings yet.").foregroundStyle(Color.secondary)
                     }
                 }
             }
@@ -683,23 +780,22 @@ private struct SignedInBookingsContent: View {
                 slotTarget = .init(calendar: schedule)
             }
         }
-        .confirmationDialog("Remove time slot?", isPresented: Binding(
-            get: { slotRemoval != nil }, set: { if !$0 { slotRemoval = nil } }),
-            titleVisibility: .visible, presenting: slotRemoval) { target in
+        .appDialog(Text("Remove time slot?"), isPresented: Binding(
+            get: { slotRemoval != nil }, set: { if !$0 { slotRemoval = nil } }), presenting: slotRemoval) { target in
             if target.recurring {
-                Button("This Event Only", role: .destructive) { remove(target, future: false) }
-                Button("All Future Events", role: .destructive) { remove(target, future: true) }
+                DialogAction("This Event Only", role: .destructive) { remove(target, future: false) }
+                DialogAction("All Future Events", role: .destructive) { remove(target, future: true) }
             } else {
-                Button("Delete", role: .destructive) { remove(target, future: false) }
+                DialogAction("Delete", role: .destructive) { remove(target, future: false) }
             }
-            Button("Cancel", role: .cancel) {}
+            DialogAction("Cancel", role: .cancel) {}
         }
         .onChange(of: timelineID) { recurringMove = nil; slotRemoval = nil; addingSlot = false }
         .onChange(of: mode) { timelineID = nil }
         .appSheet(item: $editing) { BookingCalendarEditor(calendar: $0) }
         .appSheet(item: $slotTarget) { target in BookingTimeEditor(calendar: target.calendar, original: target.slot, occurrence: target.occurrence, reservation: target.reservation, initialInterval: target.initialInterval, initialAllDay: target.initialAllDay) }
-        .alert("Bookings", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
-            Button("OK") { failure = nil }
+        .appDialog(Text("Bookings"), isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+            DialogAction("OK") { failure = nil }
         } message: { Text(verbatim: failure ?? "") }
     }
 
@@ -748,7 +844,7 @@ private struct SignedInBookingsContent: View {
             } else if !store.belongs(to: session) || !store.loaded {
                 ProgressView()
             } else if mode == .availability {
-                if store.data.calendars.isEmpty { Text("No booking calendars yet.").foregroundStyle(.secondary) }
+                if store.data.calendars.isEmpty { Text("No booking calendars yet.").foregroundStyle(Color.secondary) }
                 ForEach(store.data.calendars) { calendar in
                     CalendarSharingSection(rows: true) {
                         BookingCalendarCard(calendar: calendar, open: { timelineID = calendar.id }, edit: { editing = calendar })
@@ -760,7 +856,7 @@ private struct SignedInBookingsContent: View {
             } else {
                 let rows = myView == .history ? store.data.history : store.data.upcoming
                 if rows.isEmpty {
-                    Text(myView == .list ? LocalizedStringKey("Nothing upcoming") : "No bookings yet.").foregroundStyle(.secondary)
+                    Text(myView == .list ? LocalizedStringKey("Nothing upcoming") : "No bookings yet.").foregroundStyle(Color.secondary)
                 } else {
                     CalendarSharingSection(rows: true) {
                         ForEach(rows) { BookingGuestRequestRow(request: $0, session: session) }
@@ -800,7 +896,7 @@ private struct BookingGuestRequestRow: View {
                                          decline: { decision = .init(request: request, decision: .declined) })
             }
             Text(verbatim: bookingPurpose(request.appointmentType, request.customType) + " · " + bookingParticipantName(request.hostName))
-                .font(CalendarTypography.subheadline).foregroundStyle(.secondary)
+                .font(CalendarTypography.subheadline).foregroundStyle(Color.secondary)
             if !request.isHistory && request.canCancel && request.calendarId != nil {
                 CalendarEventRemovalButton(title: "Cancel booking") { cancelling = request }
             }
@@ -858,6 +954,33 @@ private struct BookingHostRequestRow: View {
     }
 }
 
+private struct BookingDescriptionField: View {
+    @Binding var text: String
+    var body: some View {
+        TextField("Description", text: $text, axis: .vertical)
+            #if os(macOS)
+            .appTextInputAlignment()
+            #endif
+            .textFieldStyle(.plain)
+            .lineLimit(2...6)
+            .accessibilityLabel(Text("Description"))
+            .onChange(of: text) { _, value in
+                guard value.utf16.count > 2000 else { return }
+                var limited = String(value.prefix(2000))
+                while limited.utf16.count > 2000 { limited.removeLast() }
+                text = limited
+            }
+    }
+}
+
+@ViewBuilder private func bookingDescription(_ text: String?, preview: Bool = false) -> some View {
+    if let text, !text.isEmpty {
+        Text(verbatim: text).font(CalendarTypography.subheadline).foregroundStyle(Color.secondary)
+            .multilineTextAlignment(.leading).lineLimit(preview ? 2 : nil)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 private struct BookingRequestSummary: View {
     let name: String
     let request: BookingAppointment
@@ -866,28 +989,31 @@ private struct BookingRequestSummary: View {
         HStack {
             VStack(alignment: .leading) {
                 Text(verbatim: name).font(CalendarTypography.headline)
+                bookingDescription(r.calendarDescription)
+                bookingDescription(r.description)
                 if let title = r.title, !title.isEmpty { Text(verbatim: title).font(CalendarTypography.subheadline) }
                 Text(verbatim: r.interval.label).font(CalendarTypography.subheadline)
-                if let location = r.location, !location.isEmpty { Text(verbatim: location).font(CalendarTypography.subheadline).foregroundStyle(.secondary) }
+                if let location = r.location, !location.isEmpty { Text(verbatim: location).font(CalendarTypography.subheadline).foregroundStyle(Color.secondary) }
                 bookingVideo(r.videoCallURL, available: r.hasVideoCall)
                 if let proposal = r.proposal {
                     Text("Proposed change").font(CalendarTypography.headline)
                     Text(verbatim: proposal.label)
                     if let title = proposal.title { Text(verbatim: title) }
+                    bookingDescription(proposal.description)
                     if let location = proposal.location { Text(verbatim: location) }
                     bookingVideo(proposal.videoCallURL, available: proposal.hasVideoCall)
                 }
             }
             .bookingStatusBar(r.eventStatus)
             Spacer()
-            Text(LocalizedStringKey(r.statusLabel)).font(CalendarTypography.caption.bold()).foregroundStyle(.secondary)
+            Text(LocalizedStringKey(r.statusLabel)).font(CalendarTypography.caption.bold()).foregroundStyle(Color.secondary)
         }
     }
     @ViewBuilder private func bookingVideo(_ value: String?, available: Bool?) -> some View {
         if let value, let url = URL(string: value), ["https", "http"].contains(url.scheme?.lowercased() ?? ""), url.host != nil {
             Link("Video Call", destination: url).font(CalendarTypography.subheadline)
         } else if available == true {
-            Text("Video Call").font(CalendarTypography.subheadline).foregroundStyle(.secondary)
+            Text("Video Call").font(CalendarTypography.subheadline).foregroundStyle(Color.secondary)
         }
     }
 }
@@ -907,9 +1033,10 @@ private struct BookingCalendarCard: View {
                         .background(CalendarPalette.tertiaryFill, in: RoundedRectangle(cornerRadius: 12))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(verbatim: calendar.title).font(CalendarTypography.headline)
+                        Text(verbatim: calendar.title).font(CalendarTypography.headline).foregroundStyle(Color.primary)
+                        bookingDescription(calendar.calendarDescription, preview: true)
                         Text(verbatim: bookingPurpose(calendar.appointmentType, calendar.customType))
-                            .font(CalendarTypography.subheadline).foregroundStyle(.secondary)
+                            .font(CalendarTypography.subheadline).foregroundStyle(Color.secondary)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
@@ -965,11 +1092,22 @@ struct BookingAvailabilitySheet: View {
                               VStack(alignment: .leading) {
                                 if let title = slot.title, !title.isEmpty { Text(verbatim: title).font(CalendarTypography.headline) }
                                 Text(verbatim: slot.label)
-                                if let location = slot.location { Text(verbatim: location).font(CalendarTypography.subheadline).foregroundStyle(.secondary) }
-                                if slot.videoCallURL != nil { Text("Video Call").font(CalendarTypography.subheadline).foregroundStyle(.secondary) }
-                                if let summary = slot.repeatSummary { Label { Text(verbatim: summary) } icon: { Image(systemName: "repeat") }.font(CalendarTypography.caption).foregroundStyle(.secondary) }
+                                bookingDescription(slot.description)
+                                if let location = slot.location { Text(verbatim: location).font(CalendarTypography.subheadline).foregroundStyle(Color.secondary) }
+                                if slot.videoCallURL != nil { Text("Video Call").font(CalendarTypography.subheadline).foregroundStyle(Color.secondary) }
+                                if let summary = slot.repeatSummary { Label { Text(verbatim: summary) } icon: { Image(systemName: "repeat") }.font(CalendarTypography.caption).foregroundStyle(Color.secondary) }
                               }.bookingStatusBar(calendar.status(for: slot)).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                             }.buttonStyle(.plain)
+                        }
+                    }
+                    CalendarSharingSection("History", rows: true) {
+                        let history = BookingAppointment.history(in: calendar.requests)
+                        if history.isEmpty {
+                            Text("No bookings yet.").foregroundStyle(Color.secondary)
+                        } else {
+                            ForEach(history) { request in
+                                BookingRequestSummary(name: bookingParticipantName(request.guestName), request: request)
+                            }
                         }
                     }
                 }
@@ -978,8 +1116,8 @@ struct BookingAvailabilitySheet: View {
         .appSheet(item: $slotTarget) { target in
             BookingTimeEditor(calendar: target.calendar, original: target.slot)
         }
-        .alert("Bookings", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
-            Button("OK") { failure = nil }
+        .appDialog(Text("Bookings"), isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+            DialogAction("OK") { failure = nil }
         } message: { Text(verbatim: failure ?? "") }
     }
 }
@@ -1067,7 +1205,7 @@ private extension SharedEventRecurrenceRule {
 private struct BookingTimeDraft: Identifiable {
     let id: String
     var start, end: Date
-    var title, location, videoCallURL: String
+    var title, description, location, videoCallURL: String
     var structuredLocation: SharedEventLocation?
     let zone: TimeZone
     var choice: BookingRepeat
@@ -1164,6 +1302,7 @@ private struct BookingTimeDraft: Identifiable {
     init(_ slot: BookingInterval) {
         id = slot.id
         title = slot.title ?? ""
+        description = slot.description ?? ""
         location = slot.location ?? ""
         videoCallURL = slot.videoCallURL ?? ""
         structuredLocation = slot.structuredLocation
@@ -1231,6 +1370,7 @@ private struct BookingTimeDraft: Identifiable {
         var result: [String: any Sendable] = ["id": id, "start": DeviceCalendarEvent.iso(start),
                                               "end": DeviceCalendarEvent.iso(end), "timeZone": zone.identifier]
         result["title"] = title
+        result["description"] = description
         result.merge(bookingVenue(location, structuredLocation, videoCallURL)) { _, new in new }
         result["allDay"] = allDay
         if hourStep == -1 && !allDay { result["dailyPattern"] = dailyPattern.payload } else { result["dailyPattern"] = NSNull() }
@@ -1296,15 +1436,19 @@ private struct BookingTypeRow: View {
     let open: () -> Void
 
     var body: some View {
+        let value = selection.isEmpty ? Text("Choose type") : Text(verbatim: bookingPurpose(selection, nil))
         Button(action: open) {
             HStack {
-                Text("Appointment type")
-                Spacer()
-                Text(verbatim: selection.isEmpty ? NSLocalizedString("Choose type", comment: "") : bookingPurpose(selection, nil))
-                    .foregroundStyle(.secondary)
-                Image(systemName: "chevron.forward").font(CalendarTypography.caption).foregroundStyle(.secondary)
+                Text("Appointment type").foregroundStyle(Color.primary)
+                Spacer(minLength: 8)
+                value.multilineTextAlignment(.trailing).foregroundStyle(Color.secondary)
+                Image(systemName: "chevron.forward").font(CalendarTypography.caption)
+                    .foregroundStyle(Color.secondary).accessibilityHidden(true)
             }.contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Appointment type"))
+        .accessibilityValue(value)
     }
 }
 
@@ -1334,7 +1478,7 @@ private struct BookingTypePicker: View {
     private var form: some View {
         CalendarSharingForm {
             CalendarSharingSection(rows: true) {
-                HStack { Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                HStack { Image(systemName: "magnifyingglass").foregroundStyle(Color.secondary)
                     TextField("Search appointment types", text: $search).textFieldStyle(.plain)
                 }
             }
@@ -1344,7 +1488,7 @@ private struct BookingTypePicker: View {
                 }
             }
             let groups = BookingTypeGroup.matching(search).filter { category.isEmpty || $0.title == category }
-            if groups.isEmpty { CalendarSharingSection { Text("No matching types").foregroundStyle(.secondary) } }
+            if groups.isEmpty { CalendarSharingSection { Text("No matching types").foregroundStyle(Color.secondary) } }
             ForEach(groups, id: \.title) { group in
                 CalendarSharingSection(LocalizedStringKey(group.title), rows: true) {
                     ForEach(group.types, id: \.self) { item in
@@ -1352,7 +1496,7 @@ private struct BookingTypePicker: View {
                             choose(item)
                         } label: {
                             HStack {
-                                Text(verbatim: bookingPurpose(item, nil))
+                                Text(verbatim: bookingPurpose(item, nil)).foregroundStyle(Color.primary)
                                 Spacer()
                                 if selection == item { Image(systemName: "checkmark").foregroundStyle(Color.appBlue) }
                             }.contentShape(Rectangle())
@@ -1370,9 +1514,11 @@ private struct BookingCalendarEditor: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var store = BookingStore.shared
     @State private var title: String
+    @State private var calendarDescription: String
     @State private var type: String
     @State private var customType: String
     @State private var listed: Bool
+    @State private var autoConfirm: Bool
     @State private var choosingType = false
     @State private var busy = false
     @State private var error: String?
@@ -1381,9 +1527,11 @@ private struct BookingCalendarEditor: View {
     init(calendar: HostedBookingCalendar) {
         self.calendar = calendar
         _title = State(initialValue: calendar.title)
+        _calendarDescription = State(initialValue: calendar.calendarDescription ?? "")
         _type = State(initialValue: calendar.appointmentType ?? (calendar.revision == 0 ? "" : "General appointment"))
         _customType = State(initialValue: calendar.customType ?? "")
         _listed = State(initialValue: calendar.listed ?? true)
+        _autoConfirm = State(initialValue: calendar.autoConfirm ?? false)
     }
     var body: some View {
         NavigationStack {
@@ -1403,19 +1551,29 @@ private struct BookingCalendarEditor: View {
         }
         .calendarSharingSheetSize()
         .disabled(busy).interactiveDismissDisabled(busy)
-        .confirmationDialog("Delete booking calendar?", isPresented: $confirming, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { persist(true) }
-            Button("Cancel", role: .cancel) {}
+        .appDialog(Text("Delete booking calendar?"), isPresented: $confirming) {
+            DialogAction("Delete", role: .destructive) { persist(true) }
+            DialogAction("Cancel", role: .cancel) {}
         }
     }
     private var editor: some View {
         CalendarSharingForm {
             CalendarSharingSection(rows: true) {
                 TextField("Name", text: $title).textFieldStyle(.plain)
+                BookingDescriptionField(text: $calendarDescription)
                 BookingTypeRow(selection: type) { choosingType = true }
                 if type == "Other" { TextField("Custom type (optional)", text: $customType).textFieldStyle(.plain) }
                 Toggle(isOn: $listed) {
                     Text("Show in booking search")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                #if os(macOS)
+                .toggleStyle(.switch)
+                .controlSize(.large)
+                #endif
+                Toggle(isOn: $autoConfirm) {
+                    Text("Automatically confirm bookings")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                 }
@@ -1441,7 +1599,9 @@ private struct BookingCalendarEditor: View {
                     var body: [String: any Sendable] = ["title": title]
                     body["revision"] = calendar.revision
                     body["appointmentType"] = type
+                    body["calendarDescription"] = calendarDescription
                     body["listed"] = listed
+                    body["autoConfirm"] = autoConfirm
                     body["customType"] = type == "Other" ? customType : ""
                     body["slots"] = calendar.slots.map(\.payload)
                     try await store.mutate("/" + calendar.id, body: body)
@@ -1519,9 +1679,9 @@ private struct BookingTimeEditor: View {
             } else { form }
         }
         .disabled(busy).interactiveDismissDisabled(busy)
-        .confirmationDialog("Remove time slot?", isPresented: $confirmRemove, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { persist(remove: true) }
-            Button("Cancel", role: .cancel) {}
+        .appDialog(Text("Remove time slot?"), isPresented: $confirmRemove) {
+            DialogAction("Remove", role: .destructive) { persist(remove: true) }
+            DialogAction("Cancel", role: .cancel) {}
         }
     }
     private var form: some View {
@@ -1536,6 +1696,7 @@ private struct BookingTimeEditor: View {
                     slot.structuredLocation = nil
                     slot.videoCallURL = ""
                 })
+            CalendarSharingSection(rows: true) { BookingDescriptionField(text: $slot.description) }
             BookingEventSection {
                     Toggle(isOn: Binding(get: { slot.allDay }, set: { slot.setAllDay($0); expanded = nil })) {
                         Text("All-day").frame(maxWidth: .infinity, alignment: .leading)
@@ -1576,7 +1737,7 @@ private struct BookingTimeEditor: View {
                         }
                     }
                     if !slot.validDailyHours {
-                        Text("Choose an interval that fits at least two non-overlapping slots in the day.").font(CalendarTypography.footnote).foregroundStyle(.secondary)
+                        Text("Choose an interval that fits at least two non-overlapping slots in the day.").font(CalendarTypography.footnote).foregroundStyle(Color.secondary)
                     }
                 }
                 if slot.hourStep == -1 { customScheduleRows }
@@ -1656,7 +1817,7 @@ private struct BookingTimeEditor: View {
             clockRow("Starts", id: pause.id.uuidString + "-start", minute: $pause.start)
             clockRow("Ends", id: pause.id.uuidString + "-end", minute: $pause.end, midnightEndsDay: true)
         }
-        if !slot.validDailyHours { Text("Check the daily schedule and breaks.").foregroundStyle(.secondary) }
+        if !slot.validDailyHours { Text("Check the daily schedule and breaks.").foregroundStyle(Color.secondary) }
     }
 
     private func minuteCount(_ title: LocalizedStringKey, value: Binding<Int>) -> some View {
@@ -1682,18 +1843,8 @@ private struct BookingTimeEditor: View {
                 let value = calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
                 minute.wrappedValue = midnightEndsDay && value == 0 ? 1440 : value
             })
-        #if os(macOS)
         CalendarDateTimePickerRow(title: title, id: id, selection: clock, showsDate: false, expanded: $expanded)
             .environment(\.timeZone, .gmt)
-        #else
-        HStack {
-            Text(title)
-            Spacer()
-            DatePicker(title, selection: clock, displayedComponents: .hourAndMinute)
-                .labelsHidden()
-                .environment(\.timeZone, .gmt)
-        }
-        #endif
     }
 
     private func persist(remove: Bool) {
@@ -1777,11 +1928,22 @@ private struct BookingLookupSheet: View {
         }
     }
 
-    @ViewBuilder private var categoryOptions: some View {
-        Text("All categories").tag("")
-        ForEach(BookingTypeGroup.catalog, id: \.title) { group in
-            Text(LocalizedStringKey(group.title)).tag(group.title)
+    private var categoryPicker: some View {
+        CalendarEventEditorMenuRow(title: "Category", displayValue: category.isEmpty ? Text("All categories") : Text(LocalizedStringKey(category))) {
+            categoryChoice("")
+            ForEach(BookingTypeGroup.catalog, id: \.title) { group in
+                categoryChoice(group.title)
+            }
         }
+    }
+
+    private func categoryChoice(_ key: String) -> some View {
+        let title = LocalizedStringKey(key.isEmpty ? "All categories" : key)
+        return Button { category = key } label: {
+            if category == key { Label(title, systemImage: "checkmark") }
+            else { Text(title) }
+        }
+        .accessibilityAddTraits(category == key ? .isSelected : [])
     }
 
     private var lookupPage: some View {
@@ -1789,17 +1951,13 @@ private struct BookingLookupSheet: View {
             CalendarSharingForm {
                 CalendarSharingSection(rows: true) {
                     HStack {
-                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        Image(systemName: "magnifyingglass").foregroundStyle(Color.secondary)
                         TextField("Search by name, category, or link", text: $search)
                             .textFieldStyle(.plain)
                             .onChange(of: search) { _, _ in openSearchLink() }
                             .onSubmit { openSearchLink(submitted: true) }
                     }
-                    #if os(macOS)
-                    AppPicker("Category", selection: $category) { categoryOptions }
-                    #else
-                    Picker("Category", selection: $category) { categoryOptions }.pickerStyle(.menu)
-                    #endif
+                    categoryPicker
                     BookingTypeRow(selection: appointmentType) { choosingType = true }
                 }
                 CalendarSharingSection("Booking calendars", rows: true) {
@@ -1808,12 +1966,13 @@ private struct BookingLookupSheet: View {
                         Button { requestedID = item.id } label: {
                             HStack {
                                 VStack(alignment: .leading) {
-                                    Text(verbatim: item.title).font(CalendarTypography.headline)
+                                    Text(verbatim: item.title).font(CalendarTypography.headline).foregroundStyle(Color.primary)
+                                    bookingDescription(item.calendarDescription, preview: true)
                                     Text(verbatim: bookingPurpose(item.appointmentType, item.customType) + " · " + bookingParticipantName(item.hostName))
-                                        .font(CalendarTypography.subheadline).foregroundStyle(.secondary)
+                                        .font(CalendarTypography.subheadline).foregroundStyle(Color.secondary)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.forward").font(CalendarTypography.caption).foregroundStyle(.secondary)
+                                Image(systemName: "chevron.forward").font(CalendarTypography.caption).foregroundStyle(Color.secondary)
                             }.contentShape(Rectangle())
                         }.buttonStyle(.plain)
                     }
@@ -1821,7 +1980,7 @@ private struct BookingLookupSheet: View {
                     else if let directoryError {
                         Text(verbatim: directoryError).foregroundStyle(.red)
                         Button("Try Again") { attempt += 1 }
-                    } else if results.isEmpty { Text("No matching calendars.").foregroundStyle(.secondary) }
+                    } else if results.isEmpty { Text("No matching calendars.").foregroundStyle(Color.secondary) }
                 }
                 if let error { Text(verbatim: error).foregroundStyle(.red) }
             }
@@ -1918,13 +2077,13 @@ struct BookingOfferScreen: View {
                     ]])
                     .frame(maxWidth: 400).padding(.horizontal).padding(.vertical, 6)
                     if let error { Text(verbatim: error).foregroundStyle(.red).padding(.horizontal) }
-                    if let confirmation { Text(verbatim: confirmation).foregroundStyle(.secondary) }
+                    if let confirmation { Text(verbatim: confirmation).foregroundStyle(Color.secondary) }
                     if multiDay { calendarGrid } else { list }
                 }
             }.page
         }
         .guestBookingConfirmation(selection: $selection, cancelling: { $0.myBookingId != nil },
-                                  details: { [offer.title, $0.title, $0.label, $0.location].compactMap { $0 }.joined(separator: "\n") },
+                                  details: { [offer.title, offer.calendarDescription, $0.title, $0.description, $0.label, $0.location].compactMap { $0 }.joined(separator: "\n") },
                                   confirm: submit)
         .task(id: "\(multiDay)-\(range.firstDay.timeIntervalSinceReferenceDate)-\(range.dates.count)-\(refresh)-\(scenePhase == .active)") {
             guard multiDay, scenePhase == .active else { return }
@@ -1948,9 +2107,10 @@ struct BookingOfferScreen: View {
         CalendarSharingForm {
             CalendarSharingSection(rows: true) {
                 Text(verbatim: offer.title).font(CalendarTypography.headline)
+                bookingDescription(offer.calendarDescription)
                 Text(verbatim: bookingPurpose(offer.appointmentType, offer.customType))
                 Text(verbatim: bookingParticipantName(offer.hostName))
-                if offer.isOwner { Text("Your booking calendar").foregroundStyle(.secondary) }
+                if offer.isOwner { Text("Your booking calendar").foregroundStyle(Color.secondary) }
             }
             CalendarSharingSection("Available times", rows: true) {
                 if offer.displaySlots.isEmpty { Text("No available times.") }
@@ -1962,8 +2122,9 @@ struct BookingOfferScreen: View {
                                 else if slot.isBusy { Text("Busy").font(CalendarTypography.headline) }
                                 else if let title = slot.title { Text(verbatim: title).font(CalendarTypography.headline) }
                                 Text(verbatim: slot.label)
-                                if let location = slot.location { Text(verbatim: location).font(CalendarTypography.subheadline).foregroundStyle(.secondary) }
-                                if slot.hasVideoCall == true { Text("Video Call").font(CalendarTypography.subheadline).foregroundStyle(.secondary) }
+                                bookingDescription(slot.description)
+                                if let location = slot.location { Text(verbatim: location).font(CalendarTypography.subheadline).foregroundStyle(Color.secondary) }
+                                if slot.hasVideoCall == true { Text("Video Call").font(CalendarTypography.subheadline).foregroundStyle(Color.secondary) }
                             }
                             .bookingStatusBar(slot.isBusy ? .unknown : .available)
                             Spacer()
@@ -2058,8 +2219,9 @@ struct BookingOfferScreen: View {
                     try await BookingStore.shared.mutate(path + id + "/cancel")
                     confirmation = NSLocalizedString("Cancelled", comment: "") + " · " + slot.label
                 } else {
-                    try await BookingStore.shared.mutate(path + UUID().uuidString.lowercased(), body: ["slotId":slot.id])
-                    confirmation = NSLocalizedString("Pending", comment: "") + " · " + slot.label
+                    let status = try await BookingStore.shared.mutate(path + UUID().uuidString.lowercased(), body: ["slotId":slot.id])
+                    let label = status == "accepted" ? NSLocalizedString("Accepted", comment: "") : NSLocalizedString("Pending", comment: "")
+                    confirmation = label + " · " + slot.label
                 }
             } catch { self.error = error.localizedDescription }
             refresh += 1

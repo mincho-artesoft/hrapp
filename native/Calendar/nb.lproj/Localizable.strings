@@ -1225,6 +1225,8 @@
 "Category" = "Kategori";
 "All categories" = "Alle kategorier";
 "Show in booking search" = "Vis i bestillingssøk";
+"Description" = "Beskrivelse";
+"Automatically confirm bookings" = "Bekreft bestillinger automatisk";
 "Your booking calendar" = "Din bestillingskalender";
 "No matching calendars." = "Ingen samsvarende kalendere.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Kommende";
 "History" = "Historikk";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Ugyldige heldagsdatoer eller tidssone.";
+"Invalid all-day time slot." = "Ugyldig heldagstidsluke.";
+"Invalid confirmation setting." = "Ugyldig bekreftelsesinnstilling.";
+"Invalid daily schedule." = "Ugyldig dagsplan.";
+"Invalid location." = "Ugyldig plassering.";
+"Invalid map location." = "Ugyldig kartplassering.";
+"Invalid repeat pattern or time zone." = "Ugyldig gjentakelsesmønster eller tidssone.";
+"Invalid video call link." = "Ugyldig videoanropslink.";
+"The daily schedule must fit within one day." = "Dagsplanen må passe innen én dag.";
+
+"Sign in to book this time." = "Logg på for å bestille denne tidsluken.";

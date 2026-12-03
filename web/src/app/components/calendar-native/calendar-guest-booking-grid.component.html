@@ -1,7 +1,17 @@
-<div class="navigation">
-  @if (offer(); as calendar) { <strong>{{calendar.title}}</strong> }
+<div class="navigation" [class.public]="!!publicSlots()">
+  @if (publicSlots()) {
+    <button class="step" [attr.aria-label]="'Previous period'|nativeText" [disabled]="first()<=today" (click)="movePeriod(-1)">
+      <cc-symbol name="chevron.backward" [pointSize]="16" />
+    </button>
+  } @else { @if (offer(); as calendar) { <strong>{{calendar.title}}</strong> } }
   @if(first()) {
     <cc-range-picker [start]="first()" [end]="last()" [firstWeekday]="firstWeekday()" (chooseRange)="changeRange($event)" />
+  }
+  @if (publicSlots()) {
+    <button class="step" [attr.aria-label]="'Next period'|nativeText" (click)="movePeriod(1)">
+      <cc-symbol name="chevron.forward" [pointSize]="16" />
+    </button>
+    <button class="today" (click)="setDay(today)">{{ 'Today' | nativeText }}</button>
   }
 </div>
 @if (selected(); as s) {
@@ -12,7 +22,10 @@
   <p role="alert">{{error() | nativeText}} <button (click)="attempt.set(attempt()+1)">{{'Try Again' | nativeText}}</button></p>
 } @else if (!page() && !appointments()) { <cc-calendar-progress /> }
 @else {
-  <div class="scroll" [style.--columns]="count()" [attr.aria-label]="'Multi-day calendar view' | nativeText">
+  @if (publicSlots() && !hasAllDay() && !hasTimedSlots()) {
+    <p class="empty" role="status">{{ 'No available times.' | nativeText }}</p>
+  }
+  <div class="scroll" [style.--columns]="count()" role="region" [attr.aria-label]="'Multi-day calendar view' | nativeText">
     <div class="heading grid"><span></span>
       @for (c of columns(); track c.key) { <strong [class.today]="c.key===today">{{dayFormat()(c.day)}}</strong> }
       @if (hasAllDay()) {
@@ -20,7 +33,7 @@
         @for (c of columns(); track c.key) {
           <div class="allday">
             @for (s of c.allDay; track s.id) {
-              <button type="button" class="block" [class.busy]="busy(s)" [style.--accent]="color(s)" [disabled]="disabled(s)" (click)="select(s,$event)">{{name(s)}}</button>
+              <button type="button" class="block" aria-haspopup="dialog" [attr.aria-label]="name(s)+' · '+dayFormat()(c.day)+' · '+time(s)" [class.busy]="busy(s)" [style.--accent]="color(s)" [disabled]="disabled(s)" (click)="select(s,$event)">{{name(s)}}</button>
             }
           </div>
         }
@@ -31,7 +44,7 @@
       @for (c of columns(); track c.key) {
         <div class="day">
           @for (b of c.blocks; track b.id) {
-            <button type="button" class="block" [class.busy]="busy(b.data)" [style.--accent]="color(b.data)" [disabled]="disabled(b.data)"
+            <button type="button" class="block" aria-haspopup="dialog" [class.busy]="busy(b.data)" [style.--accent]="color(b.data)" [disabled]="disabled(b.data)"
               [attr.aria-label]="name(b.data)+' · '+dayFormat()(c.day)+' · '+time(b.data)"
               [style.inset-inline-start.%]="b.leftPct" [style.width.%]="b.widthPct" [style.z-index]="b.depth+1"
               [style.top.px]="(b.startMinutes-hours()[0]*60)*56/60" [style.height.px]="(b.endMinutes-b.startMinutes)*56/60"

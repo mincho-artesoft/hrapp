@@ -1225,6 +1225,8 @@
 "Category" = "קטגוריה";
 "All categories" = "כל הקטגוריות";
 "Show in booking search" = "הצגה בחיפוש יומני הזמנות";
+"Description" = "תיאור";
+"Automatically confirm bookings" = "אישור הזמנות אוטומטי";
 "Your booking calendar" = "יומן ההזמנות שלך";
 "No matching calendars." = "לא נמצאו יומנים תואמים.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "הזמנות קרובות";
 "History" = "היסטוריה";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "תאריכים או אזור זמן לא חוקיים של כל היום.";
+"Invalid all-day time slot." = "משבצת זמן לא חוקית של כל היום.";
+"Invalid confirmation setting." = "הגדרת אישור לא חוקית.";
+"Invalid daily schedule." = "לוח זמנים יומי לא חוקי.";
+"Invalid location." = "מיקום לא חוקי.";
+"Invalid map location." = "מיקום מפה לא חוקי.";
+"Invalid repeat pattern or time zone." = "דפוס חוזר או אזור זמן לא חוקי.";
+"Invalid video call link." = "קישור לא חוקי לשיחת וידאו.";
+"The daily schedule must fit within one day." = "לוח הזמנים היומי חייב להתאים תוך יום אחד.";
+
+"Sign in to book this time." = "היכנס כדי להזמין משבצת זמן זו.";

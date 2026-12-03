@@ -856,20 +856,19 @@ final class AppLocalEventDescriptor: EventDescriptor {
         func apply(_ span: EKSpan) {
             do { try commit(span) }
             catch {
-                let alert = UIAlertController(title: nil, message: error.localizedDescription, preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+                let alert = AppDialogController(title: nil, message: error.localizedDescription)
+                alert.add(NSLocalizedString("OK", comment: ""))
                 controller?.present(alert, animated: true)
             }
             reload()
         }
         guard isLocalSeries else { apply(.thisEvent); return }
         reload()
-        let alert = UIAlertController(title: NSLocalizedString("Recurring Event", comment: ""),
-            message: NSLocalizedString("This event is part of a series. Update which events?", comment: ""), preferredStyle: .actionSheet)
-        alert.addAction(UIAlertAction(title: NSLocalizedString("This Event Only", comment: ""), style: .default) { _ in apply(.thisEvent) })
-        alert.addAction(UIAlertAction(title: NSLocalizedString("All Future Events", comment: ""), style: .default) { _ in apply(.futureEvents) })
-        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
-        alert.popoverPresentationController?.sourceView = controller?.view
+        let alert = AppDialogController(title: NSLocalizedString("Recurring Event", comment: ""),
+            message: NSLocalizedString("This event is part of a series. Update which events?", comment: ""))
+        alert.add(NSLocalizedString("This Event Only", comment: "")) { apply(.thisEvent) }
+        alert.add(NSLocalizedString("All Future Events", comment: "")) { apply(.futureEvents) }
+        alert.add(NSLocalizedString("Cancel", comment: ""), role: .cancel)
         controller?.present(alert, animated: true)
     }
 

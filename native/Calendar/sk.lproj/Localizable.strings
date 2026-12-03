@@ -1227,6 +1227,8 @@
 "Category" = "Kategória";
 "All categories" = "Všetky kategórie";
 "Show in booking search" = "Zobraziť vo vyhľadávaní rezervácií";
+"Description" = "Opis";
+"Automatically confirm bookings" = "Automaticky potvrdzovať rezervácie";
 "Your booking calendar" = "Váš rezervačný kalendár";
 "No matching calendars." = "Žiadne zodpovedajúce kalendáre.";
 
@@ -1400,3 +1402,16 @@
 
 "Upcoming" = "Nadchádzajúce";
 "History" = "História";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Neplatné celodenné dátumy alebo časové pásmo.";
+"Invalid all-day time slot." = "Neplatný celodenný časový úsek.";
+"Invalid confirmation setting." = "Neplatné nastavenie potvrdenia.";
+"Invalid daily schedule." = "Neplatný denný rozvrh.";
+"Invalid location." = "Neplatná poloha.";
+"Invalid map location." = "Neplatná poloha na mape.";
+"Invalid repeat pattern or time zone." = "Neplatný vzor opakovania alebo časové pásmo.";
+"Invalid video call link." = "Neplatný odkaz na videohovor.";
+"The daily schedule must fit within one day." = "Denný rozvrh sa musí zmestiť do jedného dňa.";
+
+"Sign in to book this time." = "Prihláste sa a rezervujte si tento časový úsek.";

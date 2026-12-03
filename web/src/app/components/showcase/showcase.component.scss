@@ -6,7 +6,7 @@
   position: relative;
   /* Roughly three quarters of a viewport of scroll per step. A full
      viewport each felt like the page had stopped responding. */
-  height: calc((var(--steps) * 0.55 + 0.4) * 100vh);
+  height: calc((var(--steps) * 0.55 + 0.4) * 100svh);
 }
 
 .showcase__sticky {
@@ -66,22 +66,9 @@
 
 .panel {
   grid-area: 1 / 1;
-  opacity: 0;
   visibility: hidden;
-  transform: translate3d(0, 26px, 0);
-  filter: blur(8px);
-  transition:
-    opacity 0.6s var(--ease-out),
-    transform 0.75s var(--ease-out),
-    filter 0.6s var(--ease-out),
-    visibility 0.6s;
 
-  &.is-active {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    filter: none;
-  }
+  &.is-active { visibility: visible; }
 }
 
 .panel__kicker {
@@ -144,21 +131,10 @@
     color: var(--ink-2);
     border: 1px solid var(--hair-strong);
     background: var(--control-bg);
-    opacity: 0;
-    transform: translateY(10px);
-
-    .panel.is-active & {
-      animation: bullet-in 0.55s var(--ease-out) forwards;
-      animation-delay: calc(0.28s + var(--i) * 0.08s);
-    }
-
     svg { width: 14px; height: 14px; color: var(--aurora-2); }
   }
 }
 
-@keyframes bullet-in {
-  to { opacity: 1; transform: none; }
-}
 
 /* ---------------------------------------------------------------
    Step rail
@@ -272,12 +248,9 @@
   transform-origin: 50% 50%;
   backface-visibility: hidden;
   cursor: pointer;
-  /* transform and opacity are written per frame by the component. This
-     transition is only here to smooth the jump when a cover or a rail step
-     is clicked — during a scroll each frame supersedes it. */
-  transition:
-    transform 0.3s var(--ease-out),
-    opacity 0.3s var(--ease-out);
+  /* The scroll position already supplies each frame. Interpolating again makes
+     the old cover cross the new one after their stacking order has changed. */
+  &:not(:first-child) { visibility: hidden; }
 
   /* Scoped to the section being on screen — see the IntersectionObserver.
      Five promoted layers is a real amount of GPU memory to hold while the
@@ -307,10 +280,7 @@
   .showcase__panels { display: block; }
   .panel {
     grid-area: auto;
-    opacity: 1;
     visibility: visible;
-    transform: none;
-    filter: none;
     margin-bottom: 3rem;
   }
   /* The carousel is laid out once and then left alone — see `layout(0)` in

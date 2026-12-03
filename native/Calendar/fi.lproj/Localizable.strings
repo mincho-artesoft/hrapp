@@ -1225,6 +1225,8 @@
 "Category" = "Luokka";
 "All categories" = "Kaikki luokat";
 "Show in booking search" = "Näytä varausten haussa";
+"Description" = "Kuvaus";
+"Automatically confirm bookings" = "Vahvista varaukset automaattisesti";
 "Your booking calendar" = "Oma varauskalenterisi";
 "No matching calendars." = "Vastaavia kalentereita ei löytynyt.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Tulevat";
 "History" = "Historia";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Virheelliset koko päivän päivämäärät tai aikavyöhyke.";
+"Invalid all-day time slot." = "Virheellinen koko päivän aikaväli.";
+"Invalid confirmation setting." = "Virheellinen vahvistusasetus.";
+"Invalid daily schedule." = "Virheellinen päiväohjelma.";
+"Invalid location." = "Virheellinen sijainti.";
+"Invalid map location." = "Virheellinen sijainti kartalla.";
+"Invalid repeat pattern or time zone." = "Virheellinen toistokuvio tai aikavyöhyke.";
+"Invalid video call link." = "Virheellinen videopuhelulinkki.";
+"The daily schedule must fit within one day." = "Päiväohjelman tulee mahtua yhteen päivään.";
+
+"Sign in to book this time." = "Varaa tämä aika kirjautumalla sisään.";

@@ -1222,6 +1222,8 @@
 "Category" = "Categoría";
 "All categories" = "Todas las categorías";
 "Show in booking search" = "Mostrar en la búsqueda de reservas";
+"Description" = "Descripción";
+"Automatically confirm bookings" = "Confirmar reservas automáticamente";
 "Your booking calendar" = "Tu calendario de reservas";
 "No matching calendars." = "No se encontraron calendarios.";
 
@@ -1395,3 +1397,16 @@
 
 "Upcoming" = "Próximas";
 "History" = "Historial";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Fechas de todo el día o zona horaria no válidas.";
+"Invalid all-day time slot." = "Franja horaria no válida para todo el día.";
+"Invalid confirmation setting." = "Configuración de confirmación no válida.";
+"Invalid daily schedule." = "Horario diario no válido.";
+"Invalid location." = "Ubicación no válida.";
+"Invalid map location." = "Ubicación en el mapa no válida.";
+"Invalid repeat pattern or time zone." = "Patrón de repetición o zona horaria no válidos.";
+"Invalid video call link." = "Enlace de videollamada no válido.";
+"The daily schedule must fit within one day." = "El horario diario debe ajustarse a un día.";
+
+"Sign in to book this time." = "Inicia sesión para reservar este horario.";

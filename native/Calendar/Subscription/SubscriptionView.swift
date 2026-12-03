@@ -70,10 +70,10 @@ struct SubscriptionView: View {
             alertMessage = localizedFormat(NSLocalizedString("You need an active %@ plan to access this section.", comment: ""), category.title)
             showPlanAlert = true
         }
-        .alert("Plan Required", isPresented: $showPlanAlert) { Button("OK", role: .cancel) {} } message: { Text(alertMessage) }
-        .alert("Subscriptions", isPresented: Binding(get: { manager.restorationAlertMessage != nil },
+        .appDialog(Text("Plan Required"), isPresented: $showPlanAlert) { DialogAction("OK", role: .cancel) {} } message: { Text(alertMessage) }
+        .appDialog(Text("Subscriptions"), isPresented: Binding(get: { manager.restorationAlertMessage != nil },
                                                      set: { if !$0 { manager.restorationAlertMessage = nil } })) {
-            Button("OK", role: .cancel) { manager.restorationAlertMessage = nil }
+            DialogAction("OK", role: .cancel) { manager.restorationAlertMessage = nil }
         } message: { Text(manager.restorationAlertMessage ?? "") }
         #if os(iOS)
         .appSheet(item: $presentedURL) { url in SafariView(url: url) }

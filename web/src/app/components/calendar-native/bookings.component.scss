@@ -1,3 +1,4 @@
+@use 'booking-days';
 @use './event-form' as eventForm;
 
 :host {
@@ -94,9 +95,6 @@ strong { font-size: 17px; font-weight: 600; }
 .calendar-glyph cc-symbol { width: 22px; color: var(--cal-text); }
 .calendar-actions { display: flex; flex: none; }
 .calendar-actions button { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
-@media (hover: hover) {
-  .calendar-open:hover strong { color: var(--cal-blue); }
-}
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .native-form-row.request { align-items: stretch; flex-direction: column; gap: 5px; }
 .status, .repeat { color: var(--cal-muted); font-size: 12px; }
@@ -104,7 +102,7 @@ strong { font-size: 17px; font-weight: 600; }
 .repeat { display: flex; align-items: center; gap: 6px; }
 .inline-action { min-height: 44px; flex-shrink: 0; }
 
-dialog {
+cc-dialog {
   margin: auto;
   padding: 0;
   width: min(650px, calc(100% - 40px));
@@ -119,8 +117,7 @@ dialog {
   box-shadow: 0 20px 80px #0005;
   font: inherit;
 }
-dialog[open] { display: flex; flex-direction: column; }
-dialog::backdrop { background: #0006; }
+cc-dialog[open] { display: flex; flex-direction: column; }
 .native-sheet-header .round-button { color: white; background: var(--cal-blue); }
 .native-sheet-header .round-button:disabled {
   opacity: 1;
@@ -145,11 +142,11 @@ dialog::backdrop { background: #0006; }
 .native-form-row .disclosure, .native-form-row.type-search cc-symbol { color: var(--cal-muted); }
 
 :host-context(.ios-layout) {
-  dialog { width: min(600px, calc(100% - 40px)); height: min(720px, calc(100dvh - 48px)); }
+  cc-dialog { width: min(600px, calc(100% - 40px)); height: min(720px, calc(100dvh - 48px)); }
 }
 
 @mixin compact-sheet {
-  dialog {
+  cc-dialog {
     width: 100%;
     height: calc(100dvh - 32px);
     margin: auto 0 0;
@@ -162,7 +159,7 @@ dialog::backdrop { background: #0006; }
   :host-context(.ios-layout) { @include compact-sheet; }
 }
 
-:host dialog.booking-fullscreen {
+:host cc-dialog.booking-fullscreen {
   inset: 0;
   margin: 0;
   width: 100%;
@@ -240,7 +237,7 @@ dialog::backdrop { background: #0006; }
 .break-heading cc-symbol { color: var(--cal-red, #ff453a); }
 
 .offer-modes {max-width:400px; width:100%; margin:0 auto 12px}
-:host dialog.booking-fullscreen .sheet-body.guest-grid-body {
+:host cc-dialog.booking-fullscreen .sheet-body.guest-grid-body {
   display:flex; flex-direction:column; padding:6px 0 env(safe-area-inset-bottom);
   .offer-modes {width:calc(100% - 24px); margin-bottom:6px}
   p[role=status] {padding:6px 12px}
@@ -276,4 +273,27 @@ dialog::backdrop { background: #0006; }
   border-start-start-radius: 0;
   border-start-end-radius: 0;
   border-block-start: 1px solid var(--cal-line);
+}
+
+.description-editor {
+  width: 100%;
+  min-width: 0;
+  padding-block: 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  resize: vertical;
+}
+.booking-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.booking-description.preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }

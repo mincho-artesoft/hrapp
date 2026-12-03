@@ -1227,6 +1227,8 @@
 "Category" = "வகை";
 "All categories" = "அனைத்து வகைகளும்";
 "Show in booking search" = "முன்பதிவுத் தேடலில் காட்டு";
+"Description" = "விவரக்குறிப்பு";
+"Automatically confirm bookings" = "முன்பதிவுகளைத் தானாக உறுதிப்படுத்தவும்";
 "Your booking calendar" = "உங்கள் முன்பதிவு நாட்காட்டி";
 "No matching calendars." = "பொருந்தும் நாட்காட்டிகள் இல்லை.";
 
@@ -1400,3 +1402,16 @@
 
 "Upcoming" = "வரவிருப்பவை";
 "History" = "வரலாறு";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "தவறான நாள் முழுவதும் தேதிகள் அல்லது நேர மண்டலம்.";
+"Invalid all-day time slot." = "தவறான நாள் நேர ஸ்லாட்.";
+"Invalid confirmation setting." = "தவறான உறுதிப்படுத்தல் அமைப்பு.";
+"Invalid daily schedule." = "தவறான தினசரி அட்டவணை.";
+"Invalid location." = "தவறான இடம்.";
+"Invalid map location." = "தவறான வரைபட இடம்.";
+"Invalid repeat pattern or time zone." = "தவறான ரிப்பீட் பேட்டர்ன் அல்லது நேர மண்டலம்.";
+"Invalid video call link." = "தவறான வீடியோ அழைப்பு இணைப்பு.";
+"The daily schedule must fit within one day." = "தினசரி அட்டவணை ஒரு நாளுக்குள் பொருந்த வேண்டும்.";
+
+"Sign in to book this time." = "இந்த நேர ஸ்லாட்டை முன்பதிவு செய்ய உள்நுழையவும்.";

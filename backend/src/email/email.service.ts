@@ -1,3 +1,4 @@
+import type { BookingNotice } from '../booking/booking-notice';
 import { Injectable } from '@nestjs/common';
 import { SESv2Client, SendEmailCommand, Attachment } from '@aws-sdk/client-sesv2';
 import QRCode from 'qrcode';
@@ -372,13 +373,35 @@ export class EmailService {
     return this.shell(body);
   }
 
-  async bookingChange(to: string, calendar: string, original: {start:string; end:string}, proposed: {start:string; end:string; title?:string; location?:string}, zone?: string) {
-    const when = (value: {start:string; end:string}) => this.esc(this.fmtWhen(value.start, value.end, zone));
-    const details = [proposed.title, proposed.location].filter(Boolean).map(value => this.esc(value)).join(' · ');
-    const html = this.shell(`<h2>Booking change proposed</h2><p>The owner of ${this.esc(calendar)} has proposed a change to your booking.</p>
-      <p>Current time: ${when(original)}<br>Proposed time: ${when(proposed)}</p><p>${details}</p>
-      <p>Accept to keep the new appointment, or decline to release the time.</p>${this.button(this.SITE_URL+'/calendar/bookings/?bookingResponse=1','Review in My bookings')}`);
-    await this.sendEmail(to, 'Booking change proposed', html);
+  bookingCard(n: BookingNotice): string {
+    const landing = new URL('/open/booking/', this.SITE_URL);
+    landing.search = new URLSearchParams({bookingMode:n.mode, lang:n.language}).toString();
+    // Keep record identifiers out of HTTP requests to the public landing page.
+    if (n.calendarId && n.requestId) {
+      landing.hash = new URLSearchParams({calendar:n.calendarId, request:n.requestId}).toString();
+    }
+    const url = landing.href;
+    const rows = [this.detailRow('👤', n.participant), this.detailRow('🗓', n.when)];
+    const description = (text:string) => `<div dir="auto" style="margin-top:8px;font-size:15px;line-height:1.45;overflow-wrap:anywhere">${this.esc(text).replace(/\r?\n/g,'<br>')}</div>`;
+    if (n.proposed) rows.push(this.detailRow('🗓', n.proposed));
+    if (n.location) rows.push(this.detailRow('📍', n.location));
+    return `<div lang="${n.language}" dir="${n.rtl ? 'rtl' : 'ltr'}" style="padding:12px 0 24px">
+      <h2 style="text-align:center;color:#fff">${this.esc(n.heading)}</h2>
+      ${n.calendarDescription ? `<strong dir="auto">${this.esc(n.title)}</strong>${description(n.calendarDescription)}` : ''}
+      <div style="margin-top:14px">${this.eventBlock(n.calendarDescription && n.slotTitle ? n.slotTitle : [n.title,n.slotTitle].filter(Boolean).join(' · '), rows.join(''))}</div>
+      ${n.slotDescription ? description(n.slotDescription) : ''}
+      <div style="text-align:center;margin-top:18px">${this.button(url,n.action)}</div></div>`;
+  }
+
+  async bookingNotification(to:string, notice:BookingNotice) {
+    const title = notice.title.replace(/[\r\n\0]/g,' ').slice(0,120);
+    await this.sendEmail(to, notice.heading + ' · ' + title, this.shell(this.bookingCard(notice)));
+  }
+
+  bookingPreview(title:string, notices:BookingNotice[]) {
+    return this.shell(`<h1 style="text-align:center">${this.esc(title)}</h1>` + notices.map(n =>
+      this.bookingCard(n) + `<div style="padding:14px;background:#262c36;border-radius:16px;margin-bottom:30px">
+      <small>Cloud Calendars · Push</small><br><strong>${this.esc(n.heading)}</strong><br>${this.esc(n.detail)}</div>`).join(''));
   }
 
   /**

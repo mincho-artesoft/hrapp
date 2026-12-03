@@ -1,4 +1,6 @@
+import { BookingNotifications } from './booking/booking-notifications';
 import { EmailRelayController } from './email/email-relay.controller';
+import { PublicBookingsController } from './booking/public-bookings.controller';
 import { BookingCalendarsController } from './booking/booking-calendars.controller';
 import { Module } from '@nestjs/common';
 import { CoreModule } from './core/core.module';
@@ -22,8 +24,10 @@ import { WebPlatformService } from './booking/web-platform.service';
     SharedEventController,
     WebPlatformController,
     BookingCalendarsController,
+    PublicBookingsController,
   ],
   providers: [
+    BookingNotifications,
     CalendarService,
     MeService,
     SharedEventService,

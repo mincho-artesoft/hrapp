@@ -1,5 +1,6 @@
+import { CalendarDialogComponent } from './calendar-dialog.component';
 import { NgTemplateOutlet, TitleCasePipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from "@angular/core";
 import { CalendarNativeTextPipe } from "../../core/calendar-localization";
 import { CalendarNativeService } from "../../core/calendar-native.service";
 import { CalendarPlatformApiService } from "../../core/calendar-platform-api.service";
@@ -11,7 +12,7 @@ type Provider = "apple" | "google" | "microsoft";
 @Component({
   selector: "cc-calendar-account",
   standalone: true,
-  imports: [CalendarNativeTextPipe, CalendarSymbolComponent, CalendarProgressComponent, NgTemplateOutlet, TitleCasePipe],
+  imports: [CalendarDialogComponent, CalendarNativeTextPipe, CalendarSymbolComponent, CalendarProgressComponent, NgTemplateOutlet, TitleCasePipe],
   templateUrl: "./calendar-account.component.html",
   styleUrl: "./calendar-account.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,7 +20,7 @@ type Provider = "apple" | "google" | "microsoft";
 export class CalendarAccountComponent {
   readonly api = inject(CalendarPlatformApiService);
   private readonly sharing = inject(CalendarNativeService);
-  private readonly sheet = viewChild.required<ElementRef<HTMLDialogElement>>("sheet");
+  private readonly sheet = viewChild.required<CalendarDialogComponent>("sheet");
   readonly providers: readonly Provider[] = ["apple", "google", "microsoft"];
   readonly busy = signal(false);
   readonly signingIn = signal(false);
@@ -28,16 +29,7 @@ export class CalendarAccountComponent {
   open(trigger: HTMLButtonElement): void {
     this.error.set("");
     trigger.focus({ preventScroll: true });
-    this.sheet().nativeElement.showModal();
-  }
-
-  dismissBackdrop(event: MouseEvent): void {
-    const dialog = this.sheet().nativeElement;
-    if (event.target !== dialog) return;
-    const { left, right, top, bottom } = dialog.getBoundingClientRect();
-    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
-      dialog.close();
-    }
+    this.sheet().show();
   }
 
   identity(provider: Provider) {

@@ -28,7 +28,7 @@ struct CalendarSharingSection<Content: View>: View {
         #if os(macOS)
         VStack(alignment: .leading, spacing: 8) {
             if let title {
-                Text(title).font(CalendarTypography.footnote).foregroundStyle(.secondary).padding(.horizontal, 16)
+                Text(title).font(CalendarTypography.footnote).foregroundStyle(Color.secondary).padding(.horizontal, 16)
             }
             if rows {
                 // Form supplies these row insets and separators on iOS. Keep the
@@ -60,7 +60,7 @@ struct CalendarSharingSection<Content: View>: View {
         }
         #else
         Section(content: content) {
-            if let title { Text(title) }
+            if let title { Text(title).foregroundStyle(Color.secondary) }
         } footer: {
             if let footer { Text(footer) }
         }
@@ -125,16 +125,16 @@ struct CalendarSharingAccessPicker: View {
                 }
             }
         } label: { valueLabel }
-        .accessibilityLabel("Access")
+        .accessibilityLabel("Access").accessibilityValue(Text(selection.title))
         #endif
     }
 
     private var valueLabel: some View {
         HStack(spacing: 5) {
-            Text(selection.title).foregroundStyle(.secondary)
+            Text(selection.title).foregroundStyle(Color.secondary)
             Image(systemName: "chevron.up.chevron.down")
-                .font(CalendarTypography.caption2.weight(.bold))
-                .foregroundStyle(.appBlue)
+                .font(CalendarTypography.caption2.weight(.semibold))
+                .foregroundStyle(Color.secondary)
         }
         .font(CalendarTypography.subheadline.weight(.semibold))
         .fixedSize()

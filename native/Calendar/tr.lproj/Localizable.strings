@@ -1225,6 +1225,8 @@
 "Category" = "Kategori";
 "All categories" = "Tüm kategoriler";
 "Show in booking search" = "Rezervasyon aramasında göster";
+"Description" = "Açıklama";
+"Automatically confirm bookings" = "Rezervasyonları otomatik olarak onayla";
 "Your booking calendar" = "Rezervasyon takviminiz";
 "No matching calendars." = "Eşleşen takvim bulunamadı.";
 
@@ -1398,3 +1400,16 @@
 
 "Upcoming" = "Yaklaşanlar";
 "History" = "Geçmiş";
+
+/* Booking validation */
+"Invalid all-day dates or time zone." = "Geçersiz tüm gün tarihleri veya saat dilimi.";
+"Invalid all-day time slot." = "Geçersiz tüm gün zaman aralığı.";
+"Invalid confirmation setting." = "Geçersiz onay ayarı.";
+"Invalid daily schedule." = "Geçersiz günlük program.";
+"Invalid location." = "Geçersiz konum.";
+"Invalid map location." = "Geçersiz harita konumu.";
+"Invalid repeat pattern or time zone." = "Geçersiz tekrarlama modeli veya saat dilimi.";
+"Invalid video call link." = "Geçersiz video görüşmesi bağlantısı.";
+"The daily schedule must fit within one day." = "Günlük program bir güne sığmalıdır.";
+
+"Sign in to book this time." = "Bu zaman aralığını ayırtmak için oturum açın.";

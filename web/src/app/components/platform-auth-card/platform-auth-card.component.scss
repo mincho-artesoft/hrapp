@@ -2,6 +2,7 @@
 
 :host {
   display: block;
+  overflow-wrap: anywhere;
   width: 100%;
   max-width: 780px;
   margin-inline: auto;
@@ -82,11 +83,14 @@
 /* Two-column compact split on desktop when iOS QR is enabled */
 .auth-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.15rem;
+
+  > * { min-width: 0; }
 
   &--split {
     @media (min-width: 700px) {
-      grid-template-columns: 1.08fr 1fr;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
       gap: 1.35rem;
       align-items: center;
     }
@@ -186,6 +190,7 @@
 }
 
 .auth-form {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -197,6 +202,7 @@
 }
 
 .auth-field {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -241,6 +247,7 @@
 }
 
 .auth-submit {
+  white-space: normal;
   width: 100%;
   min-height: 40px;
   padding: 0.55rem 1rem;
@@ -292,6 +299,7 @@
 }
 
 .ios-mode-tabs {
+  min-width: 0;
   display: inline-flex;
   padding: 2px;
   border-radius: 8px;

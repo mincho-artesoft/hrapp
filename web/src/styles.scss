@@ -269,7 +269,7 @@ $hidden-scrollbars: ".hide-scroll-indicators", ":is(html, body):has(app-web-cale
     border-radius: 99px;
     border: 2px solid var(--void);
   }
-  &::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+  &:where(:not(app-web-calendar-page *, app-header.calendar-workspace *))::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
 }
 
 #{$hidden-scrollbars} {
@@ -279,32 +279,6 @@ $hidden-scrollbars: ".hide-scroll-indicators", ":is(html, body):has(app-web-cale
     width: 0;
     height: 0;
   }
-}
-
-/* ------------------------------------------------------------
-   4. Clean Reveal-on-scroll
------------------------------------------------------------- */
-[data-reveal] {
-  opacity: 0;
-  transform: translate3d(0, 16px, 0);
-  transition:
-    opacity 0.55s var(--ease-out),
-    transform 0.65s var(--ease-out);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-[data-reveal='zoom']   { transform: translate3d(0, 16px, 0) scale(0.98); }
-[data-reveal='left']   { transform: translate3d(-20px, 0, 0); }
-[data-reveal='right']  { transform: translate3d(20px, 0, 0); }
-[data-reveal='rotate'] { transform: translate3d(0, 20px, 0); }
-[data-reveal='fade']   { transform: none; }
-
-[data-reveal].is-revealed {
-  opacity: 1;
-  transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-reveal] { opacity: 1; transform: none; }
 }
 
 /* ------------------------------------------------------------
@@ -374,7 +348,7 @@ $hidden-scrollbars: ".hide-scroll-indicators", ":is(html, body):has(app-web-cale
   color: #ffffff;
   background: var(--aurora-1);
 
-  &:where(:not(app-web-calendar-page *)):hover:not(:disabled) {
+  &:where(:not(app-web-calendar-page *, app-header.calendar-workspace *)):hover:not(:disabled) {
     background: #2b74eb;
   }
 }
@@ -384,7 +358,7 @@ $hidden-scrollbars: ".hide-scroll-indicators", ":is(html, body):has(app-web-cale
   background: var(--aurora-1-soft);
   border: 1px solid var(--nav-active-border);
 
-  &:where(:not(app-web-calendar-page *)):hover:not(:disabled) {
+  &:where(:not(app-web-calendar-page *, app-header.calendar-workspace *)):hover:not(:disabled) {
     background: rgba(33, 104, 222, 0.24);
     border-color: var(--aurora-2);
   }
@@ -478,7 +452,7 @@ body.cc-no-ads iframe[id^="google_ads_iframe"] {
   display: none !important;
 }
 
-dialog.cc-anchored-menu {
+cc-dialog.cc-anchored-menu {
   position: fixed;
   inset: auto;
   margin: 0;
@@ -488,4 +462,20 @@ dialog.cc-anchored-menu {
   overflow: auto;
   overscroll-behavior: contain;
 }
-.cc-anchored-menu::backdrop { background: transparent; pointer-events: auto; }
+
+cc-dialog:not([open]) { display: none !important; }
+cc-dialog {
+  position: fixed;
+  inset: 0;
+  display: block;
+  box-sizing: border-box;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  overflow: auto;
+  outline: none;
+  overscroll-behavior: contain;
+}
+.cc-shade { position: fixed; inset: 0; background: rgb(0 0 0 / 42%); touch-action: none; }
+.cc-shade.menu-shade { background: transparent; }
+body:has(cc-dialog[open]) { overflow: hidden; }
