@@ -355,11 +355,16 @@ test('Available times shows the selected host calendar’s booking history', asy
     for (const [lang, width, time, dir] of [['bg', 1440, '24', 'ltr'], ['ar', 375, '12', 'rtl']]) {
       const page = await browser.newPage({viewport: {width, height: 850}});
       const labels = JSON.parse(await readFile(new URL('calendar-locales/' + lang + '.json', dist), 'utf8'));
+      const cancellations = [];
       await page.route('**/*', route => {
         const url = new URL(route.request().url());
         if (url.origin === origin) return serveSite(route, url);
         if (url.origin !== apiOrigin) return route.abort();
         if (url.pathname === '/me/profile') return route.fulfill({json: {principalId:'host', verifiedEmails:[], identities:[{provider:'apple'}]}});
+        if (url.pathname === '/booking-calendars/'+first.id+'/requests/Upcoming/host-cancel') {
+          cancellations.push(route.request().postDataJSON().revision);
+          return route.fulfill({json:{id:'Upcoming'}});
+        }
         if (url.pathname === '/booking-calendars') return route.fulfill({json: {
           calendars:[first, second], appointments:[booking('Personal history', 'past', '1999-01-01')],
         }});
@@ -383,6 +388,19 @@ test('Available times shows the selected host calendar’s booking history', asy
           assert.deepEqual(await history.locator('.details > strong:first-child').allTextContents(), ['Cancelled','Declined','Ended']);
           assert.equal(await history.locator('.status').first().innerText(), labels.Cancelled);
           assert.equal(await history.getByRole('button').count(), 0);
+          const cancel = sheet.locator('cc-event-removal-button').getByRole('button',{name:labels['Cancel booking'],exact:true});
+          assert.equal(await cancel.count(),1);
+          await cancel.click();
+          await page.getByRole('button',{name:labels['Keep booking'],exact:true}).click();
+          assert.deepEqual(cancellations,[]);
+          await cancel.click();
+          const confirm = page.locator('cc-calendar-action-sheet').getByRole('button',{name:labels['Cancel booking'],exact:true});
+          await Promise.all([
+            page.waitForResponse(response=>response.url().endsWith('/requests/Upcoming/host-cancel')),
+            confirm.click(),
+          ]);
+          await confirm.waitFor({state:'hidden'});
+          assert.deepEqual(cancellations,[1]);
         } else {
           await history.getByText(labels['No bookings yet.'], {exact:true}).waitFor();
           assert.equal(await history.locator('.reservation-summary').count(), 0);
@@ -820,4 +838,138 @@ test('signed-in search preserves the location in the list and MultiDay',async()=
     assert.ok(urls.some(url=>url.searchParams.has('to')));
     assert.ok(urls.every(url=>url.searchParams.get('location')==='Sofia'));
   } finally { await browser.close(); }
+});
+
+test('MultiDay cancels confirmed host and guest bookings only after confirmation', async () => {
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {});
+  const calendarId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const date = new Date(Date.now() + 86400000).toISOString().slice(0,10);
+  const next = new Date(Date.now() + 2*86400000).toISOString().slice(0,10);
+  try {
+    for (const [lang,width,time,dir] of [['bg',1440,'24','ltr'],['ar',375,'12','rtl']]) {
+      const page = await browser.newPage({viewport:{width,height:850}, timezoneId:'UTC'});
+      page.setDefaultTimeout(9000);
+      const labels = JSON.parse(await readFile(new URL('calendar-locales/'+lang+'.json',dist),'utf8'));
+      const request = {id:'confirmed',slotId:'studio',guestName:'Alex',hostName:'Daria',calendarId,calendarTitle:'Studio',
+        status:'accepted',start:date+'T10:00:00Z',end:date+'T11:00:00Z',allDay:lang==='ar'};
+      if (request.allDay) Object.assign(request,{start:date+'T00:00:00Z',end:next+'T00:00:00Z',timeZone:'UTC'});
+      const calls = [];
+      let host = true, cancelled = false;
+      await page.route('**/*',route=>{
+        const url = new URL(route.request().url());
+        if (url.origin===origin) return serveSite(route,url);
+        if (url.origin!==apiOrigin) return route.abort();
+        if (url.pathname==='/me/profile') return route.fulfill({json:{principalId:host?'owner':'guest',verifiedEmails:[],identities:[{provider:'apple'}]}});
+        if (url.pathname==='/booking-calendars') {
+          const rows = cancelled ? [{...request,status:'declined',cancelledByHost:host,cancelledByGuest:!host}] : [request];
+          return route.fulfill({json:{calendars:host?[{id:calendarId,title:'Studio',revision:7,slots:[],requests:rows}]:[],appointments:host?[]:rows}});
+        }
+        if (url.pathname.startsWith('/booking-calendars/') && route.request().method()==='PUT') {
+          calls.push([url.pathname,route.request().postDataJSON()?.revision]);
+          cancelled = true;
+          return route.fulfill({json:{id:request.id}});
+        }
+        return route.fulfill({json:{calendars:[],events:[]}});
+      });
+      await page.addInitScript(time=>{
+        localStorage.setItem('cc_web_session_v1','isolated-test-session');
+        localStorage.setItem('cc.mac.preferences',JSON.stringify({time,date:'yearMonthDayDot',firstWeekday:'1'}));
+      },time);
+      for (host of [true,false]) {
+        cancelled = false;
+        calls.length = 0;
+        await page.goto(origin+'/calendar/bookings/?bookingMode='+(host?'availability':'appointments')+'&lang='+lang);
+        if (host) await page.locator('.calendar-open').first().click();
+        else await page.locator('cc-bookings cc-section-picker').getByRole('button',{name:labels.MultiDay,exact:true}).click();
+        const tile = host ? page.locator(request.allDay?'.allday-pill':'.ev-block').filter({hasText:'Alex'}).first()
+          : page.locator('cc-guest-booking-grid .block').filter({hasText:'Studio'}).first();
+        const menu = page.locator('cc-dialog.native-context');
+        const dialog = page.locator('cc-calendar-action-sheet');
+        for (const keep of [true,false]) {
+          await tile.click({button:width > 600 && (host || keep) ? 'right' : 'left'});
+          await menu.waitFor();
+          assert.equal(await menu.evaluate(el=>getComputedStyle(el).direction),dir);
+          assert.equal(await menu.getByRole('menuitem',{name:labels.Delete,exact:true}).count(),0);
+          await menu.getByRole('menuitem',{name:labels['Cancel booking'],exact:true}).click();
+          await dialog.waitFor();
+          assert.deepEqual(calls,[]);
+          await dialog.getByRole('button',{name:labels[keep?'Keep booking':'Cancel booking'],exact:true}).click();
+          await dialog.waitFor({state:'hidden'});
+          if (keep) assert.deepEqual(calls,[]);
+        }
+        if (host) await tile.waitFor({state:'hidden'});
+        else {
+          await page.locator('cc-guest-booking-grid .block').filter({hasText:labels.Cancelled}).first().click();
+          await menu.waitFor();
+          assert.equal(await menu.getByRole('menuitem',{name:labels['Cancel booking'],exact:true}).count(),0);
+        }
+        assert.deepEqual(calls,[['/booking-calendars/'+calendarId+'/requests/confirmed/'+(host?'host-cancel':'cancel'),host?7:undefined]]);
+      }
+      await page.close();
+    }
+  } finally {await browser.close();}
+});
+
+test('Booking notes are available on confirmed requests in both roles and directions', async () => {
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {});
+  try {
+    const date = new Date(Date.now()+4*86400000).toISOString().slice(0,10);
+    const calendarId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    for (const [lang,width,dir,time] of [['bg',1280,'ltr','24'],['ar',375,'rtl','12']]) {
+      const labels = JSON.parse(await readFile(new URL('calendar-locales/'+lang+'.json',dist),'utf8'));
+      for (const host of [false,true]) {
+        const page = await browser.newPage({viewport:{width,height:830},timezoneId:'Europe/Sofia',colorScheme:host?'dark':'light'});
+        page.setDefaultTimeout(8000);
+        const r = {id:'confirmed',slotId:'studio',guestName:'Алекс Иванов',hostName:'Мария Петрова',calendarId,
+          calendarTitle:'Студио 12',status:'accepted',start:date+'T13:00:00Z',end:date+'T14:00:00Z',noteCount:3};
+        const notes = [
+          {id:'1',author:'guest',text:'Здравейте! Кой вход да използвам за студиото?',createdAt:'2026-12-03T15:02:00Z'},
+          {id:'2',author:'host',text:'Здравейте, Алекс! Влезте през вход Б. Студиото е на втория етаж.',createdAt:'2026-12-03T15:04:00Z'},
+          {id:'3',author:'guest',text:'Благодаря! Ще бъда там в 15:00.',createdAt:'2026-12-03T15:05:00Z'}
+        ];
+        const path = '/booking-calendars/'+calendarId+'/requests/confirmed/notes';
+        await page.route('**/*',route=>{
+          const request = route.request(), url = new URL(request.url());
+          if (url.origin===origin) return serveSite(route,url);
+          if (url.origin!==apiOrigin) return route.abort();
+          if (url.pathname==='/me/profile') return route.fulfill({json:{principalId:host?'owner':'guest',verifiedEmails:[],identities:[{provider:'apple'}]}});
+          if (url.pathname==='/booking-calendars') {
+            const rows = [r,{...r,id:'pending',status:'pending'},{...r,id:'cancelled',status:'declined',cancelledByGuest:true}];
+            return route.fulfill({json:{calendars:host?[{id:calendarId,title:r.calendarTitle,revision:7,slots:[],requests:rows}]:[],appointments:host?[]:rows}});
+          }
+          if (url.pathname===path && request.method()==='GET') return route.fulfill({json:{notes}});
+          if (url.pathname.startsWith(path+'/') && request.method()==='PUT') {
+            const body = request.postDataJSON();
+            assert.equal(body.author,undefined);
+            notes.push({id:url.pathname.split('/').at(-1),author:host?'host':'guest',text:body.text,createdAt:new Date().toISOString()});
+            return route.fulfill({json:{notes}});
+          }
+          return route.fulfill({json:{calendars:[],events:[]}});
+        });
+        await page.addInitScript(({time,host})=>{
+          localStorage.setItem('cc_theme',host?'dark':'light');
+          localStorage.setItem('cc_web_session_v1','isolated-test-session');
+          localStorage.setItem('cc.mac.preferences',JSON.stringify({time,date:'dayMonthYearDot',firstWeekday:'1'}));
+        },{time,host});
+        await page.goto(origin+'/calendar/bookings/?bookingMode='+(host?'availability':'appointments')+'&lang='+lang);
+        await page.locator('.notes-button').click();
+        const thread = page.locator('cc-booking-notes');
+        await thread.locator('article').first().waitFor();
+        assert.equal(await thread.evaluate(el=>getComputedStyle(el).direction),dir);
+        assert.equal(await thread.locator('article.mine').count(),host?1:2);
+        assert.equal(await thread.locator('.messages').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+        const send = thread.getByRole('button',{name:labels.Send,exact:true});
+        assert.equal(await send.isDisabled(),true);
+        await thread.getByRole('textbox',{name:labels.Notes,exact:true}).fill('  Fourth note  ');
+        await send.click();
+        await thread.locator('article.mine').filter({hasText:'Fourth note'}).waitFor();
+        assert.equal(notes.length,4);
+        assert.equal(notes.at(-1).text,'Fourth note');
+        assert.equal(await thread.locator('textarea').inputValue(),'');
+        await page.locator('[aria-labelledby="booking-notes-title"]').getByRole('button',{name:labels.Close,exact:true}).click();
+        await thread.waitFor({state:'detached'});
+        await page.close();
+      }
+    }
+  } finally {await browser.close();}
 });

@@ -26,7 +26,7 @@ function minutes(date: Date) { return date.getHours()*60 + date.getMinutes(); }
 export class CalendarGuestBookingGridComponent implements OnInit {
   readonly offer = input<Availability>();
   readonly appointments = input<readonly Appointment[]>();
-  readonly inspect = output<Appointment>();
+  readonly appointmentMenu = output<{request:Appointment; trigger:HTMLButtonElement}>();
   readonly title = computed(() => this.offer()?.title ?? this.locale.text('My bookings'));
   readonly revision = input(0);
   readonly saving = input(false);
@@ -143,7 +143,7 @@ export class CalendarGuestBookingGridComponent implements OnInit {
   name(s:GridSlot) {
     const r = s.appointment;
     if (r) {
-      const label = r.cancelledByGuest ? 'Cancelled' : r.proposal && (r.status === 'accepted' || r.status === 'pending') ? 'Proposed change' : bookingStatus[r.status].label;
+      const label = (r.cancelledByGuest || r.cancelledByHost) ? 'Cancelled' : r.proposal && (r.status === 'accepted' || r.status === 'pending') ? 'Proposed change' : bookingStatus[r.status].label;
       return [r.calendarTitle, r.title, this.locale.text(label)].filter(Boolean).join(' · ');
     }
     return s.myBookingId ? this.locale.text('My booking') : this.busy(s) ? this.locale.text('Busy') : [s.title || this.locale.text('Available time'),s.location].filter(Boolean).join(' · '); }
@@ -157,7 +157,12 @@ export class CalendarGuestBookingGridComponent implements OnInit {
   }
   select(s:GridSlot, event:MouseEvent) {
     if (this.disabled(s)) return;
-    if (s.appointment) { this.inspect.emit(s.appointment); return; }
+    if (s.appointment) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.appointmentMenu.emit({request:s.appointment, trigger:event.currentTarget as HTMLButtonElement});
+      return;
+    }
     if (this.publicSlots()) {
       this.publicSelection.emit({slot:s,trigger:event.currentTarget as HTMLButtonElement});
       return;

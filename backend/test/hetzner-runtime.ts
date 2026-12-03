@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { DurablePushQueue } from '../src/push/durable-push-queue';
+import { EmailService } from '../src/email/email.service';
+import { handler as mailHandler } from '../src/email/mail-handler';
 import { EmailRelayController } from '../src/email/email-relay.controller';
 import { apiEndpoint, canonicalInvitationURL } from '../src/email/invitation-url';
 
@@ -63,7 +65,28 @@ async function main() {
   await assert.rejects(email.deliver(auth, { ...body, replyTo: 'x\r\nBcc: other' }), (e: any) => e.status === 400);
   assert.deepEqual(await email.deliver(auth, body), { delivered: true });
   assert.equal(delivery[3].attachments[0].RawContent.toString(), 'attachment');
-  delete process.env.EMAIL_RELAY_TOKEN;
+  const request = {routeKey:'POST /internal/email/deliver', headers:{authorization:auth}, body:'{}'};
+  assert.equal((await mailHandler({...request,routeKey:'GET /booking-calendars'})).statusCode,404);
+  assert.equal((await mailHandler({...request,headers:{}})).statusCode,401);
+  assert.equal((await mailHandler(request)).statusCode,400);
+  // Simulate a failed relay in the real booking sender. No external network requests.
+  const originalFetch = globalThis.fetch;
+  process.env.EMAIL_FROM = 'calendar@example.invalid';
+  process.env.EMAIL_RELAY_URL = 'https://relay.example.invalid/';
+  try {
+    const mail = new EmailService();
+    const notice = {title:'Test',heading:'Booking',calendarId:'test',requestId:'example',
+      status:'Accepted',participant:'Test',when:'12:00',mode:'appointments',action:'Open',language:'en'} as any;
+    globalThis.fetch = async () => new Response('',{status:503});
+    await assert.rejects(mail.bookingNotification('qa@example.invalid',notice),/relay rejected/);
+    globalThis.fetch = async () => new Response('{}',{status:200});
+    await mail.bookingNotification('qa@example.invalid',notice);
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete process.env.EMAIL_RELAY_URL;
+    delete process.env.EMAIL_FROM;
+    delete process.env.EMAIL_RELAY_TOKEN;
+  }
   console.log('PASS: prefixed and legacy invitation URLs; durable queue restart, retries, concurrent workers; authenticated SES relay and attachments (no email sent)');
 }
 void main().catch(error => { console.error(error); process.exitCode = 1; });

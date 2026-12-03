@@ -1076,6 +1076,29 @@
     }
 
     <!-- Timed-event edit menu on touch layouts, secondary-click menu on desktop. -->
+    @if (bookingPanel(); as panel) {
+      @if (panel.appointmentMenu(); as menu) {
+        <cc-dialog class="native-context" role="menu" [ccAnchoredMenu]="menu.trigger" [above]="!isDesktop()"
+          [class.touch-edit-menu]="!isDesktop()" [attr.aria-label]="menu.request.calendarTitle"
+          (dismissMenu)="panel.appointmentMenu.set(null)" (click)="$event.stopPropagation()">
+          <button type="button" role="menuitem" (click)="panel.appointmentMenu.set(null); panel.inspect(menu.request)">
+            <cc-symbol name="info.circle" />{{ 'Detail' | nativeText }}
+          </button>
+          @if (panel.canCancel(menu.request) && !panel.isHistory(menu.request)) {
+            <hr class="context-sep" />
+            <button type="button" role="menuitem" class="danger-text" [disabled]="panel.busy()" (click)="requestBookingCancellation(menu.request)">
+              <cc-symbol name="xmark" />{{ 'Cancel booking' | nativeText }}
+            </button>
+          }
+        </cc-dialog>
+      }
+      @if (bookingCancellation(); as choice) {
+        @let r = choice.request;
+        <cc-calendar-action-sheet class="explicit-cancel" heading="Cancel booking" primaryLabel="Cancel booking" cancelLabel="Keep booking"
+          [message]="(choice.calendar ? choice.calendar.title+' · '+panel.participantName(r.guestName) : r.calendarTitle)+' · '+panel.range(r.proposal ?? r)"
+          [busy]="panel.busy()" [destructive]="true" (dismissed)="bookingCancellation.set(null)" (primary)="confirmBookingCancellation()" />
+      }
+    }
     @if (eventContext(); as context) {
       @let compact = !isDesktop();
       @let paged = compact && isPhone() && !context.event.readOnly;
@@ -1098,6 +1121,12 @@
             </button>
             <button type="button" role="menuitem" [disabled]="bookingPanel()?.busy()" (click)="decideBookingRequest(context.event, 'accepted')">
               <cc-symbol name="checkmark" />{{ 'Accept' | nativeText }}
+            </button>
+          }
+          @if (bookingPanel()?.cancellableRequestForEvent(context.event); as request) {
+            <hr class="context-sep" />
+            <button type="button" role="menuitem" class="danger-text" [disabled]="bookingPanel()?.busy()" (click)="requestBookingCancellation(request, bookingCalendar())">
+              <cc-symbol name="xmark" />{{ 'Cancel booking' | nativeText }}
             </button>
           }
           @if (!context.event.readOnly && context.event.id.startsWith('slot-')) {

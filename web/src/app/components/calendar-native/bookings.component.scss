@@ -297,3 +297,14 @@ cc-dialog[open] { display: flex; flex-direction: column; }
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.notes-button {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--cal-blue);
+  svg { width: 23px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linejoin: round; }
+  span { font-size: 13px; font-weight: 600; background: color-mix(in srgb, currentColor 12%, transparent); border-radius: 16px; padding: 2px 7px; }
+}

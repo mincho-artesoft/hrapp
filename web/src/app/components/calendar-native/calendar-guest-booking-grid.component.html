@@ -33,7 +33,7 @@
         @for (c of columns(); track c.key) {
           <div class="allday">
             @for (s of c.allDay; track s.id) {
-              <button type="button" class="block" aria-haspopup="dialog" [attr.aria-label]="name(s)+' · '+dayFormat()(c.day)+' · '+time(s)" [class.busy]="busy(s)" [style.--accent]="color(s)" [disabled]="disabled(s)" (click)="select(s,$event)">{{name(s)}}</button>
+              <button type="button" class="block" [attr.aria-haspopup]="s.appointment ? 'menu' : 'dialog'" [attr.aria-label]="name(s)+' · '+dayFormat()(c.day)+' · '+time(s)" [class.busy]="busy(s)" [style.--accent]="color(s)" [disabled]="disabled(s)" (click)="select(s,$event)" (contextmenu)="s.appointment && select(s,$event)">{{name(s)}}</button>
             }
           </div>
         }
@@ -44,11 +44,11 @@
       @for (c of columns(); track c.key) {
         <div class="day">
           @for (b of c.blocks; track b.id) {
-            <button type="button" class="block" aria-haspopup="dialog" [class.busy]="busy(b.data)" [style.--accent]="color(b.data)" [disabled]="disabled(b.data)"
+            <button type="button" class="block" [attr.aria-haspopup]="b.data.appointment ? 'menu' : 'dialog'" [class.busy]="busy(b.data)" [style.--accent]="color(b.data)" [disabled]="disabled(b.data)"
               [attr.aria-label]="name(b.data)+' · '+dayFormat()(c.day)+' · '+time(b.data)"
               [style.inset-inline-start.%]="b.leftPct" [style.width.%]="b.widthPct" [style.z-index]="b.depth+1"
               [style.top.px]="(b.startMinutes-hours()[0]*60)*56/60" [style.height.px]="(b.endMinutes-b.startMinutes)*56/60"
-              (click)="select(b.data,$event)">
+              (click)="select(b.data,$event)" (contextmenu)="b.data.appointment && select(b.data,$event)">
               <strong>{{name(b.data)}}</strong><span>{{time(b.data)}}</span>
             </button>
           }

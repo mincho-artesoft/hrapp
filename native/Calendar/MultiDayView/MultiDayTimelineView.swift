@@ -43,6 +43,7 @@ public final class MultiDayTimelineView: UIView, UIGestureRecognizerDelegate, @p
     // MARK: - Public Callbacks
     var guestSlotTap: ((EventDescriptor) -> Void)?
     var scopedEditable: ((EventDescriptor) -> Bool)?
+    var scopedCancellation: ((EventDescriptor) -> (() -> Void)?)?
     var scopedResponse: ((EventDescriptor) -> ((BookingDecision) -> Void)?)?
     var scopedDeletable: ((EventDescriptor) -> Bool)?
     private func eventIsReadOnly(_ descriptor: EventDescriptor) -> Bool {
@@ -157,6 +158,10 @@ public final class MultiDayTimelineView: UIView, UIGestureRecognizerDelegate, @p
                 actions.append(UIAction(title: NSLocalizedString("Decline", comment: ""), image: UIImage(systemName: "xmark"),
                                         attributes: .destructive) { _ in respond(.declined) })
                 actions.append(UIAction(title: NSLocalizedString("Accept", comment: ""), image: UIImage(systemName: "checkmark")) { _ in respond(.accepted) })
+            }
+            if let cancel = scopedCancellation?(descriptor) {
+                actions.append(UIAction(title: NSLocalizedString("Cancel booking", comment: ""), image: UIImage(systemName: "xmark.circle"),
+                                        attributes: .destructive) { _ in cancel() })
             }
             if scopedDeletable?(descriptor) == true {
                 actions.append(UIAction(title: NSLocalizedString("Delete", comment: ""), image: UIImage(systemName: "trash"),
@@ -812,8 +817,11 @@ public final class MultiDayTimelineView: UIView, UIGestureRecognizerDelegate, @p
               let descriptor = eventViewToDescriptor[tappedView]
           else { return }
           
-          if let guestSlotTap { guestSlotTap(descriptor); return }
-          selectEventView(tappedView)
+          if let guestSlotTap {
+              guard scopedCancellation?(descriptor) != nil else { guestSlotTap(descriptor); return }
+          } else {
+              selectEventView(tappedView)
+          }
           if let editMenuInteraction {
               presentEventMenu(for: descriptor, using: editMenuInteraction, at: gesture.location(in: self))
           }

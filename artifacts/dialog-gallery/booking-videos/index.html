@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="bg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Резервации · Cloud Calendars</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#15243b;font:16px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif}main{max-width:1460px;padding:32px 4vw 45px;margin:auto}.brand{display:flex;gap:10px;align-items:center;font-weight:650;letter-spacing:-.35px;color:#1d5cbb}.brand svg{width:27px}h1{font-size:clamp(29px,3vw,44px);line-height:1.12;letter-spacing:-.04em;margin:25px 0 9px}p{margin:0;color:#4c5f76}section{display:grid;grid-template-columns:minmax(0,1fr) minmax(295px,26%);gap:24px;margin:26px 0 18px}figure{margin:0;min-width:0}video{display:block;background:#101c2e;width:100%;aspect-ratio:8/5;border-radius:19px;box-shadow:0 10px 27px #162e4f12}figcaption{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:15px 2px;font-weight:600;flex-wrap:wrap}a{color:#1659b8;font-weight:550;text-decoration:none}a:hover{text-decoration:underline}nav{display:grid;align-content:start;gap:16px}article{border:1px solid #dfe5ef;background:white;border-radius:18px;padding:13px 10px 10px}h2{font-size:17px;letter-spacing:-.3px;margin:1px 10px 10px}button{cursor:pointer;font:inherit;font-size:15px;display:flex;align-items:center;padding:11px 12px;border-radius:10px;border:0;background:transparent;color:inherit;width:100%;gap:11px;text-align:start}button::before{content:'';display:block;background:#6681a2;clip-path:polygon(0 0,100% 50%,0 100%);width:10px;height:12px}button[aria-pressed=true]{background:#155fcf;color:white;font-weight:600}button[aria-pressed=true]::before{background:white}button span{margin-inline-start:auto;opacity:.8;font-size:14px;font-variant-numeric:tabular-nums}footer{border-top:1px solid #dce3ee;padding-top:17px;color:#53657c;font-size:14px;max-width:1000px}a:focus-visible,button:focus-visible,video:focus-visible{outline:3px solid #ed9c27;outline-offset:3px}@media(max-width:950px){section{grid-template-columns:1fr;gap:5px}nav{grid-template-columns:1fr 1fr}main{padding-top:19px}figcaption{font-size:14px}}@media(max-width:600px){nav{grid-template-columns:1fr}video{border-radius:12px}h1{margin-top:18px}p{font-size:15px}section{margin-top:18px}figcaption{gap:6px}article{padding:10px}}
+</style>
+<main>
+<div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3"><rect x="4" y="7" width="32" height="29" rx="7"/><path d="M4 16H36M13 3v8m14-8v8m-15 14 5 5 10-10"/></svg>Cloud Calendars</div>
+<h1>Резервации</h1>
+<p>Собственикът може да отмени потвърдена резервация или да предложи друг час. Клиентът може да приеме или откаже предложението.</p>
+<section>
+<figure><video playsinline controls preload="metadata" muted></video><figcaption><span aria-live="polite" id="label"></span><a id="download" download>Изтегли MP4 ↓</a></figcaption></figure>
+<nav aria-label="Видеа по платформи"></nav>
+</section>
+<footer>Осем демонстрации с примерни данни и пояснения на български, без звук. Монтажът използва кадри от приложението на физически устройства и от сайта в Chrome. Кръгът показва къде се натиска. Във втория сценарий само собственикът предлага нов час.</footer>
+</main>
+<script>
+const video=document.querySelector('video'),nav=document.querySelector('nav'),link=document.querySelector('#download'),label=document.querySelector('#label');
+const choices=[];
+for(const [key,title,length] of [['cancel','Отмяна от собственика','0:17'],['proposal','Предложение за нов час','0:34']]){
+ const el=document.createElement('article');nav.append(el);
+ const h=document.createElement('h2');h.textContent=title;el.append(h);
+ for(const [device,name] of [['phone','iPhone SE'],['pad','iPad Air'],['mac','Mac'],['web','Сайт · Chrome']]){
+ const button=document.createElement('button');button.innerHTML=name+'<span>'+length+'</span>';el.append(button);
+ const file=device+'-'+key,caption=title+' · '+name;
+ button.setAttribute('aria-label',caption);choices.push(button);
+ function choose(play){
+ for (const b of choices)b.setAttribute('aria-pressed',String(b===button));
+ video.pause();video.poster=file+'.jpg';video.src=link.href=file+'.mp4';video.setAttribute('aria-label',caption);label.textContent=caption;
+ if(play)video.play().catch(()=>{});
+ }
+ button.onclick=()=>choose(true);button.setAttribute('aria-pressed','false');if(choices.length===1)choose(false);
+ }
+}
+</script>
+</html>

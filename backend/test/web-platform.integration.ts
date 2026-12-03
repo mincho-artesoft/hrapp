@@ -276,6 +276,106 @@ async function main() {
     assert.equal(emails.filter(e=>e.mode==='appointments').length,emails.length/2);
     console.log('PASS booking lifecycle, both roles, localized push and email, concurrent scheduling, cancellation and rescheduling');
   }
+  {
+    const db = new MemoryStore(), delivered:any[] = [], pushes:any[] = [];
+    let failures = 0;
+    const notices = new BookingNotifications(db as any,{
+      bookingNotification: async (to:string,n:any) => {
+        if (to==='guest@example.com' && failures>0) { failures--; throw new Error('temporary failure'); }
+        delivered.push({to,...n});
+      },
+    } as any,{enqueueBooking:async (n:any) => pushes.push(n)} as any);
+    const api = new BookingCalendarsController(db as any,notices);
+    const id=randomUUID(), request=randomUUID(), start=Date.now()+48*3600000;
+    const slot={id:randomUUID(),start:new Date(start).toISOString(),end:new Date(start+3600000).toISOString()};
+    await db.putJSON(keys.principal(hostPrincipal.principalId),{accountEmail:'host@example.com'});
+    await db.putJSON(keys.principal(guestPrincipal.principalId),{accountEmail:'guest@example.com',identities:{google:{email:'guest@example.com'}}});
+    await api.save(host,id,{title:'Studio',slots:[slot],revision:0});
+    await api.book(guest,id,request,{slotId:slot.id});
+    await assert.rejects(api.cancelAsHost(host,id,request,{revision:2}));
+    failures=1;
+    await api.decide(host,id,request,{status:'accepted'});
+    await assert.rejects(api.cancelAsHost(guest,id,request,{revision:3}));
+    await assert.rejects(api.cancelAsHost(host,id,request,{revision:2}));
+    assert.equal(delivered.length,3);
+    const queued=()=>db.listKeys('booking-notices/mail-retry/');
+    assert.equal((await queued()).length,1);
+    await notices.drain();
+    assert.equal(delivered.length,3);
+    await Promise.all([notices.drain(Date.now()+61000),notices.drain(Date.now()+61000)]);
+    assert.equal(delivered.length,4);
+    assert.equal(delivered.at(-1).to,'guest@example.com');
+    assert.equal(pushes.length,4);
+    assert.equal((await queued()).length,0);
+    failures=1;
+    await Promise.all([api.cancelAsHost(host,id,request,{revision:3}),api.cancelAsHost(host,id,request,{revision:3})]
+      .map(p=>p.catch(e=>assert.equal(e.getStatus(),409))));
+    await api.cancelAsHost(host,id,request,{revision:3});
+    assert.equal((await api.workspace(guest)).appointments[0].cancelledByHost,true);
+    assert.equal((await api.availability(guest,id)).slots[0].id,slot.id);
+    await notices.drain(Date.now()+61000);
+    assert.equal(delivered.length,6);
+    assert.ok(delivered.slice(-2).every(n=>n.status==='Cancelled' && !/guest cancelled|you cancelled/i.test(n.heading)));
+    assert.equal(pushes.length,6);
+    const next=randomUUID();
+    failures=1;
+    await api.book(guest,id,next,{slotId:slot.id});
+    await api.decide(host,id,next,{status:'accepted'});
+    await notices.drain(Date.now()+61000);
+    assert.equal(delivered.length,9); // stale pending email was dropped
+    assert.equal((await queued()).length,0);
+    failures=2;
+    await notices.drain(start-86400000);
+    await notices.drain(start-86400000+61000);
+    await notices.drain(start-86400000+250000);
+    assert.equal(delivered.length,11);
+    assert.equal(pushes.length,12);
+    assert.equal((await queued()).length,0);
+    console.log('PASS confirmed owner cancellation, released time, retries per recipient and stale notice suppression');
+  }
+  {
+    const db=await signedGuest(new MemoryStore()), api=controller(db);
+    const other={principal:{principalId:randomUUID()}};
+    await signedGuest(db,other.principal,'second@example.com');
+    const id=randomUUID(), request=randomUUID(), second=randomUUID();
+    const slots=[10,11].map(h=>({id:randomUUID(),start:`2099-06-01T${h}:00:00.000Z`,end:`2099-06-01T${h+1}:00:00.000Z`}));
+    await api.save(host,id,{title:'Studio',revision:0,slots});
+    await api.book(guest,id,request,{slotId:slots[0].id});
+    const send=(who:any,text:string,noteId=randomUUID())=>api.addNote(who,id,request,noteId,{text,author:'host'});
+    await assert.rejects(api.notes(host,id,request),{status:409});
+    await assert.rejects(send(guest,'not yet'),{status:409});
+    await api.decide(host,id,request,{status:'accepted'});
+    await api.book(other,id,second,{slotId:slots[1].id});
+    await api.decide(host,id,second,{status:'accepted'});
+    await assert.rejects(api.notes(other,id,request),{status:404});
+    await assert.rejects(send(other,'wrong booking'),{status:404});
+    await assert.rejects(send(host,'   '),{status:400});
+    await assert.rejects(send(guest,'x'.repeat(2001)),{status:400});
+    const first=randomUUID();
+    await Promise.all([send(guest,'private guest',first),send(host,'private host')]);
+    const {notes}=await send(guest,'private guest',first);
+    assert.equal(notes.length,2);
+    assert.deepEqual(notes,(await api.notes(host,id,request)).notes);
+    assert.deepEqual(notes,(await api.notes(guest,id,request)).notes);
+    assert.equal(notes.find(n=>n.id===first)?.author,'guest');
+    await assert.rejects(send(host,'changed',first),{status:409});
+    assert.deepEqual((await api.notes(other,id,second)).notes,[]);
+    for (const who of [host,guest,other]) {
+      assert.ok(!JSON.stringify(await api.workspace(who)).includes('private guest'));
+      assert.ok(!JSON.stringify(await api.availability(who,id)).includes('private host'));
+    }
+    assert.equal((await api.workspace(guest)).appointments[0].noteCount,2);
+    const key='booking-calendars/'+id+'.json', saved=await db.getJSON(key);
+    saved.requests[0].end='2001-01-01T11:00:00Z';
+    await db.putJSON(key,saved);
+    await assert.rejects(send(host,'too late'),{status:409});
+    saved.requests[0].end=slots[0].end;
+    await db.putJSON(key,saved);
+    await api.cancelAsHost(host,id,request,{revision:5});
+    await assert.rejects(api.notes(guest,id,request),{status:409});
+    await assert.rejects(send(host,'cancelled'),{status:409});
+    console.log('PASS private confirmed booking notes, participant isolation, concurrent replies and idempotency');
+  }
   // A pre-directory calendar remains discoverable until its owner chooses link-only access.
   const legacy = randomUUID(), legacyKey = 'booking-calendars/' + legacy + '.json';
   const legacyDoc = {id:legacy, title:'Studio', color:'#BF5AF2', hostName:'owner@example.invalid', owner:hostPrincipal.principalId,

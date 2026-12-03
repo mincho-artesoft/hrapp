@@ -120,6 +120,7 @@ struct MacScopedTimelineActions {
     let deletable: (EKEvent) -> Bool
     let delete: (EKEvent) -> Void
     let response: (EKEvent) -> ((BookingDecision) -> Void)?
+    let cancellation: (EKEvent) -> (() -> Void)?
     let move: (EKEvent, DateInterval, Bool) -> Void
     let create: (DateInterval, Bool) -> Void
 }
@@ -352,6 +353,7 @@ struct MacTabletTimedEventBlock: View {
     var displayOnly = false
     var scopedActions: MacScopedTimelineActions? = nil
     var guestAction: ((EKEvent) -> (() -> Void)?)? = nil
+    var guestCancellation: ((EKEvent) -> (() -> Void)?)? = nil
     @Binding var editorTarget: MacTabletEventEditorTarget?
     let isSelected: Bool
     let activate: () -> Void
@@ -378,6 +380,11 @@ struct MacTabletTimedEventBlock: View {
                         items.append(.init(title: NSLocalizedString("Accept", comment: ""), symbol: "checkmark",
                                            action: { respond(.accepted) }))
                     }
+                    if let cancel = scopedActions.cancellation(event) {
+                        items.append(.separator)
+                        items.append(.init(title: NSLocalizedString("Cancel booking", comment: ""), symbol: "xmark.circle",
+                                           tint: .appRed, action: cancel))
+                    }
                     if scopedActions.deletable(event) {
                         items.append(.separator)
                         items.append(.init(title: NSLocalizedString("Delete", comment: ""), symbol: "trash",
@@ -387,10 +394,17 @@ struct MacTabletTimedEventBlock: View {
                 }
         } else if let guestAction {
             if let book = guestAction(event) {
-                Button(action: book) { card(isReadOnly: false) }
+                let tile = Button(action: book) { card(isReadOnly: false) }
                     .buttonStyle(.plain)
                     .accessibilityLabel([event.title ?? "", event.isAllDay ? NSLocalizedString("All-day", comment: "") :
                         MacCalendarFormatting.time(event.startDate) + " – " + MacCalendarFormatting.time(event.endDate)].joined(separator: ", "))
+                if let cancel = guestCancellation?(event) {
+                    tile.appMacContextMenu {
+                        [.init(title: NSLocalizedString("Detail", comment: ""), symbol: "info.circle", action: book),
+                         .separator,
+                         .init(title: NSLocalizedString("Cancel booking", comment: ""), symbol: "xmark.circle", tint: .appRed, action: cancel)]
+                    }
+                } else { tile }
             } else { card(isReadOnly: true) }
         } else if displayOnly {
             card(isReadOnly: true)
@@ -434,6 +448,7 @@ struct MacTabletTimelineView: View {
     var scopedEvents: [EKEvent]? = nil
     var scopedActions: MacScopedTimelineActions? = nil
     var guestAction: ((EKEvent) -> (() -> Void)?)? = nil
+    var guestCancellation: ((EKEvent) -> (() -> Void)?)? = nil
     var focusHour: Int? = nil
     var onDayTap: ((Date) -> Void)? = nil
     @Environment(\.layoutDirection) private var layoutDirection
@@ -752,7 +767,7 @@ struct MacTabletTimelineView: View {
                         let events = eventsForColumn(column).filter(\.isAllDay)
                         ForEach(events, id: \.self) { event in
                             MacTabletTimedEventBlock(store: store, event: event, defaultDate: columnDate(column),
-                                width: max(1, width - 4), height: rowHeight, displayOnly: scopedEvents != nil, scopedActions: scopedActions, guestAction: guestAction, editorTarget: $editorTarget,
+                                width: max(1, width - 4), height: rowHeight, displayOnly: scopedEvents != nil, scopedActions: scopedActions, guestAction: guestAction, guestCancellation: guestCancellation, editorTarget: $editorTarget,
                                 isSelected: selectedEventID == MacCalendarTimelineItem.identity(event),
                                 activate: { activateEvent(event) },
                                 select: { selectEventForContextMenu(event) })
@@ -797,7 +812,7 @@ struct MacTabletTimelineView: View {
                     MacTabletTimedEventBlock(store: store, event: placement.event,
                         defaultDate: columnDate(column), width: placement.frame.width,
                         height: placement.frame.height, textHeight: placement.textHeight,
-                        depth: placement.depth, displayOnly: scopedEvents != nil, scopedActions: scopedActions, guestAction: guestAction, editorTarget: $editorTarget,
+                        depth: placement.depth, displayOnly: scopedEvents != nil, scopedActions: scopedActions, guestAction: guestAction, guestCancellation: guestCancellation, editorTarget: $editorTarget,
                         isSelected: selectedEventID == MacCalendarTimelineItem.identity(placement.event),
                         activate: { activateEvent(placement.event) },
                         select: { selectEventForContextMenu(placement.event) })

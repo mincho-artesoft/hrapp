@@ -18,7 +18,7 @@ export interface BookingSlot extends BookingVenue {
   rule?: Omit<CalendarRepeatRule,'frequency'> & {frequency:number};
 }
 export interface Appointment extends BookingSlot, BookingPurpose {
-  cancelledByGuest?:boolean;
+  noteCount?:number; cancelledByGuest?:boolean; cancelledByHost?:boolean;
   proposal?: BookingSlot; calendarId: string; slotId: string; hostName: string; guestName: string; calendarTitle: string;
   status: 'pending' | 'accepted' | 'declined' | 'past';
 }

@@ -3,7 +3,7 @@ import { CalendarActionSheetComponent } from '../../components/calendar-native/c
 import { CalendarEventTitleLocationComponent, CalendarEventRepeatFieldsComponent, CalendarEventRemovalComponent } from '../../components/calendar-native/calendar-event-editor-fields';
 import { BookingsComponent } from '../../components/calendar-native/bookings.component';
 import { bookingTimelineEvents, bookingDisplayDate, bookingMidnight } from '../../core/booking-timeline';
-import { BookingTimelineMove, BookingWorkspace } from '../../core/booking-workspace';
+import { Appointment, BookingCalendar, BookingTimelineMove, BookingWorkspace } from '../../core/booking-workspace';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CalendarEmailInvitationComponent } from '../../components/calendar-native/calendar-email-invitation.component';
 import { calendarDateFormatter, calendarHourCycle, calendarWeekStart } from "../../core/calendar-format-preferences";
@@ -299,6 +299,7 @@ export class WebCalendarPageComponent
   readonly bookingPanel = viewChild(BookingsComponent);
   private readonly bookingStore = inject(BookingWorkspace);
   readonly recurringMove = signal<((future: boolean) => Promise<void>) | null>(null);
+  readonly bookingCancellation = signal<{request: Appointment; calendar?: BookingCalendar; session: string} | null>(null);
   readonly bookingRemoval = signal<{calendarId: string; revision: number; slotId: string; recurring: boolean} | null>(null);
   readonly bookingChanges = this.bookingStore.pendingChanges;
   private readonly queryParams = toSignal(this.route.queryParamMap);
@@ -1075,6 +1076,40 @@ export class WebCalendarPageComponent
     panel.requestDecision(request, status, calendar, message => {
       if (this.bookingCalendarID() === calendar.id) this.showToast(message);
     });
+  }
+
+  requestBookingCancellation(request: Appointment, calendar?: BookingCalendar) {
+    const panel = this.bookingPanel(), session = this.bookingStore.api.token();
+    const revision = this.eventContext()?.bookingRevision;
+    this.eventContext.set(null);
+    panel?.appointmentMenu.set(null);
+    if (!panel || !session || panel.busy()) return;
+    if (calendar && revision !== calendar.revision) {
+      this.showToast(this.localization.text('This calendar changed. Refresh and try again.'));
+      return;
+    }
+    this.bookingCancellation.set({request,calendar,session});
+  }
+
+  async confirmBookingCancellation() {
+    const choice = this.bookingCancellation(), panel = this.bookingPanel();
+    this.bookingCancellation.set(null);
+    if (!choice || !panel || panel.busy() || this.bookingStore.api.token() !== choice.session) return;
+    const {request, calendar} = choice;
+    const changed = () => this.showToast(this.localization.text('This calendar changed. Refresh and try again.'));
+    if (calendar) {
+      const current = this.bookingCalendar();
+      const latest = current?.requests.find(r => r.id === request.id);
+      if (current?.id !== calendar.id || current.revision !== calendar.revision || !latest ||
+          !panel.hostCanCancel(latest) || panel.movingRequest(current,latest)) return changed();
+      await panel.cancelAsHost(current,latest);
+    } else {
+      const latest = this.bookingStore.data().appointments.find(r => r.id === request.id && r.calendarId === request.calendarId);
+      if (!latest || panel.isHistory(latest) || !panel.canCancel(latest) || latest.start !== request.start ||
+          latest.end !== request.end || latest.proposal?.id !== request.proposal?.id) return changed();
+      await panel.cancelFromList(latest);
+    }
+    if (panel.message() && this.bookingStore.api.token() === choice.session) this.showToast(panel.message());
   }
 
   requestBookingRemoval(event: WebCalendarEvent) {

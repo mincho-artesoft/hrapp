@@ -1,16 +1,8 @@
-# cloud-calendars-api (NestJS serverless)
+# Cloud Calendars API (NestJS)
 
-All clients use the production Lambda and the Hetzner namespace `cal.cloud-calendars.com`.
-The dedicated [storage service, tests and systemd units](storage/) are maintained here. See the [cutover and storage history](HETZNER_STORAGE.md).
-
-The NestJS port of the Cloud Calendars API. It **replaces** the original single
-`index.mjs` Lambda while preserving the whole architecture:
-
-- **Same contract** — every route, status code, and response body is identical,
-  so the web app and PsyConnect keep working unchanged. Verified by a 36-check
-  parity suite run locally, on a staging Lambda, and against production.
-- **Same runtime deps** — `@aws-sdk/*` stays provided by the Node 20 Lambda
-  runtime (it is a *devDependency* here, excluded from the deploy bundle).
+The production API, durable APNs queue, booking scheduler and data store run on Hetzner.
+The dedicated AWS mail handler runs SES and uses DynamoDB for send limits.
+See [operations and storage](HETZNER_STORAGE.md).
 
 ## Layout
 
@@ -24,7 +16,9 @@ src/
   common/          ApiResult helper, AuthGuard, AllExceptionsFilter
   calendar|me|shared-event/   controllers + services per resource
   bootstrap.ts     shared Nest app config (CORS, rawBody, filter)
-  lambda.ts        serverless-express handler (dist/lambda.handler)
+  standalone.ts    production HTTP API and reminder worker
+  email/mail-handler.ts  AWS email-only handler
+  lambda.ts        previous calendar runtime (disabled)
   local.ts         local HTTP server for dev
 ```
 
@@ -43,13 +37,17 @@ Leave `EMAIL_FROM` unset locally so SES sends become no-ops. Book with
 ## Deploy
 
 ```bash
-bash deploy.sh package        # build + zip only (dist + prod node_modules, no @aws-sdk)
+bash deploy.sh package        # build + zip only (dist + prod node_modules, pinned SDKs)
 bash deploy.sh                # same local package build
-ALLOW_PRODUCTION_DEPLOY=I_UNDERSTAND_THIS_UPDATES_LIVE \
+CALENDAR_SSH_HOST=wonek-aleksandar CALENDAR_SSH_CONFIG=/path/to/ssh-config ALLOW_PRODUCTION_DEPLOY=I_UNDERSTAND_THIS_UPDATES_LIVE \
   bash deploy.sh production   # CUT OVER live only after explicit approval
 ```
 
-Production releases use the compatibility check and retain the live function configuration.
+Production releases switch the local Nginx upstream after checking the new container. Mail is deployed independently.
+Build its ZIP with `python3 hetzner/package-mail.py /tmp/cloud-calendars-api-nest.zip /tmp/calendar-mail.zip`.
+The function is `cloud-calendars-mail` in us-east-1 with handler
+`dist/email/mail-handler.handler`. Preserve its role and configuration on update.
+The legacy Lambda deployment script targets the retired calendar function.
 
 ## Sharing compatibility with older apps
 
@@ -78,7 +76,7 @@ Production was deployed with explicit user approval on 2026-09-09. See
 The existing production environment was preserved; server invitation pushes
 remain disabled there until production APNs/SQS configuration is added.
 
-## Roll back
+## Historical Lambda rollback (pre-Hetzner)
 
 The pre-NestJS backend is snapshotted for one-click restore at
 `~/work/cloud-calendars-api-backup-2026-08-30/` (the exact code zip + config):

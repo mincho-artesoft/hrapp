@@ -194,6 +194,7 @@ struct BookingCalendarTimeline: View {
     let moves: [BookingTimelineMove]
     let decidingRequests: Set<String>
     let onDecide: (String, BookingDecision) -> Void
+    let onCancelBooking: (BookingAppointment) -> Void
     let onBack: () -> Void
     let onAdd: () -> Void
     let onEdit: (BookingTimelineEntry) -> Void
@@ -309,7 +310,7 @@ struct BookingCalendarTimeline: View {
                 start = day
                 end = day
             }), dayCount: dayCount, selectedTab: .constant(3), editorTarget: .constant(nil), scopedEvents: events,
-                scopedActions: .init(destination: creationCalendar, editable: editable, edit: edit, deletable: deletable, delete: delete, response: response, move: move, create: onCreate))
+                scopedActions: .init(destination: creationCalendar, editable: editable, edit: edit, deletable: deletable, delete: delete, response: response, cancellation: cancellation, move: move, create: onCreate))
         }
         .macCalendarRangePicker(isPresented: $pickingRange, start: start, end: end) { first, last in
             start = first
@@ -317,7 +318,7 @@ struct BookingCalendarTimeline: View {
         }
         #else
         BookingPinnedTimeline(title: schedule.title, start: $start, end: $end, events: events, onBack: onBack, onAdd: onAdd,
-                              onAvailability: { showingAvailability = true }, editable: editable, edit: edit, deletable: deletable, delete: delete, response: response, move: move, create: onCreate)
+                              onAvailability: { showingAvailability = true }, editable: editable, edit: edit, deletable: deletable, delete: delete, response: response, cancellation: cancellation, move: move, create: onCreate)
             .ignoresSafeArea(.all, edges: CalendarSafeAreaLayout.ignoredEdges(.all))
         #endif
     }
@@ -351,6 +352,12 @@ struct BookingCalendarTimeline: View {
               let id = entry.requestID, !decidingRequests.contains(id),
               schedule.requests.contains(where: { $0.id == id && $0.needsHostResponse }) else { return nil }
         return { decision in onDecide(id, decision) }
+    }
+    private func cancellation(_ event: EKEvent) -> (() -> Void)? {
+        guard let entry = eventEntries[ObjectIdentifier(event)], !entry.saving,
+              let id = entry.requestID, !decidingRequests.contains(id),
+              let request = schedule.requests.first(where: { $0.id == id && $0.hostCanCancel }) else { return nil }
+        return { onCancelBooking(request) }
     }
     private func deletable(_ event: EKEvent) -> Bool {
         eventEntries[ObjectIdentifier(event)]?.canDelete == true
@@ -392,18 +399,13 @@ private struct BookingPinnedTimeline: UIViewRepresentable {
     let deletable: (EKEvent) -> Bool
     let delete: (EKEvent) -> Void
     let response: (EKEvent) -> ((BookingDecision) -> Void)?
+    let cancellation: (EKEvent) -> (() -> Void)?
     let move: (EKEvent, DateInterval, Bool) -> Void
     let create: (DateInterval, Bool) -> Void
 
     func makeUIView(context: Context) -> TwoWayPinnedMultiDayContainerView {
         let view = TwoWayPinnedMultiDayContainerView()
-        let allDayMenu = UIEditMenuInteraction(delegate: view.weekView)
-        view.allDayView.addInteraction(allDayMenu)
-        view.allDayView.onScopedMenuTap = { [weak week = view.weekView, weak allDayMenu] descriptor, point in
-            guard let week, let allDayMenu, week.scopedResponse?(descriptor) != nil else { return false }
-            week.presentEventMenu(for: descriptor, using: allDayMenu, at: point)
-            return true
-        }
+        Self.installAllDayMenu(in: view)
         view.onRangeChange = { start = $0; end = $1 }
         view.onDayLabelTap = { start = $0; end = $0 }
         return view
@@ -417,6 +419,10 @@ private struct BookingPinnedTimeline: UIViewRepresentable {
         view.weekView.scopedResponse = { descriptor in
             guard let part = descriptor as? EKMultiDayWrapper else { return nil }
             return response(part.realEvent)
+        }
+        view.weekView.scopedCancellation = { descriptor in
+            guard let part = descriptor as? EKMultiDayWrapper else { return nil }
+            return cancellation(part.realEvent)
         }
         view.weekView.scopedDeletable = { descriptor in (descriptor as? EKMultiDayWrapper).map { deletable($0.realEvent) } ?? false }
         view.onEventDeleted = { descriptor in if let part = descriptor as? EKMultiDayWrapper { delete(part.realEvent) } }
@@ -450,6 +456,16 @@ private struct BookingPinnedTimeline: UIViewRepresentable {
         view.onScopeAvailability = onAvailability
         view.semanticContentAttribute = context.environment.layoutDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight
         Self.render(events: events, start: start, end: end, into: view, cache: context.coordinator)
+    }
+
+    static func installAllDayMenu(in view: TwoWayPinnedMultiDayContainerView) {
+        let allDayMenu = UIEditMenuInteraction(delegate: view.weekView)
+        view.allDayView.addInteraction(allDayMenu)
+        view.allDayView.onScopedMenuTap = { [weak week = view.weekView, weak allDayMenu] descriptor, point in
+            guard let week, let allDayMenu, week.scopedResponse?(descriptor) != nil || week.scopedCancellation?(descriptor) != nil else { return false }
+            week.presentEventMenu(for: descriptor, using: allDayMenu, at: point)
+            return true
+        }
     }
 
     static func render(events: [EKEvent], start: Date, end: Date, into view: TwoWayPinnedMultiDayContainerView, cache: Coordinator) {
@@ -511,6 +527,7 @@ struct BookingGuestGrid: View {
     let blocks: [BookingGridItem]
     let dates: [Date]
     let changeRange: (Date, Date) -> Void
+    var cancelBooking: ((String) -> (() -> Void)?)? = nil
     let select: (String) -> Void
     #if os(macOS)
     @State private var pickingRange = false
@@ -536,11 +553,11 @@ struct BookingGuestGrid: View {
                     onSearch: nil, onViewChange: { _ in })
                 Divider()
                 MacTabletTimelineView(store: store, dates: dates, calendars: nil, editorTarget: .constant(nil),
-                                  scopedEvents: events, guestAction: action, focusHour: focusHour)
+                                  scopedEvents: events, guestAction: action, guestCancellation: cancellation, focusHour: focusHour)
             }
             .macCalendarRangePicker(isPresented: $pickingRange, start: first, end: last, onRangeChange: changeRange)
             #else
-            GuestPinnedDays(events: events, dates: dates, title: title, showsTitle: showsTitle, changeRange: changeRange, focusHour: focusHour, select: { action($0)?() })
+            GuestPinnedDays(events: events, dates: dates, title: title, showsTitle: showsTitle, changeRange: changeRange, focusHour: focusHour, cancellation: cancellation, select: { action($0)?() })
             #endif
         }
         .onChange(of: visible, initial: true) { _, blocks in
@@ -574,6 +591,11 @@ struct BookingGuestGrid: View {
         }
     }
 
+    private func cancellation(_ event: EKEvent) -> (() -> Void)? {
+        guard let id = selectableIDs[ObjectIdentifier(event)] else { return nil }
+        return cancelBooking?(id)
+    }
+
     private func action(_ event: EKEvent) -> (() -> Void)? {
         guard let id = selectableIDs[ObjectIdentifier(event)] else { return nil }
         return { select(id) }
@@ -588,6 +610,7 @@ private struct GuestPinnedDays: UIViewRepresentable {
     let showsTitle: Bool
     let changeRange: (Date, Date) -> Void
     let focusHour: Int?
+    let cancellation: (EKEvent) -> (() -> Void)?
     let select: (EKEvent) -> Void
     func makeCoordinator() -> BookingPinnedTimeline.Coordinator { .init() }
     func makeUIView(context: Context) -> TwoWayPinnedMultiDayContainerView {
@@ -595,6 +618,7 @@ private struct GuestPinnedDays: UIViewRepresentable {
         view.scopedTitle = title
         view.showsScopedTitle = showsTitle
         view.focusHour = focusHour
+        BookingPinnedTimeline.installAllDayMenu(in: view)
         view.weekView.scopedEditable = { _ in false }
         view.allDayView.scopedEditable = { _ in false }
         return view
@@ -605,6 +629,11 @@ private struct GuestPinnedDays: UIViewRepresentable {
             if let part = descriptor as? EKMultiDayWrapper { select(part.realEvent) }
         }
         view.onRangeChange = changeRange
+        view.weekView.scopedCancellation = { descriptor in
+            guard let part = descriptor as? EKMultiDayWrapper else { return nil }
+            return cancellation(part.realEvent)
+        }
+        view.onEventEdit = tap
         view.weekView.guestSlotTap = tap
         view.allDayView.onEventTap = tap
         view.semanticContentAttribute = context.environment.layoutDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight

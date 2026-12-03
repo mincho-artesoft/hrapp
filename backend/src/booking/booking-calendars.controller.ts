@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpException, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpException, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../common/auth.guard';
 import { randomUUID } from 'node:crypto';
 import { BookingNotifications } from './booking-notifications';
@@ -6,7 +6,8 @@ import { StoreService } from '../store/store.service';
 
 import { bookingDayFields, bookingPlace, bookingSeriesBefore, day, occurrenceByID, occurrences, overlaps, scheduleFields, splitBookingSeries, nextOccurrenceStart, Occurrence, Slot } from './booking-schedule';
 type Decision = 'pending' | 'accepted' | 'declined';
-export type Booking = Slot & { cancelledByGuest?: boolean; proposal?: Occurrence; answeredProposal?: {id:string; decision:Decision};slotId: string; guestId: string; guestName: string; decision: Decision};
+type BookingNote = {id:string; author:'host'|'guest'; text:string; createdAt:string};
+export type Booking = Slot & { thread?:BookingNote[]; cancelledByGuest?: boolean; cancelledByHost?: boolean; proposal?: Occurrence; answeredProposal?: {id:string; decision:Decision};slotId: string; guestId: string; guestName: string; decision: Decision};
 export type BookCalendar = {
   id: string; title: string; calendarDescription?: string; owner: string; hostName: string; revision: number;
   appointmentType?: string; customType?: string; slots: Slot[]; requests: Booking[]; archived?: boolean; listed?: boolean; autoConfirm?: boolean;
@@ -35,13 +36,26 @@ function withoutMeetingLink<T extends {videoCallURL?: string}>({videoCallURL, ..
   return videoCallURL ? {...fields, hasVideoCall:true} : fields;
 }
 function presentation(c: BookCalendar, r: Booking, now: number, actor: string) {
-  const {guestId, decision, answeredProposal, proposal, ...item} = r;
+  // Message bodies never enter workspace snapshots or the clients' offline caches.
+  const {guestId, decision, answeredProposal, proposal, thread, ...item} = r;
   const showLink = c.owner === actor || decision === 'accepted';
   return {...(showLink ? item : withoutMeetingLink(item)),
+    ...(thread?.length && canDiscuss(r,now) ? {noteCount:thread.length} : {}),
     ...(proposal && {proposal:showLink ? proposal : withoutMeetingLink(proposal)}),
     ...calendarDetails(c), calendarId:c.id, calendarTitle: c.title, hostName: c.hostName,
     status: decision !== 'declined' && Date.parse(r.proposal?.end ?? r.end) <= now ? 'past' : decision};
 }
+function canDiscuss(r:Booking, now:number) {
+  return r.decision === 'accepted' && !r.cancelledByGuest && !r.cancelledByHost && Date.parse((r.proposal ?? r).end) > now;
+}
+
+function discussion(calendar:BookCalendar, requestId:string, actor:string) {
+  const request = calendar?.requests.find(r => r.id === requestId);
+  if (!request || calendar.archived || !actor || (actor !== calendar.owner && actor !== request.guestId)) return missing();
+  if (!canDiscuss(request,Date.now())) return conflict();
+  return request;
+}
+
 function heldTimes(requests: Booking[]) {
   return requests.filter(r => r.decision !== 'declined').flatMap(r => r.proposal ? [r, r.proposal] : [r]);
 }
@@ -465,6 +479,60 @@ export class BookingCalendarsController {
     await this.notices.remember(req);
     await this.notices.changed(c,booking,booking.decision === 'accepted' ? 'automatic' : 'pending');
     return {id:requestId, status:booking.decision};
+  }
+
+  @Get(':id/requests/:requestId/notes')
+  @Header('Cache-Control','private, no-store')
+  async notes(@Req() req:any, @Param('id') id:string, @Param('requestId') requestId:string) {
+    const calendar:BookCalendar = await this.store.getJSON(calendarKey(id));
+    return {notes:discussion(calendar,requestId,req.principal.principalId).thread ?? []};
+  }
+
+  @Put(':id/requests/:requestId/notes/:noteId')
+  @Header('Cache-Control','private, no-store')
+  async addNote(@Req() req:any, @Param('id') id:string, @Param('requestId') requestId:string,
+                @Param('noteId') noteId:string, @Body() body:any) {
+    const key = calendarKey(id), actor = req.principal.principalId;
+    const text = typeof body?.text === 'string' ? body.text.trim() : '';
+    if (!uuid.test(noteId) || !text || text.length > 2000) fail(400,'Invalid booking.');
+    // Use the same conditional write as cancellation. A concurrent status change
+    // forces a fresh permission check without changing the schedule revision.
+    for (let attempt=0; attempt<5; attempt++) {
+      const row = await this.store.getJSONWithETag(key);
+      if (!row) return missing();
+      const calendar:BookCalendar = row.value;
+      const booking = discussion(calendar,requestId,actor);
+      const author = actor === calendar.owner ? 'host' : 'guest';
+      const notes = booking.thread ?? [];
+      const duplicate = notes.find(n => n.id === noteId);
+      if (duplicate) {
+        if (duplicate.author !== author || duplicate.text !== text) return conflict();
+        return {notes};
+      }
+      const thread:BookingNote[] = [...notes,{id:noteId,author,text,createdAt:new Date().toISOString()}];
+      const requests = calendar.requests.map(r => r === booking ? {...r,thread} : r);
+      if (await this.store.putJSONIfMatch(key,{...calendar,requests},row.etag)) return {notes:thread};
+    }
+    return conflict();
+  }
+
+  @Put(':id/requests/:requestId/host-cancel')
+  async cancelAsHost(@Req() req: any, @Param('id') id: string, @Param('requestId') requestId: string, @Body() body: any) {
+    const key = calendarKey(id), row = await this.store.getJSONWithETag(key);
+    const c: BookCalendar = row?.value;
+    if (!row || c.archived || c.owner !== req.principal.principalId) missing();
+    const booking = c.requests.find(r => r.id === requestId);
+    if (!booking) missing();
+    if (booking.cancelledByHost) return {id:requestId};
+    if (body?.revision !== c.revision || booking.decision !== 'accepted' ||
+        Date.parse((booking.proposal ?? booking).start) <= Date.now()) conflict();
+    const {proposal, ...original} = booking;
+    const cancelled: Booking = {...original, decision:'declined', cancelledByHost:true};
+    const requests = c.requests.map(r => r === booking ? cancelled : r);
+    if (!await this.store.putJSONIfMatch(key,{...c,requests,revision:c.revision+1},row.etag)) conflict();
+    await this.notices.remember(req);
+    await this.notices.changed(c,cancelled,'cancelled');
+    return {id:requestId};
   }
 
   @Put(':id/requests/:requestId/cancel')

@@ -1,14 +1,47 @@
 # Cloud Calendars storage and deployment
 
+## API cutover, 2026-12-03
+
+The DNS record for api.cloud-calendars.com points directly to Hetzner. Nginx
+terminates HTTPS and proxies to one loopback Docker port (9471 or 9472).
+The standalone Nest process runs the minute booking worker and persistent
+push queue. Booking jobs use the same storage namespace as before.
+The mail gateway uses POST /internal/email/deliver on the AWS execute-api
+hostname, routed to cloud-calendars-mail. Its role only needs mail delivery,
+send quotas and logs. The public Hetzner API blocks /internal/.
+
+The app config lives outside the release at /etc/cloud-calendars-api/production.json,
+mounted read-only into the container. Never include it in archives.
+Use deploy.sh production for subsequent releases. Each release keeps the old
+container stopped and saves nginx.previous before switching. To restore, start
+the previous container, check its public-bookings response, restore nginx.previous
+to /etc/nginx/conf.d/cloud-calendars-api.conf, run nginx -t, reload nginx,
+then disable restart and stop the rejected release. Keep exactly one worker active
+outside the short handover. Do not re-enable the old AWS scheduler.
+
+## Subscription feeds, 2026-12-03
+
+The public URL remains https://cal.cloud-calendars.com/f/{feedId}.ics.
+Nginx serves GET and HEAD through the existing loopback storage worker.
+No feed objects are moved or regenerated. The server uses the same content type,
+cache policy, ETag and calendar bytes. The host configuration is in
+`hetzner/feed.conf`. Run `sudo python3 hetzner/feed-origin.py` on the storage
+host whenever the origin header is rotated. Reload Nginx after validating its
+configuration. Keep the generated header file on that host only.
+
+The API and feed certificates use Certbot webroot renewal under /var/www/acme.
+The previous CloudFront distribution must be re-enabled and fully deployed before
+a DNS rollback. The original CNAME target is d2kl7ohkcf8kur.cloudfront.net.
+
 ## Production storage
 
-Cloud Calendars runs its own service on the existing Hetzner host. The production Lambda and the calendar feed CDN connect to `https://storage.cloud-calendars.com`. The worker runs as `cloud-cal-store` with its own credentials, SQLite database and backup timer. The public API and subscription URLs stay the same.
+Cloud Calendars runs its own service on the existing Hetzner host. The production API connects to `https://storage.cloud-calendars.com`. Subscription requests reach the same storage service locally. The worker runs as `cloud-cal-store` with its own credentials, SQLite database and backup timer. The public API and subscription URLs stay the same.
 
 The [storage directory](storage/) contains the Python server, test suite, nginx configuration, backup program and systemd units. Run the tests with `cd backend/storage && python3 -m unittest`. The runtime requires Python 3.9 or later and SQLite with JSON support.
 
 To deploy an update, copy this repository's `backend/storage/` directory to the host and run its `install.sh` as root there. It restarts the Cloud Calendars worker. Nginx uses `storage/nginx.conf` with the Let's Encrypt certificate for the storage host. The worker listens on loopback port 9467.
 
-The operator configuration lives outside Git in `~/Library/Application Support/CloudCalendarsInfrastructure/production-storage.json`. On the host, install it as `/etc/cloud-calendars-storage/config.json`, readable by root and the service group. It contains `root` (`/srv/cloud-calendars-storage`), `port`, and three independently generated secrets for `adminToken`, `originToken`, and `bucketTokens["cal.cloud-calendars.com"]`. Configure the last two on the feed origin and Lambda respectively. To restore, stop the Cloud Calendars worker, restore a verified SQLite snapshot to `/srv/cloud-calendars-storage/cal.cloud-calendars.com/objects.sqlite3` in a clean directory owned by the worker, then start the service.
+The operator configuration lives outside Git in `~/Library/Application Support/CloudCalendarsInfrastructure/production-storage.json`. On the host, install it as `/etc/cloud-calendars-storage/config.json`, readable by root and the service group. It contains `root` (`/srv/cloud-calendars-storage`), `port`, and three independently generated secrets for `adminToken`, `originToken`, and `bucketTokens["cal.cloud-calendars.com"]`. Configure the last two on the feed origin and API respectively. To restore, stop the Cloud Calendars worker, restore a verified SQLite snapshot to `/srv/cloud-calendars-storage/cal.cloud-calendars.com/objects.sqlite3` in a clean directory owned by the worker, then start the service.
 
 The daily backup uses SQLite's online backup API and verifies integrity locally and checksums offsite. It retains two local copies under `/var/backups/cloud-calendars-storage` and fourteen in the separate `server-backups/cloud-calendars-storage` directory on the mounted Storage Box.
 

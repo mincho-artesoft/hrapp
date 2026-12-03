@@ -36,9 +36,10 @@ export class EmailService {
     to: string,
     subject: string,
     html: string,
-    options: { replyTo?: string | null; attachments?: Attachment[] } = {},
+    options: { replyTo?: string | null; attachments?: Attachment[]; reportFailure?: boolean } = {},
   ): Promise<void> {
     if (!this.ses || !this.EMAIL_FROM) {
+      if (options.reportFailure) throw new Error('Booking mail unavailable');
       console.log('[email skipped — not configured]');
       return;
     }
@@ -56,6 +57,7 @@ export class EmailService {
         await this.deliverThroughSES(to, subject, html, options);
       }
     } catch (err: any) {
+      if (options.reportFailure) throw err;
       // Delivery failure must not roll back an already-saved calendar action.
       console.error('[email not sent or needs review]', JSON.stringify({ type: err?.name ?? 'Error' }));
     }
@@ -395,7 +397,7 @@ export class EmailService {
 
   async bookingNotification(to:string, notice:BookingNotice) {
     const title = notice.title.replace(/[\r\n\0]/g,' ').slice(0,120);
-    await this.sendEmail(to, notice.heading + ' · ' + title, this.shell(this.bookingCard(notice)));
+    await this.sendEmail(to, notice.heading + ' · ' + title, this.shell(this.bookingCard(notice)), {reportFailure:true});
   }
 
   bookingPreview(title:string, notices:BookingNotice[]) {

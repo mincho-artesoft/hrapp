@@ -1,3 +1,4 @@
+import { BookingNotesComponent } from './booking-notes.component';
 import { bookingDays } from '../../core/booking-days';
 import { CalendarDialogComponent } from './calendar-dialog.component';
 import { appointmentLabel, searchDirectory, withBookingLocation } from '../../core/booking-directory';
@@ -70,7 +71,7 @@ interface BookingDecisionPrompt {
 }
 
 @Component({
-  selector:'cc-bookings', standalone:true, imports: [CalendarDialogComponent, CalendarActionSheetComponent, CalendarGuestBookingActionComponent, NgTemplateOutlet, CalendarGuestBookingGridComponent, CalendarSectionPickerComponent, CalendarInvitationActionsComponent, CalendarChoiceComponent, CalendarRemovalComponent, CalendarProgressComponent, FormsModule, CalendarNativeTextPipe, CalendarRepeatComponent, CalendarEventTitleLocationComponent, CalendarEventRepeatFieldsComponent, CalendarEventRemovalComponent, CalendarDateTimeComponent, CalendarLocationEditorComponent, CalendarSymbolComponent],
+  selector:'cc-bookings', standalone:true, imports: [BookingNotesComponent, CalendarDialogComponent, CalendarActionSheetComponent, CalendarGuestBookingActionComponent, NgTemplateOutlet, CalendarGuestBookingGridComponent, CalendarSectionPickerComponent, CalendarInvitationActionsComponent, CalendarChoiceComponent, CalendarRemovalComponent, CalendarProgressComponent, FormsModule, CalendarNativeTextPipe, CalendarRepeatComponent, CalendarEventTitleLocationComponent, CalendarEventRepeatFieldsComponent, CalendarEventRemovalComponent, CalendarDateTimeComponent, CalendarLocationEditorComponent, CalendarSymbolComponent],
   templateUrl:'./bookings.component.html', styleUrl:'./bookings.component.scss',
 })
 export class BookingsComponent implements OnInit, OnDestroy {
@@ -93,6 +94,17 @@ export class BookingsComponent implements OnInit, OnDestroy {
   readonly busy = signal(false);
   readonly offerMode = signal<'list'|'grid'>('list');
   readonly myMode = signal<'list'|'grid'|'history'>('list');
+  readonly appointmentMenu = signal<{request:Appointment; trigger:HTMLButtonElement}|null>(null);
+  readonly notesTarget = signal<{request:Appointment; host:boolean}|null>(null);
+  private readonly notesSheet = viewChild.required<CalendarDialogComponent>('notesSheet');
+  canDiscuss(r:Appointment) {
+    return r.status === 'accepted' && !r.cancelledByHost && !this.isHistory(r);
+  }
+  openNotes(request:Appointment,host:boolean) {
+    if (!this.canDiscuss(request)) return;
+    this.notesTarget.set({request,host});
+    this.notesSheet().show();
+  }
   readonly inspectedId = signal('');
   readonly linkedCalendarId = signal('');
   readonly linkedHost = computed(() => this.mode() === 'availability'
@@ -147,6 +159,20 @@ export class BookingsComponent implements OnInit, OnDestroy {
   canCancel(r:Appointment) {
     return (r.status==='pending'||r.status==='accepted') && Math.max(Date.parse(r.start), Date.parse(r.proposal?.start ?? r.start)) > Date.now();
   }
+  hostCanCancel(r: Appointment) {
+    return r.status === 'accepted' && !this.isHistory(r) && this.canCancel(r);
+  }
+  readonly confirmedTimelineRequests = computed(() =>
+    this.timelineCalendar()?.requests.filter(r => this.hostCanCancel(r)) ?? []);
+  cancelAsHost(calendar: BookingCalendar, r: Appointment, closeEditor = false) {
+    if (!this.hostCanCancel(r) || this.movingRequest(calendar,r)) return;
+    return this.perform(async () => {
+      try {
+        await this.store.request('/'+calendar.id+'/requests/'+r.id+'/host-cancel','PUT',{revision:calendar.revision});
+        if (closeEditor && this.reservation?.id === r.id) this.dialog().close();
+      } finally { await this.store.refresh(); }
+    });
+  }
   cancelFromList(r:Appointment) {
     if (!this.canCancel(r)) return;
     return this.perform(async()=>{
@@ -157,13 +183,18 @@ export class BookingsComponent implements OnInit, OnDestroy {
   movingRequest(calendar: BookingCalendar, request: Appointment) {
     return this.store.pendingMoves().some(move => move.calendarId === calendar.id && move.revision === calendar.revision && move.requestId === request.id);
   }
+  cancellableRequestForEvent(event: WebCalendarEvent) {
+    const calendar = this.timelineCalendar();
+    if (!calendar || event.calendarId !== calendar.id || !event.id.startsWith('request-')) return;
+    return calendar.requests.find(r => 'request-' + r.id === event.id && this.hostCanCancel(r) && !this.movingRequest(calendar,r));
+  }
   pendingRequestForEvent(event: WebCalendarEvent) {
     const calendar = this.timelineCalendar();
     if (!calendar || event.calendarId !== calendar.id || event.readOnly || !event.id.startsWith('request-')) return;
     return this.pendingTimelineRequests().find(r => 'request-' + r.id === event.id && !this.movingRequest(calendar, r));
   }
   participantName(name:string) { return bookingParticipantName(name, key => this.locale.text(key)); }
-  statusLabel(appointment: Appointment) { return appointment.cancelledByGuest ? 'Cancelled' : this.status[appointment.status].label; }
+  statusLabel(appointment: Appointment) { return (appointment.cancelledByGuest || appointment.cancelledByHost) ? 'Cancelled' : this.status[appointment.status].label; }
   statusColor(appointment: Appointment) { return this.status[appointment.status].color; }
 
   confirmingRemoval = false;
@@ -270,7 +301,7 @@ export class BookingsComponent implements OnInit, OnDestroy {
   }
   slotDetail(calendar:Availability, slot:BookingSlot) { return [calendar.title,calendar.calendarDescription,slot.title,slot.description,this.range(slot),slot.location].filter(Boolean).join(' · '); }
   openTimes() { this.message.set(''); this.timesSheet()?.show(); }
-  get hasOpenSheet() { return this.dialog().open || !!this.timesSheet()?.open; }
+  get hasOpenSheet() { return this.dialog().open || this.notesSheet().open || !!this.timesSheet()?.open; }
   openLookup() {
     this.offer.set(null); this.venue.set(''); this.search.set(''); this.category.set(''); this.filterType.set('');
     this.show('lookup'); void this.loadDirectory();

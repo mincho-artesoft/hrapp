@@ -1,5 +1,14 @@
 # Invitation push notifications
 
+## Current production (2026-12-03)
+
+The Hetzner API sends APNs through the storage-backed queue. The previous
+calendar Lambda, SQS consumer and EventBridge rule are disabled. The AWS mail
+function handles email only. See HETZNER_STORAGE.md for the production workflow.
+
+## Historical AWS setup
+
+
 The app registers an APNs token through authenticated `PUT /me/push-devices/:installationId`.
 The request includes a private installation capability, increasing revision,
 APNs environment, token and the combined OS/app invitation notification setting.
@@ -92,17 +101,18 @@ its language, time zone and format preferences. For older clients without saved
 preferences the fallback is English and UTC. Run `node scripts/booking-notice-locales.mjs`
 after changing the source calendar dictionaries.
 
-For Lambda deployments, apply `booking-reminders.template.json` to the same
-account and region after deploying the handler. Set CalendarFunctionArn to the
-calendar API function ARN. The scheduled rule invokes the handler every minute
-without an HTTP endpoint. Check that the deployment has its mail guard, email
-sender, APNs transport and queue worker configured. The template does not
-provision those services.
+Production runs the booking worker inside the Hetzner API container with
+`BOOKING_WORKER=enabled` and `PUSH_TRANSPORT=storage`. It checks on startup
+and every minute. The previous AWS rule and SQS consumer are disabled. The
+mail handler in AWS receives authenticated requests from the server only.
 
 Future reminders are scheduled on new confirmations and accepted changes.
 Only confirmed times without a pending proposal receive 24-hour and 1-hour
 reminders. Stale reminders expire after ten minutes. The end notification uses
 the booking's effective end time. Existing records are not bulk mailed or
-backfilled. A scheduled notice is claimed before delivery. If delivery fails
-after the claim, review the logs. APNs queue retries are independent of email
-delivery and the existing email quotas still apply.
+backfilled. A scheduled notice is claimed before delivery. Booking email failures are retried independently for each recipient by the minute
+worker after delays of 1, 3, 4, 5, 15, 40, 120 and 360 minutes, within the
+notice lifetime. Jobs contain identifiers and state, without message bodies or
+addresses. Outdated jobs are dropped. Check the logs for exhausted retries.
+APNs retries are independent. Existing email quotas and duplicate suppression
+still apply. Provider acceptance does not guarantee inbox delivery.

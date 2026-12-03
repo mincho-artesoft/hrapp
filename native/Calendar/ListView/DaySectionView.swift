@@ -7,8 +7,6 @@ import SwiftUI
 // Изглед за секция на ден
 struct DaySectionView: View {
     let dayGroup: AllEventsListView.DayGroup
-    let isToday: (Date) -> Bool
-    let dayHeaderString: (Date) -> String
     let timeString: (Date) -> String
     let eventRowAction: (EventDescriptor) -> Void
     
@@ -30,13 +28,26 @@ struct DaySectionView: View {
                     }
             }
         } header: {
-            Text(dayHeaderString(dayGroup.day))
-                .font(.headline)
-                .foregroundColor(isToday(dayGroup.day) ? .red : .secondary)
-                .padding(.bottom, 4)
-                .textCase(nil)
+            CalendarListDayHeader(day: dayGroup.day)
                 .accessibilityIdentifier("calendar.list.day.\(Int(dayGroup.day.timeIntervalSince1970))")
         }
     }
 }
 
+struct CalendarListDayHeader: View {
+    let day: Date
+    @Environment(\.calendar) private var calendar
+
+    var body: some View {
+        let formatter = appShortDateFormatter(
+            includesYear: !calendar.isDate(day, equalTo: .now, toGranularity: .year),
+            includesWeekday: true, usesFullWeekday: true
+        )
+        Text(verbatim: formatter.string(from: day).uppercased(with: .appFormatting))
+            .font(.headline)
+            .foregroundColor(calendar.isDateInToday(day) ? .red : .secondary)
+            .padding(.bottom, 4)
+            .textCase(nil)
+            .accessibilityAddTraits(.isHeader)
+    }
+}

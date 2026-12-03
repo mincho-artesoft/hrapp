@@ -91,8 +91,6 @@ struct AllEventsListView: View {
                 
                 DaySectionView(
                     dayGroup: dayGroup,
-                    isToday: isToday,
-                    dayHeaderString: dayHeaderString,
                     timeString: timeString
                 ) { event in
                     if let multi = event as? EKMultiDayWrapper {
@@ -185,24 +183,6 @@ struct AllEventsListView: View {
         let events: [EventDescriptor]
         
         var id: Date { day }
-    }
-    
-    func dayHeaderString(_ date: Date) -> String {
-        let calendar = Calendar.current
-        let currentYear = calendar.component(.year, from: Date())
-        let targetYear = calendar.component(.year, from: date)
-        
-        let df = appShortDateFormatter(
-            includesYear: targetYear != currentYear,
-            includesWeekday: true,
-            usesFullWeekday: true
-        )
-        
-        return df.string(from: date).uppercased()
-    }
-    
-    func isToday(_ date: Date) -> Bool {
-        Calendar.current.isDateInToday(date)
     }
     
     func timeString(_ date: Date) -> String {

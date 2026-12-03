@@ -46,9 +46,9 @@ deploy_production() {
     exit 2
   fi
   log "checking sharing, legacy web clients and account calendar contracts"
-  (cd "$HERE" && npx ts-node test/calendar-sharing.integration.ts && npx ts-node test/native-calendar-sync.ts && npx ts-node test/web-platform.integration.ts && npx ts-node test/ios-qr-totp-billing.integration.ts && npx ts-node test/provider-calendar-workspace.ts && npx ts-node test/native-calendar-route.ts)
+  (cd "$HERE" && npx ts-node test/calendar-sharing.integration.ts && npx ts-node test/native-calendar-sync.ts && npx ts-node test/web-platform.integration.ts && npx ts-node test/ios-qr-totp-billing.integration.ts && npx ts-node test/provider-calendar-workspace.ts && npx ts-node test/native-calendar-route.ts && npx ts-node test/hetzner-runtime.ts && npx ts-node test/invitation-push.test.ts && npx ts-node test/email-send-guard.ts)
   package
-  python3 "$HERE/scripts/deploy-production-compatible.py" "$ZIP"
+  HERE="$HERE" bash "$HERE/hetzner/release.sh" "$STAGE_DIR"
 }
 
 case "$MODE" in

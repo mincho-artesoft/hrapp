@@ -62,7 +62,9 @@ export function bookingNotice(c:BookCalendar, r:Booking, kind:NoticeKind, host:b
   const participant = name && !name.includes('@') ? name : 'Cloud Calendars';
   const titles: typeof headings.en = headings[prefs.language];
   const variants = titles[kind];
-  const heading = typeof variants === 'string' ? variants : variants[host ? 0 : 1];
+  const heading = kind === 'cancelled' && r.cancelledByHost
+    ? [t.Booking, t.Cancelled, host ? t['Booking calendars'] : participant].join(' · ')
+    : typeof variants === 'string' ? variants : variants[host ? 0 : 1];
   const slot = r.proposal ?? r;
   const detail = [c.title,participant,when(slot,prefs)].join(' · ');
   return {heading, status, detail, participant, calendarId:c.id, requestId:r.id, title:c.title, when:when(r,prefs),

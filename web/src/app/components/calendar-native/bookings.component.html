@@ -1,3 +1,27 @@
+<ng-template #notesButton let-r let-host="host">
+  @if (canDiscuss(r)) {
+    <button type="button" class="notes-button" (click)="openNotes(r,host)" aria-haspopup="dialog">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M26 29H15l-8 6 2-9a12 12 0 0 1-4-9C5 9 12 4 21 4s16 5 16 13"/>
+        <path d="M42 35l2 7-8-4a20 20 0 0 1-5 1c-8 0-14-4-14-10s6-11 14-11 14 5 14 11q0 4-3 6Z"/>
+      </svg>
+      {{ 'Notes' | nativeText }}
+      @if (r.noteCount) { <span>{{locale.integer().format(r.noteCount)}}</span> }
+    </button>
+  }
+</ng-template>
+<cc-dialog #notesSheet aria-labelledby="booking-notes-title" (close)="notesTarget.set(null)">
+  <header class="native-sheet-header">
+    <button type="button" class="round-button" [attr.aria-label]="'Close' | nativeText" (click)="notesSheet.close()">
+      <cc-symbol name="xmark" [pointSize]="17" />
+    </button>
+    <h2 id="booking-notes-title">{{ 'Notes' | nativeText }}</h2>
+  </header>
+  @if (notesTarget(); as target) {
+    <cc-booking-notes [request]="target.request" [host]="target.host" (dismissed)="notesSheet.close()" />
+  }
+</cc-dialog>
+
 <ng-template #reservationRow let-r let-name="name">
   <div class="row reservation-summary">
     <div class="status-marker details" [style.--status-color]="statusColor(r)">
@@ -31,6 +55,11 @@
 <ng-template #hostRequest let-r let-c="calendar">
   <div class="native-form-row request">
     <ng-container [ngTemplateOutlet]="reservationRow" [ngTemplateOutletContext]="{ $implicit: r, name: participantName(r.guestName) }" />
+    <ng-container [ngTemplateOutlet]="notesButton" [ngTemplateOutletContext]="{ $implicit:r, host:true }" />
+    @if (hostCanCancel(r)) {
+      <cc-guest-booking-action [cancelling]="true" [detail]="c.title+' · '+participantName(r.guestName)+' · '+range(r.proposal ?? r)"
+        [busy]="busy() || movingRequest(c,r)" (confirmed)="cancelAsHost(c,r)" />
+    }
     @if (needsHostResponse(r)) {
       <ng-container [ngTemplateOutlet]="decisionButtons" [ngTemplateOutletContext]="{ $implicit:r, calendar:c }" />
     }
@@ -45,6 +74,7 @@
         <ng-container [ngTemplateOutlet]="decisionButtons" [ngTemplateOutletContext]="{ $implicit:r, calendar:null }" />
       }
       <small>{{ purpose(r) }} · {{ participantName(r.hostName) }}</small>
+      <ng-container [ngTemplateOutlet]="notesButton" [ngTemplateOutletContext]="{ $implicit:r, host:false }" />
       @if (!isHistory(r) && canCancel(r)) {
         <cc-guest-booking-action [cancelling]="true" [detail]="r.calendarTitle+' · '+range(r)" [busy]="busy()" (confirmed)="cancelFromList(r)" />
       }
@@ -93,7 +123,7 @@
     } @empty { <p class="empty">{{ 'No booking calendars yet.' | nativeText }}</p> }
   } @else {
     @if (myMode() === 'grid') {
-      <cc-guest-booking-grid [appointments]="myAppointments()" [firstWeekday]="firstWeekday()" [saving]="busy()" (inspect)="inspect($event)" />
+      <cc-guest-booking-grid [appointments]="myAppointments()" [firstWeekday]="firstWeekday()" [saving]="busy()" (appointmentMenu)="appointmentMenu.set($event)" />
     } @else {
       <section class="appointment-group" [attr.aria-label]="(myMode() === 'history' ? 'History' : 'Upcoming') | nativeText">
         @for (r of listedAppointments(); track r.id) {
@@ -116,6 +146,14 @@
     </header>
     <div class="sheet-body">
       @if (message()) { <p role="alert" class="error">{{ message() | nativeText }}</p> }
+      @if (confirmedTimelineRequests().length) {
+        <h3 class="group-heading">{{ 'Accepted' | nativeText }}</h3>
+        <div class="native-form-group">
+          @for (r of confirmedTimelineRequests(); track r.id) {
+            <ng-container [ngTemplateOutlet]="hostRequest" [ngTemplateOutletContext]="{ $implicit:r, calendar:c }" />
+          }
+        </div>
+      }
       @if (pendingTimelineRequests().length) {
         <h3 class="group-heading">{{ 'Pending' | nativeText }}</h3>
         <div class="native-form-group">
@@ -281,6 +319,11 @@
               [busy]="busy()" (confirmed)="saveSlot(true)" />
           }
         </fieldset>
+        @if (reservation && editing) { <ng-container [ngTemplateOutlet]="notesButton" [ngTemplateOutletContext]="{ $implicit:reservation, host:true }" /> }
+        @if (reservation && editing && hostCanCancel(reservation)) {
+          <cc-guest-booking-action [cancelling]="true" [detail]="editing.title+' · '+participantName(reservation.guestName)+' · '+range(reservation.proposal ?? reservation)"
+            [busy]="busy() || movingRequest(editing,reservation)" (confirmed)="cancelAsHost(editing,reservation,true)" />
+        }
       }
     }
     @case ('lookup') {
