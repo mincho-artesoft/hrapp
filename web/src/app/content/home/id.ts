@@ -204,8 +204,8 @@ tabs: {"hourly":"Per jam","daily":"Harian","weekend":"Akhir pekan","range":"Rent
       advanced: {
         name: 'Advanced',
         tagline: "Tanpa iklan, di mana pun",
-        yearlyNote: 'Hemat 15% setahun',
-        features: ["Tanpa iklan, di mana pun"],
+        yearlyNote: 'Hemat 16% setahun',
+        features: ["Tanpa iklan, di mana pun", "Buat kalender pemesanan"],
       },
       premium: {
         name: 'Premium',

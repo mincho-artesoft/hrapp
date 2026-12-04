@@ -368,3 +368,59 @@ test('booking validation errors match the app and web in every language', async 
     }
   }
 });
+
+test('calendar refresh skips identical JSON but applies content and order changes',async()=>{
+  const {sameCalendarSnapshot,temporaryCalendarFailure}=await sourceModule('../../src/app/core/calendar-refresh.ts');
+  const previous = [{id:1,notes:[{id:'a',text:'Hello'}]}, {id:2,notes:[]}];
+  assert.ok(sameCalendarSnapshot(previous,[{notes:[{text:'Hello',id:'a'}],id:1},{notes:[],id:2}]));
+  assert.ok(!sameCalendarSnapshot(previous,previous.slice().reverse()));
+  assert.ok(!sameCalendarSnapshot(previous,[{id:1,notes:[{id:'a',text:'Changed'}]},previous[1]]));
+  for (const status of [401,403,404,409,410]) assert.ok(!temporaryCalendarFailure({status}));
+  for (const status of [408,429,502,503]) assert.ok(temporaryCalendarFailure({status}));
+  assert.ok(temporaryCalendarFailure(new TypeError('Failed to fetch')));
+  assert.ok(temporaryCalendarFailure(new DOMException('Timed out','TimeoutError')));
+});
+
+test('provider refresh keeps visible rows in place even when responses arrive in reverse order',async()=>{
+  const {replaceProviderRows}=await sourceModule('../../src/app/core/calendar-refresh.ts');
+  const g={provider:'google',id:'g',title:'First'},m={provider:'microsoft',id:'m',title:'Second'};
+  const rows=[g,m];
+  assert.equal(replaceProviderRows(rows,'microsoft',[{...m}]),rows);
+  assert.equal(replaceProviderRows(rows,'google',[{...g}]),rows);
+  const changed=replaceProviderRows(rows,'google',[{...g,title:'Edited'},{...g,id:'g2'}]);
+  assert.deepEqual(changed.map(r=>r.id),['g','g2','m']);
+  assert.equal(changed[2],m);
+  assert.equal(changed[0].title,'Edited');
+  assert.deepEqual(replaceProviderRows(changed,'google',[]),[m]);
+  assert.deepEqual(replaceProviderRows([m],'google',[g]),[m,g]);
+});
+
+test('booking demo covers every type, isolates changes, and keeps group decisions and notes per participant', async () => {
+  const {default: createDemo} = await import('../../../native/Calendar/BookingDemo.js');
+  const groups = JSON.parse(await readFile(new URL('../../../native/Calendar/BookingTypes.json',import.meta.url),'utf8'));
+  const demo=createDemo(groups), {request}=demo;
+  const {calendars,appointments}=request('');
+  assert.deepEqual(new Set(demo.directory.map(c=>c.appointmentType)),new Set(groups.flatMap(g=>g.types)));
+  assert.deepEqual(new Set(appointments.map(r=>r.status)),new Set(['pending','accepted','declined','past']));
+  for(const key of ['proposal','cancelledByGuest','cancelledByHost','allDay','hasVideoCall','unreadNoteCount'])
+    assert.ok(appointments.some(r=>r[key]),key);
+  const group=calendars.find(c=>c.slots.some(s=>s.capacity>1));
+  const pending=group.requests.find(r=>r.status==='pending');
+  const peer=group.requests.find(r=>r.slotId===pending.slotId && r.id!==pending.id);
+  const path='/'+group.id+'/requests/';
+  request(path+pending.id+'/decision','PUT',{status:'accepted'});
+  assert.equal(pending.status,'accepted');
+  request(path+pending.id+'/notes/one','PUT',{text:'Demo'});
+  assert.equal(request(path+pending.id+'/notes').notes.length,1);
+  assert.ok(request(path+peer.id+'/notes').notes.every(n=>n.text!=='Demo'));
+  request(path+pending.id+'/host-cancel','PUT');
+  assert.equal(peer.status,'accepted');
+  assert.equal(pending.cancelledByHost,true);
+  const found=request('/directory?location=Sofia').calendars;
+  assert.equal(found.length,2);
+  const filtered=request('/'+found[0].id+'?includeBusy=true&location=Sofia');
+  assert.ok(filtered.slots.length && filtered.slots.every(s=>s.location.includes('Sofia')));
+  const booked=request('/'+found[0].id+'/requests/test','PUT',{slotId:filtered.slots[0].id});
+  assert.equal(booked.status,'accepted');
+  assert.equal(createDemo(groups).request('').appointments.length,appointments.length-1);
+});

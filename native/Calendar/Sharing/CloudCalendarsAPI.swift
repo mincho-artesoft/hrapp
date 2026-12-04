@@ -992,7 +992,26 @@ enum CloudCalendarsAPI {
         )
     }
 
+    struct PlanAccess: Decodable, Sendable {
+        let tier: String
+        let source: String
+        let canHostBookings: Bool
+        let appAccountToken: UUID?
+    }
+    static func planAccess(session: Session, transaction: String? = nil) async throws -> PlanAccess {
+        if let transaction {
+            return try await send("/billing/apple/sync", body: ["signedTransaction": transaction], bearer: session.deviceToken)
+        }
+        return try await send("/billing/apple/account", method: "GET", body: nil, bearer: session.deviceToken)
+    }
+
     static func bookingRequest<T: Decodable>(_ path: String, method: String = "GET", body: [String: any Sendable]? = nil, session: Session) async throws -> T {
+        #if DEBUG
+        if BookingDemo.enabled {
+            let data = try await BookingDemoWorkspace.shared.response(path, method: method, body: body)
+            return try JSONDecoder().decode(T.self, from: data)
+        }
+        #endif
         var payload = body
         if method == "PUT" {
             let preferences = await MainActor.run {
@@ -1105,6 +1124,7 @@ final class PendingEventInvitationManager: ObservableObject {
     private let seenCalendarInvitationIDsKey = "pendingCalendarInvitations.seenIDs.v1"
     private var pendingNotificationRefresh = false
     private var isRefreshing = false
+    private var loadedSession: CloudCalendarsAPI.Session?
     private var foregroundPollingTask: Task<Void, Never>?
 
     private init() {
@@ -1149,30 +1169,32 @@ final class PendingEventInvitationManager: ObservableObject {
     }
 
     func clearForSignOut() {
-        invitations = []; calendarInvitations = []; errorMessage = nil
-        isLoading = false
+        loadedSession = nil
+        if !invitations.isEmpty { invitations = [] }
+        if !calendarInvitations.isEmpty { calendarInvitations = [] }
+        if errorMessage != nil { errorMessage = nil }
+        if isLoading { isLoading = false }
         removeInvitationNotifications()
     }
 
     func refresh(notifyForNewInvitations: Bool = false) async {
-        guard CalendarFeedSession.existing != nil else { clearForSignOut(); return }
+        guard let session = CalendarFeedSession.existing else { clearForSignOut(); return }
         guard !isRefreshing else {
             pendingNotificationRefresh = pendingNotificationRefresh
                 || notifyForNewInvitations
             return
         }
-        guard let session = CalendarFeedSession.existing else {
-            invitations = []
-            calendarInvitations = []
-            errorMessage = nil
-            return
+        // An empty inbox is a loaded result too. Only show a spinner on first load.
+        if loadedSession != session {
+            if !invitations.isEmpty { invitations = [] }
+            if !calendarInvitations.isEmpty { calendarInvitations = [] }
+            if errorMessage != nil { errorMessage = nil }
+            isLoading = true
         }
-
         isRefreshing = true
-        isLoading = true
         defer {
             isRefreshing = false
-            isLoading = false
+            if isLoading { isLoading = false }
             if pendingNotificationRefresh {
                 pendingNotificationRefresh = false
                 Task {
@@ -1180,7 +1202,6 @@ final class PendingEventInvitationManager: ObservableObject {
                 }
             }
         }
-        errorMessage = nil
         do {
             // Publish each list as it arrives. A slow or failed calendar
             // request must not hide already-loaded event invitations.
@@ -1188,6 +1209,8 @@ final class PendingEventInvitationManager: ObservableObject {
             async let loadedCalendars = loadCalendarInvitations(session: session)
             let (eventValues, calendarValues) = await (loadedEvents, loadedCalendars)
             guard CalendarFeedSession.isCurrent(session), !Task.isCancelled else { return }
+            loadedSession = session
+            if eventValues != nil, calendarValues != nil, errorMessage != nil { errorMessage = nil }
             let sorted = (eventValues ?? []).sorted {
                 ($0.startDate ?? .distantFuture) < ($1.startDate ?? .distantFuture)
             }
@@ -1205,7 +1228,7 @@ final class PendingEventInvitationManager: ObservableObject {
 
             // Push-token registration can be slow and is unrelated to whether
             // the invitation list is ready for the person opening this screen.
-            isLoading = false
+            if isLoading { isLoading = false }
 
             if notifyForNewInvitations {
                 var updatedSeen = seen
@@ -1241,11 +1264,12 @@ final class PendingEventInvitationManager: ObservableObject {
         do {
             let values = try await CloudCalendarsAPI.pendingEventInvitations(session: session)
             guard CalendarFeedSession.isCurrent(session), !Task.isCancelled else { return nil }
-            invitations = values.sorted { ($0.startDate ?? .distantFuture) < ($1.startDate ?? .distantFuture) }
+            let ordered = values.sorted { ($0.startDate ?? .distantFuture) < ($1.startDate ?? .distantFuture) }
+            if invitations != ordered { invitations = ordered }
             return values
         } catch {
             if CalendarFeedSession.isCurrent(session), !Task.isCancelled {
-                errorMessage = error.localizedDescription
+                if errorMessage != error.localizedDescription { errorMessage = error.localizedDescription }
             }
             return nil
         }
@@ -1255,11 +1279,12 @@ final class PendingEventInvitationManager: ObservableObject {
         do {
             let values = try await CloudCalendarsAPI.pendingICloudCalendarInvitations(session: session)
             guard CalendarFeedSession.isCurrent(session), !Task.isCancelled else { return nil }
-            calendarInvitations = values.sorted { ($0.invitedAt ?? "") > ($1.invitedAt ?? "") }
+            let ordered = values.sorted { ($0.invitedAt ?? "") > ($1.invitedAt ?? "") }
+            if calendarInvitations != ordered { calendarInvitations = ordered }
             return values
         } catch {
             if CalendarFeedSession.isCurrent(session), !Task.isCancelled {
-                errorMessage = error.localizedDescription
+                if errorMessage != error.localizedDescription { errorMessage = error.localizedDescription }
             }
             return nil
         }

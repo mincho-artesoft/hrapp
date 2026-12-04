@@ -204,8 +204,8 @@ tabs: {"hourly":"Stündlich","daily":"Täglich","weekend":"Wochenende","range":"
       advanced: {
         name: 'Advanced',
         tagline: "Keine Werbung, nirgends",
-        yearlyNote: 'Jährlich 15 % sparen',
-        features: ["Keine Werbung, nirgends"],
+        yearlyNote: 'Jährlich 16 % sparen',
+        features: ["Keine Werbung, nirgends", "Buchungskalender erstellen"],
       },
       premium: {
         name: 'Premium',

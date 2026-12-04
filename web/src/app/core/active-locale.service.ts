@@ -120,12 +120,14 @@ export class ActiveLocaleService {
     return this.url() === calendar + '/bookings' ? '/calendar/bookings' : null;
   });
 
+  readonly bookingDemo = signal(false);
   readonly bookingMode = signal<BookingMode>('appointments');
 
   calendarHref(section: string, target = this.current(), language = this.workspaceLanguage(), mode = this.bookingMode()): string {
     const href = linkPath(target, section);
     const params = new URLSearchParams();
     if (language) params.set('lang', language);
+    if (this.bookingDemo() && (section === '/calendar/bookings' || section === '/catalog')) params.set('demo','1');
     if (section === '/calendar/bookings') params.set('bookingMode', mode);
     return params.size ? href + '?' + params.toString() : href;
   }
@@ -217,6 +219,7 @@ export class ActiveLocaleService {
     const requestedLocale = LOCALES.find(locale => locale.slug === prefix) ?? DEFAULT_LOCALE;
     this.current.set((route.snapshot.data['locale'] as Locale | undefined) ?? requestedLocale);
     this.url.set(path);
+    this.bookingDemo.set(!!this.calendarSection() && this.router.parseUrl(requested).queryParamMap.get('demo') === '1');
     this.workspaceLanguage.set(this.calendarSection() ? this.router.parseUrl(requested).queryParamMap.get('lang') : null);
     if (this.browser) {
       const nextSource = readSource();

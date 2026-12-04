@@ -1415,3 +1415,7 @@
 "The daily schedule must fit within one day." = "A programação diária deve caber dentro de um dia.";
 
 "Sign in to book this time." = "Faça login para reservar este horário.";
+"Capacity" = "Número de lugares";
+"Spots left" = "Lugares disponíveis";
+"Unread notes" = "Notas não lidas";
+"Guest" = "Convidado";

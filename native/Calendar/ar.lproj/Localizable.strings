@@ -1414,3 +1414,7 @@
 "The daily schedule must fit within one day." = "يجب أن يتناسب الجدول اليومي مع يوم واحد.";
 
 "Sign in to book this time." = "قم بتسجيل الدخول لحجز هذه الفترة الزمنية.";
+"Capacity" = "عدد الأماكن";
+"Spots left" = "الأماكن المتبقية";
+"Unread notes" = "ملاحظات غير مقروءة";
+"Guest" = "الضيف";

@@ -1415,3 +1415,7 @@
 "The daily schedule must fit within one day." = "L'horari diari ha d'ajustar-se en un dia.";
 
 "Sign in to book this time." = "Inicieu la sessió per reservar aquesta franja horària.";
+"Capacity" = "Nombre de places";
+"Spots left" = "Places disponibles";
+"Unread notes" = "Notes sense llegir";
+"Guest" = "Convidat";

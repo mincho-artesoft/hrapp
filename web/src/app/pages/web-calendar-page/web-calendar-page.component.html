@@ -26,18 +26,18 @@
   [class.no-sidebar]="!showsSidebar() || bookingsRoute"
   [class.studio--light]="surfaceTheme() === 'light'"
 >
-  @if ((!authReady() && !api.profile()) || (api.token() && !api.profile() && api.loadingProfile())) {
+  @if (!bookingDemo && ((!authReady() && !api.profile()) || (api.token() && !api.profile() && api.loadingProfile()))) {
     <div class="cal-login-screen">
       <cc-calendar-progress class="cal-auth-loading" />
     </div>
-  } @else if (api.token() && !api.profile()) {
+  } @else if (!bookingDemo && api.token() && !api.profile()) {
     <div class="cal-login-screen">
       <div class="workspace-status" role="status">
         <span>{{ "Could not load your account." | nativeText }}</span>
         <button type="button" class="native-pill" [disabled]="api.loadingSession()" (click)="restoreAccount()">{{ "Try Again" | nativeText }}</button>
       </div>
     </div>
-  } @else if (!api.isSignedInWithAccount()) {
+  } @else if (!bookingDemo && !api.isSignedInWithAccount()) {
     <div class="cal-login-screen">
       <app-platform-auth-card
         badgeText="Cloud Calendars"
@@ -192,9 +192,9 @@
                     <span>{{ 'Open booking calendar' | nativeText }}</span>
                   </button>
                 } @else {
-                  <button class="booking-header-row" type="button" (click)="bookingPanel()?.edit(null)">
+                  <button class="booking-header-row" type="button" (click)="createBookingCalendar()">
                     <cc-symbol [pointSize]="17" name="calendar.badge.plus" />
-                    <span>{{ 'Create booking calendar' | nativeText }}</span>
+                    <span>{{ 'Create booking calendar' | nativeText }} @if (bookingStore.data().canHostBookings === false) { · {{ 'Advanced' | nativeText }} }</span>
                   </button>
                 }
               }

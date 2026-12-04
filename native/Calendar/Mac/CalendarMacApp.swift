@@ -4,7 +4,10 @@ import SwiftUI
 struct CalendarMacApp: App {
     @StateObject private var weatherLocation = LocationManager()
     @StateObject private var appPreferences = AppPreferences.shared
-    init() { MacMenuSizing.shared.start() }
+    init() {
+        MacMenuSizing.shared.start()
+        _ = AppEditingDismissal.monitor
+    }
     var body: some Scene {
         WindowGroup("Cloud Calendars") {
             Group {

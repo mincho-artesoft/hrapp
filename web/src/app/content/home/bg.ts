@@ -204,8 +204,8 @@ tabs: {"hourly":"По часове","daily":"По дни","weekend":"Уикен�
       advanced: {
         name: 'Advanced',
         tagline: "Никакви реклами, никъде",
-        yearlyNote: 'Спестявате 15% годишно',
-        features: ["Никакви реклами, никъде"],
+        yearlyNote: 'Спестявате 16% годишно',
+        features: ["Никакви реклами, никъде", "Създаване на календари за резервации"],
       },
       premium: {
         name: 'Premium',

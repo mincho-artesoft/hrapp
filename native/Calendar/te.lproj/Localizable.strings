@@ -1415,3 +1415,7 @@
 "The daily schedule must fit within one day." = "రోజువారీ షెడ్యూల్ తప్పనిసరిగా ఒక రోజులో సరిపోతుంది.";
 
 "Sign in to book this time." = "ఈ సమయ స్లాట్‌ను బుక్ చేయడానికి సైన్ ఇన్ చేయండి.";
+"Capacity" = "సీట్ల సంఖ్య";
+"Spots left" = "ఖాళీ సీట్లు";
+"Unread notes" = "చదవని గమనికలు";
+"Guest" = "అతిథి";

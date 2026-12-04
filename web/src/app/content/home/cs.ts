@@ -200,8 +200,8 @@ tabs: {"hourly":"Po hodinách","daily":"Po dnech","weekend":"Víkend","range":"O
       advanced: {
         name: 'Advanced',
         tagline: "Žádné reklamy, nikde",
-        yearlyNote: 'Ročně o 15 % levněji',
-        features: ["Žádné reklamy, nikde"],
+        yearlyNote: 'Ročně o 16 % levněji',
+        features: ["Žádné reklamy, nikde", "Vytvořte kalendář rezervací"],
       },
       premium: {
         name: 'Premium',

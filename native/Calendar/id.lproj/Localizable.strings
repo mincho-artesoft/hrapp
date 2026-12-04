@@ -1413,3 +1413,7 @@
 "The daily schedule must fit within one day." = "Jadwal harian harus sesuai dalam satu hari.";
 
 "Sign in to book this time." = "Masuk untuk memesan slot waktu ini.";
+"Capacity" = "Kapasitas";
+"Spots left" = "Tempat tersisa";
+"Unread notes" = "Catatan belum dibaca";
+"Guest" = "Tamu";

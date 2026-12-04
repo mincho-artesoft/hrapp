@@ -1,3 +1,4 @@
+import { sameCalendarSnapshot, temporaryCalendarFailure } from '../../core/calendar-refresh';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, OnInit, output, signal, untracked } from '@angular/core';
 import { Appointment, Availability, BookingSlot, BookingWorkspace, guestBookingSlots, isBusySlot } from '../../core/booking-workspace';
 import { bookingStatus } from '../../core/booking-status';
@@ -93,7 +94,7 @@ export class CalendarGuestBookingGridComponent implements OnInit {
       const offer = this.offer();
       if (!offer) return;
       const load = this.publicSlots(), store = this.store;
-      const id = offer.id, day = this.first(), count = this.count(), token = load ? null : store?.api.token();
+      const id = offer.id, day = this.first(), count = this.count(), token = load ? null : store?.session();
       this.revision(); this.attempt();
       this.page.set(null); this.selected.set(null); this.error.set('');
       if (!day || (!load && !token)) return;
@@ -109,11 +110,13 @@ export class CalendarGuestBookingGridComponent implements OnInit {
           const result = load
             ? {...offer, slots:await load(id,params,controller.signal)}
             : await store!.request<Availability>('/'+id+'?'+params);
-          if (!current || (!load && token!==store?.api.token())) return;
+          if (!current || (!load && token!==store?.session())) return;
+          if (sameCalendarSnapshot(this.page(),result)) return;
           this.page.set(result); this.error.set('');
           const choice = this.selected();
           if (choice) this.selected.set(guestBookingSlots(result).find(s=>s.id===choice.id && s.myBookingId===choice.myBookingId && s.start===choice.start && s.end===choice.end) ?? null);
         } catch (e) {
+          if (this.page() && temporaryCalendarFailure(e)) return;
           if (current) { this.page.set(null); this.selected.set(null); this.error.set(load ? 'Data unavailable' : (e as Error).message); }
         } finally {
           if (current) timer=setTimeout(update,30_000);
@@ -146,7 +149,7 @@ export class CalendarGuestBookingGridComponent implements OnInit {
       const label = (r.cancelledByGuest || r.cancelledByHost) ? 'Cancelled' : r.proposal && (r.status === 'accepted' || r.status === 'pending') ? 'Proposed change' : bookingStatus[r.status].label;
       return [r.calendarTitle, r.title, this.locale.text(label)].filter(Boolean).join(' · ');
     }
-    return s.myBookingId ? this.locale.text('My booking') : this.busy(s) ? this.locale.text('Busy') : [s.title || this.locale.text('Available time'),s.location].filter(Boolean).join(' · '); }
+    return s.myBookingId ? this.locale.text('My booking') : this.busy(s) ? this.locale.text('Busy') : [s.title || this.locale.text('Available time'),s.location,s.capacity && s.remaining ? this.locale.text('Spots left')+' · '+this.locale.integer().format(s.remaining)+' / '+this.locale.integer().format(s.capacity) : ''].filter(Boolean).join(' · '); }
   time(s:BookingSlot) {
     const fmt=this.locale.shortTime();
     return s.allDay ? this.locale.text('All-day') : fmt.format(new Date(s.start))+' – '+fmt.format(new Date(s.end));

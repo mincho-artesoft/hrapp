@@ -204,8 +204,8 @@ tabs: {"hourly":"Godzinowa","daily":"Dzienna","weekend":"Weekend","range":"Zakre
       advanced: {
         name: 'Advanced',
         tagline: "Żadnych reklam, nigdzie",
-        yearlyNote: 'Rocznie taniej o 15%',
-        features: ["Żadnych reklam, nigdzie"],
+        yearlyNote: 'Rocznie taniej o 16%',
+        features: ["Żadnych reklam, nigdzie", "Utwórz kalendarz rezerwacji"],
       },
       premium: {
         name: 'Premium',

@@ -200,8 +200,8 @@ tabs: {"hourly":"시간별","daily":"일별","weekend":"주말","range":"예보 
       advanced: {
         name: 'Advanced',
         tagline: "어디에도 광고 없음",
-        yearlyNote: '연간 15% 절약',
-        features: ["어디에도 광고 없음"],
+        yearlyNote: '연간 16% 절약',
+        features: ["어디에도 광고 없음", "예약 캘린더 생성"],
       },
       premium: {
         name: 'Premium',

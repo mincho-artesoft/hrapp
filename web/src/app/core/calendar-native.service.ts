@@ -1,3 +1,4 @@
+import { sameCalendarSnapshot } from './calendar-refresh';
 import { Injectable, computed, inject, signal } from "@angular/core";
 import { webEventDetails, nativeEventDetails, withWebEventDetails } from "./calendar-native-model";
 import {
@@ -105,14 +106,14 @@ export function isWebCalendar(calendar: {
 @Injectable({ providedIn: "root" })
 export class CalendarNativeService {
   readonly api = inject(CalendarPlatformApiService);
-  readonly outgoing = signal<SharedEvent[]>([]);
-  readonly received = signal<SharedEvent[]>([]);
-  private readonly eventInvites = signal<PendingInvitation[]>([]);
-  private readonly calendarInvites = signal<PendingInvitation[]>([]);
+  readonly outgoing = signal<SharedEvent[]>([], {equal: sameCalendarSnapshot});
+  readonly received = signal<SharedEvent[]>([], {equal: sameCalendarSnapshot});
+  private readonly eventInvites = signal<PendingInvitation[]>([], {equal: sameCalendarSnapshot});
+  private readonly calendarInvites = signal<PendingInvitation[]>([], {equal: sameCalendarSnapshot});
   readonly invitations = computed(() => [...this.calendarInvites(), ...this.eventInvites()]);
   private readonly loadedSections = new Set<string>();
   readonly pendingSections = signal<ReadonlySet<string>>(new Set());
-  readonly sharedCalendars = signal<SharedCalendar[]>([]);
+  readonly sharedCalendars = signal<SharedCalendar[]>([], {equal: sameCalendarSnapshot});
   readonly sectionErrors = signal<Record<string, string>>({});
   readonly recipientsChanged = signal<{ id: string } | null>(null);
   readonly colorOverrides = signal<Record<string, string>>({});

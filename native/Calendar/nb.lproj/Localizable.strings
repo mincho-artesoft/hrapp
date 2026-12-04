@@ -1413,3 +1413,7 @@
 "The daily schedule must fit within one day." = "Dagsplanen må passe innen én dag.";
 
 "Sign in to book this time." = "Logg på for å bestille denne tidsluken.";
+"Capacity" = "Antall plasser";
+"Spots left" = "Ledige plasser";
+"Unread notes" = "Uleste notater";
+"Guest" = "Gjest";

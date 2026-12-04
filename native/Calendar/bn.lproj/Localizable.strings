@@ -1415,3 +1415,7 @@
 "The daily schedule must fit within one day." = "দৈনিক সময়সূচী এক দিনের মধ্যে মাপসই করা আবশ্যক.";
 
 "Sign in to book this time." = "এই সময় স্লট বুক করতে সাইন ইন করুন.";
+"Capacity" = "আসন সংখ্যা";
+"Spots left" = "খালি আসন";
+"Unread notes" = "অপঠিত নোট";
+"Guest" = "অতিথি";

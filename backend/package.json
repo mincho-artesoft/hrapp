@@ -12,6 +12,7 @@
     "deploy": "bash deploy.sh"
   },
   "dependencies": {
+    "@apple/app-store-server-library": "^3.1.0",
     "@aws-sdk/client-dynamodb": "^3.1121.0",
     "@aws-sdk/client-s3": "3.1121.0",
     "@aws-sdk/client-sesv2": "3.1121.0",

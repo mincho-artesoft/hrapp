@@ -69,7 +69,7 @@ const GROUP_ORDER: readonly ComparisonGroup[] = ['apps', 'sync', 'views', 'devic
               <tr>
                 <th scope="col">Dimension</th>
                 <th scope="col">Cloud Calendars Free ($0)</th>
-                <th scope="col">Advanced ($4.99/yr) &amp; Premium ($49.99/yr)</th>
+                <th scope="col">Advanced ($9.99/yr) &amp; Premium ($49.99/yr)</th>
                 <th scope="col">Built-In OS Apps (Apple / Google / Outlook)</th>
                 <th scope="col">Paid Pro Suites (Fantastical / BusyCal / Readdle)</th>
               </tr>

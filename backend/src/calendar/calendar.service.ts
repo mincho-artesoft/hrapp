@@ -1,3 +1,4 @@
+import { participantName } from '../util/participant-name';
 import { Injectable, Optional } from '@nestjs/common';
 import { PushService } from '../push/push.service';
 import { StoreService } from '../store/store.service';
@@ -137,6 +138,10 @@ export class CalendarService {
       return result(401, { error: `identity not verified: ${err.message}` });
     }
 
+    // Apple supplies the name separately, usually just at first authorization.
+    // Never replace a saved name with the client default on subsequent logins.
+    const providerName = participantName(identity.name)
+      ?? (identity.provider === 'apple' ? participantName(body.name) : undefined);
     const claimedEmail = normalizeEmail(identity.email);
     const indexKey = this.keys.identity(identity.provider, hashKey(identity.subject));
     const identityId = `${identity.provider}:${hashKey(identity.subject)}`;
@@ -154,6 +159,8 @@ export class CalendarService {
         createdAt: new Date().toISOString(),
       };
       const previousIdentity = principal.identities?.[identity.provider];
+      const name = providerName ?? (previousIdentity?.id === identityId
+        ? participantName(previousIdentity.name) ?? participantName(previousIdentity.displayName) : undefined);
       const email = claimedEmail ?? normalizeEmail(previousIdentity?.email);
       if (!email) {
         return result(422, {
@@ -171,6 +178,7 @@ export class CalendarService {
         [identity.provider]: {
           id: identityId,
           email,
+          ...(name && {name}),
         },
       };
       await Promise.all([
@@ -244,6 +252,7 @@ export class CalendarService {
       [identity.provider]: {
         id: identityId,
         email: claimedEmail,
+        ...(providerName && {name:providerName}),
       },
     };
     await Promise.all([

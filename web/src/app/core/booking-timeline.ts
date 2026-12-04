@@ -30,11 +30,22 @@ export function bookingMidnight(date: number, zone: string): Date | null {
 }
 
 export function bookingTimelineEvents(calendar: BookingCalendar, first: Date, end: Date,
-                                     text: (label: string) => string, moves: BookingTimelineMove[] = []): WebCalendarEvent[] {
+                                     text: (label: string) => string, moves: BookingTimelineMove[] = [], numbers = new Intl.NumberFormat()): WebCalendarEvent[] {
   const bookings = calendar.requests.filter(request => request.status !== 'declined');
   const entries: TimelineEntry[] = [];
   const holds: {start: Date; end: Date}[] = [];
+  const groups = new Map<string,typeof bookings>();
+  for (const r of bookings) {
+    const members = groups.get(r.slotId) ?? [];
+    members.push(r);
+    groups.set(r.slotId,members);
+  }
   for (const request of bookings) {
+    const members = groups.get(request.slotId)!;
+    const capacity = calendar.slots.find(s=>s.id===request.slotId.split('@')[0])?.capacity ?? 1;
+    const group = capacity > 1;
+    if (group && members[0] !== request) continue;
+    const name = group ? text('People')+' '+numbers.format(members.length)+' / '+numbers.format(capacity) : bookingParticipantName(request.guestName,text);
     const move = request.proposal ? undefined : moves.find(m => m.requestId === request.id && m.calendarId === calendar.id && m.revision === calendar.revision);
     const slot = request.proposal ?? request;
     const proposed = !!request.proposal || !!move;
@@ -43,9 +54,9 @@ export function bookingTimelineEvents(calendar: BookingCalendar, first: Date, en
     if (start >= end || finish <= first || finish <= start) continue;
     holds.push({start, end: finish});
     entries.push({
-      id: 'request-' + request.id, title: [slot.title, bookingParticipantName(request.guestName, text)].filter(Boolean).join(' · '),
+      id: 'request-' + request.id, title: [slot.title, name].filter(Boolean).join(' · '),
       start, end: finish, allDay: move?.allDay ?? slot.allDay, timeZone: move?.timeZone ?? slot.timeZone,
-      location: slot.location, videoCallURL: slot.videoCallURL, proposed, status: proposed ? 'pending' : request.status, readOnly: proposed || request.status === 'past',
+      location: slot.location, videoCallURL: slot.videoCallURL, proposed, status: proposed || members.some(r=>r.status==='pending') ? 'pending' : request.status, readOnly: group || proposed || request.status === 'past',
     });
   }
   for (const slot of calendar.slots) {

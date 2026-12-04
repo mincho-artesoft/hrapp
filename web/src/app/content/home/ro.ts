@@ -200,8 +200,8 @@ tabs: {"hourly":"Pe ore","daily":"Pe zile","weekend":"Weekend","range":"Interval
       advanced: {
         name: 'Advanced',
         tagline: "Fără reclame, nicăieri",
-        yearlyNote: 'Economisiți 15% pe an',
-        features: ["Fără reclame, nicăieri"],
+        yearlyNote: 'Economisiți 16% pe an',
+        features: ["Fără reclame, nicăieri", "Creați un calendar de rezervări"],
       },
       premium: {
         name: 'Premium',

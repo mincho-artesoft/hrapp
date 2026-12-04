@@ -200,8 +200,8 @@ tabs: {"hourly":"Timevis","daily":"Dagligt","weekend":"Weekend","range":"Prognos
       advanced: {
         name: 'Advanced',
         tagline: "Ingen annoncer, ingen steder",
-        yearlyNote: 'Spar 15 % om året',
-        features: ["Ingen annoncer, ingen steder"],
+        yearlyNote: 'Spar 16 % om året',
+        features: ["Ingen annoncer, ingen steder", "Opret bookingkalender"],
       },
       premium: {
         name: 'Premium',

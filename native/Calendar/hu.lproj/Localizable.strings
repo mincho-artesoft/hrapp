@@ -1413,3 +1413,7 @@
 "The daily schedule must fit within one day." = "A napi ütemezésnek egy napba kell illeszkednie.";
 
 "Sign in to book this time." = "Jelentkezzen be az idő lefoglalásához.";
+"Capacity" = "Férőhelyek száma";
+"Spots left" = "Szabad helyek";
+"Unread notes" = "Olvasatlan jegyzetek";
+"Guest" = "Vendég";

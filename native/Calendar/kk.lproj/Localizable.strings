@@ -1415,3 +1415,7 @@
 "The daily schedule must fit within one day." = "Күнделікті кесте бір күн ішінде болуы керек.";
 
 "Sign in to book this time." = "Осы уақыт аралығын брондау үшін жүйеге кіріңіз.";
+"Capacity" = "Орын саны";
+"Spots left" = "Бос орындар";
+"Unread notes" = "Оқылмаған жазбалар";
+"Guest" = "Қонақ";

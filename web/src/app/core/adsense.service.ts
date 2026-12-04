@@ -26,7 +26,7 @@ export class AdsenseService {
     if (!this.browser) return;
 
     afterNextRender(() => {
-      this.syncForUrl(window.location.pathname);
+      this.syncForUrl(window.location.pathname + window.location.search);
     });
 
     this.router.events
@@ -38,6 +38,10 @@ export class AdsenseService {
 
   isAdEligiblePath(rawUrl: string): boolean {
     const cleanPath = (rawUrl || '/').split(/[?#]/)[0] || '/';
+    // The in-memory demo must survive catalogue → My bookings navigation.
+    // Loading the ad widget here would require a full reload at that boundary.
+    if (/(^|\/)catalog\/?$/i.test(cleanPath) &&
+        new URL(rawUrl, 'https://www.cloud-calendars.com').searchParams.get('demo') === '1') return false;
     return !AD_FREE_ROUTE_RE.test(cleanPath);
   }
 
@@ -58,7 +62,7 @@ export class AdsenseService {
   private scheduleScriptLoad(): void {
     this.scriptLoaded = true;
     const injectTag = () => {
-      if (!this.isAdEligiblePath(window.location.pathname)) {
+      if (!this.isAdEligiblePath(window.location.pathname + window.location.search)) {
         this.scriptLoaded = false;
         return;
       }

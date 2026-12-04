@@ -203,8 +203,8 @@ tabs: {"hourly":"時間別","daily":"日別","weekend":"週末","range":"予報�
       advanced: {
         name: 'Advanced',
         tagline: "広告はどこにも出ません",
-        yearlyNote: '年払いで 15% お得',
-        features: ["広告はどこにも出ません"],
+        yearlyNote: '年払いで 16% お得',
+        features: ["広告はどこにも出ません", "予約カレンダーを作成する"],
       },
       premium: {
         name: 'Premium',

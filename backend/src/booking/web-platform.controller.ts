@@ -142,6 +142,21 @@ export class WebPlatformController {
     return reply(res, await this.svc.verifyTotpLogin(auth ?? '', body ?? {}));
   }
 
+  @Get('billing/apple/account')
+  @UseGuards(AuthGuard)
+  appleAccount(@Req() req:any) { return this.svc.appleAccount(req.principal); }
+
+  @Post('billing/apple/sync')
+  @UseGuards(AuthGuard)
+  syncPurchase(@Req() req:any,@Body() body:any) {
+    return this.svc.syncPurchase(req.principal,body?.signedTransaction);
+  }
+
+  @Post('billing/apple/notifications')
+  receiveAppleNotification(@Body() body:any) {
+    return this.svc.receiveAppleNotification(body?.signedPayload);
+  }
+
   @Get('billing/plans')
   async billingPlans(@Res({ passthrough: true }) res: Response) {
     return reply(res, await this.svc.getBillingPlans());

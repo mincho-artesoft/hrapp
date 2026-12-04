@@ -43,7 +43,12 @@ struct BookingTimelineEntry: Identifiable, Equatable {
         let bookings = schedule.requests.filter { $0.status != "declined" }
         var holds: [DateInterval] = []
         var result: [Self] = []
+        let groups = Dictionary(grouping: bookings, by: \.slotId)
         for booking in bookings {
+            let members = groups[booking.slotId] ?? [booking]
+            let limit = schedule.capacity(for: booking.slotId)
+            let group = limit > 1
+            if group && members.first?.id != booking.id { continue }
             let original = booking.interval
             let slot = booking.proposal ?? original
             let move = booking.proposal == nil ? moves.first { $0.calendarID == schedule.id && $0.revision == schedule.revision && $0.entry.requestID == booking.id } : nil
@@ -54,10 +59,11 @@ struct BookingTimelineEntry: Identifiable, Equatable {
             if proposed && agreedEnd > agreedStart { holds.append(DateInterval(start: agreedStart, end: agreedEnd)) }
             guard start < upper, end > lower, end > start else { continue }
             holds.append(DateInterval(start: start, end: end))
-            let title = [slot.title, bookingParticipantName(booking.guestName)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+            let name = group ? NSLocalizedString("People",comment:"") + " " + localizedIntegerString(members.count) + " / " + localizedIntegerString(limit) : bookingParticipantName(booking.guestName)
+            let title = [slot.title, name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
             result.append(Self(id: "request-" + booking.id, slotID: booking.slotId, requestID: booking.id,
-                               readOnly: proposed || booking.status == "past", proposed: proposed, saving: move != nil,
-                               title: title, status: proposed ? .pending : booking.eventStatus, location: slot.location,
+                               readOnly: group || proposed || booking.status == "past", proposed: proposed, saving: move != nil,
+                               title: title, status: proposed || members.contains(where: { $0.needsHostResponse }) ? .pending : booking.eventStatus, location: slot.location,
                                videoCallURL: slot.videoCallURL, allDay: slot.allDay == true, zone: slot.timeZone, start: start, end: end))
         }
         for slot in schedule.slots {
@@ -348,15 +354,15 @@ struct BookingCalendarTimeline: View {
         if let entry = eventEntries[ObjectIdentifier(event)], !entry.saving { onEdit(entry) }
     }
     private func response(_ event: EKEvent) -> ((BookingDecision) -> Void)? {
-        guard let entry = eventEntries[ObjectIdentifier(event)], !entry.saving, !entry.proposed, !entry.readOnly,
-              let id = entry.requestID, !decidingRequests.contains(id),
-              schedule.requests.contains(where: { $0.id == id && $0.needsHostResponse }) else { return nil }
-        return { decision in onDecide(id, decision) }
+        guard let entry = eventEntries[ObjectIdentifier(event)], !entry.saving, !entry.proposed,
+              let request = schedule.participants(entry.slotID).first(where: { $0.needsHostResponse }),
+              !decidingRequests.contains(request.id) else { return nil }
+        return { decision in onDecide(request.id, decision) }
     }
     private func cancellation(_ event: EKEvent) -> (() -> Void)? {
         guard let entry = eventEntries[ObjectIdentifier(event)], !entry.saving,
-              let id = entry.requestID, !decidingRequests.contains(id),
-              let request = schedule.requests.first(where: { $0.id == id && $0.hostCanCancel }) else { return nil }
+              let request = schedule.participants(entry.slotID).first(where: { $0.hostCanCancel }),
+              !decidingRequests.contains(request.id) else { return nil }
         return { onCancelBooking(request) }
     }
     private func deletable(_ event: EKEvent) -> Bool {
@@ -628,6 +634,7 @@ private struct GuestPinnedDays: UIViewRepresentable {
         let tap: (EventDescriptor) -> Void = { descriptor in
             if let part = descriptor as? EKMultiDayWrapper { select(part.realEvent) }
         }
+        view.bottomScrollPadding = context.environment.calendarBottomClearance
         view.onRangeChange = changeRange
         view.weekView.scopedCancellation = { descriptor in
             guard let part = descriptor as? EKMultiDayWrapper else { return nil }

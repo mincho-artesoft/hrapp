@@ -18,7 +18,7 @@ import { CALENDAR_API_BASE, CalendarPlatformApiService, CalendarApiError } from 
 import { localePath } from '../../core/locales';
 import { SeoService } from '../../core/seo.service';
 
-type Time = Pick<BookingSlot,'start'|'end'|'allDay'|'timeZone'|'location'|'title'>;
+type Time = Pick<BookingSlot,'start'|'end'|'allDay'|'timeZone'|'location'|'title'|'capacity'|'remaining'>;
 type Times = {slots:Time[]; nextFrom:string|null};
 
 @Component({
@@ -62,8 +62,7 @@ export class BookingsPageComponent implements OnDestroy {
     this.venueTimer=setTimeout(()=>void this.load(),250);
   }
   demoTimes(id:string) {
-    const query=this.venue().trim().toLowerCase();
-    return this.demoData?.find(c=>c.id===id)?.slots.filter(s=>s.location.toLowerCase().includes(query)) ?? [];
+    return this.demoData?.slots(id,this.venue()) ?? [];
   }
 
   readonly category = signal('');
@@ -85,7 +84,7 @@ export class BookingsPageComponent implements OnDestroy {
   readonly publicSlots = async (id:string, range:URLSearchParams, signal:AbortSignal) => {
     if (this.demo) return this.asSlots(this.demoTimes(id).filter(s=>Date.parse(s.start)<Date.parse(range.get('to')!) && Date.parse(s.end)>Date.parse(range.get('from')!)));
     const response = await fetch(withBookingLocation(this.api+'/'+id+'?'+range,this.venue()),{signal,credentials:'omit'});
-    if (!response.ok) throw Error();
+    if (!response.ok) throw new CalendarApiError(response.status,'Data unavailable');
     const page:Times = await response.json();
     return this.asSlots(page.slots);
   };
@@ -157,6 +156,9 @@ export class BookingsPageComponent implements OnDestroy {
     return row.appointmentType === 'Other' && row.customType ? row.customType : this.label(row.appointmentType || 'General appointment');
   }
   host(row:DirectoryEntry) { return bookingParticipantName(row.hostName, key => this.locale.text(key)); }
+  seats(time:Time) {
+    return time.capacity && time.remaining ? this.locale.text('Spots left')+' · '+this.locale.integer().format(time.remaining)+' / '+this.locale.integer().format(time.capacity) : '';
+  }
   range(time:Time) { return bookingRange(time,this.locale); }
   choose(slot:Time, trigger:HTMLButtonElement) {
     if (this.saving() || this.checking() || this.checkFailed() || this.isOwner()) return;
@@ -175,10 +177,10 @@ export class BookingsPageComponent implements OnDestroy {
     this.saving.set(true);
     try {
       if (this.demo) {
-        const row=this.demoData?.find(c=>c.id===calendar.id);
-        if (row) row.slots=row.slots.filter(s=>s.start!==slot.start);
+        const receipt=this.demoData?.book(calendar.id,slot.start,slot.end);
+        if (!receipt) { this.notice.set('This time slot is no longer available.'); return; }
         this.removeTime(slot);
-        this.notice.set(this.locale.text('Product demonstration')+' · '+this.locale.text('Accepted')+' · '+this.range(slot));
+        this.notice.set(this.locale.text('Product demonstration')+' · '+this.locale.text(receipt.status==='pending'?'Pending':'Accepted')+' · '+this.range(slot));
         return;
       }
       const profile = this.profile();
@@ -239,7 +241,7 @@ export class BookingsPageComponent implements OnDestroy {
         const {demoBookings} = await import('./demo-bookings');
         if (signal.aborted) return;
         this.demoData ??= demoBookings();
-        this.entries.set(this.demoData.filter(row=>this.demoTimes(row.id).length));
+        this.entries.set(this.demoData.directory.filter(row=>this.demoTimes(row.id).length));
         return;
       }
       let after:string|null = null;

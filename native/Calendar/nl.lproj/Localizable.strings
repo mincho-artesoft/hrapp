@@ -1413,3 +1413,7 @@
 "The daily schedule must fit within one day." = "Het dagschema moet binnen één dag passen.";
 
 "Sign in to book this time." = "Log in om dit tijdslot te reserveren.";
+"Capacity" = "Aantal plaatsen";
+"Spots left" = "Vrije plaatsen";
+"Unread notes" = "Ongelezen notities";
+"Guest" = "Gast";

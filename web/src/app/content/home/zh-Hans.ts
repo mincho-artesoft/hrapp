@@ -200,8 +200,8 @@ tabs: {"hourly":"逐小时","daily":"逐日","weekend":"周末","range":"预报�
       advanced: {
         name: 'Advanced',
         tagline: "任何地方都没有广告",
-        yearlyNote: '按年省 15%',
-        features: ["任何地方都没有广告"],
+        yearlyNote: '按年省 16%',
+        features: ["任何地方都没有广告", "创建预订日历"],
       },
       premium: {
         name: 'Premium',

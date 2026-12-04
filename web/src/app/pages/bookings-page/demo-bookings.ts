@@ -1,17 +1,26 @@
-// Local fixtures only. No account, production identifiers or persisted changes.
+import createBookingDemo from '../../../../../native/Calendar/BookingDemo.js';
+import groups from '../../../../../native/Calendar/BookingTypes.json';
+import type { Appointment, Availability } from '../../core/booking-workspace';
+
+// Keep bookings made in the catalogue when navigating to My bookings in the
+// same demo tab. Reloading the document resets the demonstration.
+let sample: ReturnType<typeof createBookingDemo> | undefined;
+export function demoWorkspace() {
+  return sample ??= createBookingDemo(groups);
+}
+
 export function demoBookings() {
-  const sofia='София / Sofia', plovdiv='Пловдив / Plovdiv', varna='Варна / Varna';
-  const today = new Date();
-  return [
-    {title:'Studio 12',hostName:'Mira',appointmentType:'Massage',cities:[sofia,plovdiv]},
-    {title:'Forma',hostName:'Alex',appointmentType:'Yoga class',cities:[plovdiv,varna]},
-    {title:'Atelier 8',hostName:'Eva',appointmentType:'Haircut',cities:[varna,sofia]},
-  ].map(({cities,...calendar},index)=>({
-    ...calendar,id:'demo-'+index,calendarDescription:cities.join(' · '),
-    slots:Array.from({length:28},(_,i)=>{
-      const start=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1+Math.floor(i/2),i%2 ? 15 : 10);
-      return {start:start.toISOString(),end:new Date(+start+3600000).toISOString(),
-        title:calendar.title,location:cities[(i+Math.floor(i/2))%2]};
-    }),
-  }));
+  const workspace = demoWorkspace();
+  return {
+    directory: workspace.directory,
+    slots(id: string, location: string) {
+      const offer = workspace.request('/'+id+'?location='+encodeURIComponent(location.trim()),'GET') as Availability;
+      return offer.slots;
+    },
+    book(id: string, start: string, end: string) {
+      const slot = this.slots(id,'').find(s=>s.start===start && s.end===end);
+      if (!slot) return;
+      return workspace.request('/'+id+'/requests/'+crypto.randomUUID(),'PUT',{slotId:slot.id}) as Appointment;
+    },
+  };
 }

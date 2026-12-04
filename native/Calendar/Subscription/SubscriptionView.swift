@@ -24,12 +24,18 @@ struct SubscriptionView: View {
                 .padding(.horizontal, 18).padding(.vertical, 16)
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 20) {
-                    if selectedCategory == .base {
+                    if manager.accountPlan != .base {
+                        VStack(spacing: 8) {
+                            Text("Current Plan").font(CalendarTypography.body.bold())
+                            Text(manager.accountPlan.title)
+                            SubscriptionFeaturesView(category: selectedCategory)
+                        }
+                    } else if selectedCategory == .base {
                         SubscriptionFeaturesView(category: .base)
                     } else {
                         SubscriptionListView(category: selectedCategory, products: categoryProducts, selectedProductID: $selectedProductID)
                     }
-                    if selectedCategory != .base { linksSection }
+                    if selectedCategory != .base && manager.accountPlan == .base { linksSection }
                 }
                 .foregroundStyle(SubscriptionPalette.text)
                 .frame(maxWidth: 920)

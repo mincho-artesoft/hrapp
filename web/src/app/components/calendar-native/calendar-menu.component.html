@@ -524,8 +524,14 @@
       }
     }
     @if (section() === "Subscriptions") {
-      <!-- Visual 1:1 replica of SubscriptionView.swift / SubscriptionListView.swift (not wired to payments) -->
       <div class="subscription-content">
+        @let accessInfo = access();
+        <p class="subscription-notice" role="status">
+          {{ "Current Plan" | nativeText }} · {{ (accessInfo?.tier ?? "Base") | nativeText }}
+          @if (accessInfo?.source === 'apple') { · App Store }
+          @if (accessInfo?.source === 'stripe') { · Stripe }
+          @if (accessInfo?.interval) { · {{ (accessInfo?.interval === "yearly" ? "Yearly" : "Monthly") | nativeText }} }
+        </p>
         <nav class="plan-picker" [attr.aria-label]="'Subscription tier' | nativeText">
           @for (tier of ["Base", "Advanced", "Premium"]; track tier) {
             <button
@@ -552,119 +558,51 @@
           }
         </div>
 
-        @if (category() !== "Base") {
-          @for (
-            plan of [
-              {
-                id: "monthly",
-                title: "Monthly",
-                premium: "$4.99",
-                advanced: "$0.49",
-              },
-              {
-                id: "yearly",
-                title: "Yearly",
-                premium: "$49.99",
-                advanced: "$4.99",
-              },
-            ];
-            track plan.id
-          ) {
-            <button
-              type="button"
-              class="plan-card"
-              [class.selected]="duration() === plan.id"
-              (click)="duration.set(plan.id); subscriptionNotice.set('')"
-            >
+        @if (!accessInfo?.canHostBookings && category() === "Advanced") {
+          @for (plan of ["monthly", "yearly"]; track plan) {
+            <button type="button" class="plan-card" [class.selected]="duration() === plan"
+              [attr.aria-pressed]="duration() === plan" [disabled]="billingBusy()" (click)="duration.set(plan)">
               <span class="tile"><cc-symbol [pointSize]="18" name="creditcard" /></span>
               <span>
-                <strong>{{ plan.title | nativeText }}</strong>
-                <b>{{
-                  category() === "Premium" ? plan.premium : plan.advanced
-                }}</b>
-                @if (plan.id === "yearly") {
-                  <small
-                    >{{ "Equivalent to" | nativeText }}
-                    {{ category() === "Premium" ? "$4.17" : "$0.42" }}
-                    {{ "per month" | nativeText }}</small
-                  >
+                <strong>{{ (plan === "monthly" ? "Monthly" : "Yearly") | nativeText }}</strong>
+                <b>{{ price(plan === "yearly") }}</b>
+                @if (plan === "yearly") {
+                  <small>{{ "Equivalent to" | nativeText }} {{ price(true, true) }} {{ "per month" | nativeText }}</small>
                 }
               </span>
-              <cc-symbol
-                [pointSize]="24"
-                [class.selected-check]="duration() === plan.id"
-                [name]="
-                  duration() === plan.id ? 'checkmark.circle.fill' : 'circle'
-                "
-              />
+              <cc-symbol [pointSize]="24" [class.selected-check]="duration() === plan"
+                [name]="duration() === plan ? 'checkmark.circle.fill' : 'circle'" />
             </button>
           }
-
           <div class="purchase-section">
-            <button
-              type="button"
-              class="action primary subscribe-cta"
-              (click)="showVisualOnlySubscriptionNotice()"
-            >
-              <cc-symbol name="creditcard" />{{
-                "Subscribe Now" | nativeText
-              }}
+            <button type="button" class="action primary subscribe-cta" [disabled]="billingBusy() || !accessInfo"
+              (click)="billing('subscribe')">
+              <cc-symbol name="creditcard" />{{ "Subscribe Now" | nativeText }} · Stripe
             </button>
-            <p class="renewal-caption">
-              {{ selectedPlanPrice() }}
-              {{
-                (duration() === "yearly" ? "every year" : "every month")
-                  | nativeText
-              }}. {{ "Auto-renews. Cancel anytime." | nativeText }}
+            <p class="renewal-caption">{{ price(duration() === "yearly") }} ·
+              {{ (duration() === "yearly" ? "Yearly" : "Monthly") | nativeText }} · {{ "Auto-renews. Cancel anytime." | nativeText }}
             </p>
-            <p class="renewal-caption">
-              {{
-                "You can change your plan or billing period at any time."
-                  | nativeText
-              }}
-            </p>
-            @if (subscriptionNotice()) {
-              <p class="subscription-notice" role="status">
-                {{ subscriptionNotice() | nativeText }}
-              </p>
-            }
           </div>
-
-          <button
-            type="button"
-            class="action primary redeem-cta"
-            (click)="showVisualOnlySubscriptionNotice()"
-          >
-            <cc-symbol name="giftcard" />{{ "Redeem Offer Code" | nativeText }}
-          </button>
-
-          <div class="subscription-links">
-            <div class="subscription-links__col">
-              <button type="button" (click)="showVisualOnlySubscriptionNotice()">
-                <cc-symbol [pointSize]="13" name="creditcard" />{{
-                  "Manage Subscription" | nativeText
-                }}
-              </button>
-              <a href="/privacy-policy/" target="_blank" rel="noopener">
-                <cc-symbol [pointSize]="13" name="lock.shield" />{{
-                  "Privacy Policy" | nativeText
-                }}
-              </a>
-            </div>
-            <div class="subscription-links__col">
-              <button type="button" (click)="showVisualOnlySubscriptionNotice()">
-                <cc-symbol [pointSize]="13" name="arrow.trianglehead.2.clockwise" />{{
-                  "Restore Purchases" | nativeText
-                }}
-              </button>
-              <a href="/terms-of-service/" target="_blank" rel="noopener">
-                <cc-symbol [pointSize]="13" name="doc.text" />{{
-                  "Terms of Service" | nativeText
-                }}
-              </a>
-            </div>
-          </div>
+        } @else if (category() === "Premium" && accessInfo?.tier !== "Premium") {
+          <p class="renewal-caption">{{ "Monthly" | nativeText }} {{ price(false) }} · {{ "Yearly" | nativeText }} {{ price(true) }}</p>
+          <a class="action primary" href="https://apps.apple.com/app/id6744690319" target="_blank" rel="noopener">App Store</a>
         }
+        @if (subscriptionNotice()) { <p class="subscription-notice" role="alert">{{ subscriptionNotice() | nativeText }}</p> }
+        <div class="subscription-links">
+          <div class="subscription-links__col">
+            @if (accessInfo?.hasBillingPortal) {
+              <button type="button" [disabled]="billingBusy()" (click)="billing('manage')">{{ "Manage Subscription" | nativeText }} · Stripe</button>
+            }
+            @if (accessInfo?.source === "apple") {
+              <a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener">{{ "Manage Subscription" | nativeText }} · App Store</a>
+            }
+            <a href="/privacy-policy/" target="_blank" rel="noopener">{{ "Privacy Policy" | nativeText }}</a>
+          </div>
+          <div class="subscription-links__col">
+            <button type="button" [disabled]="billingBusy()" (click)="billing('refresh')">{{ "Restore Purchases" | nativeText }}</button>
+            <a href="/terms-of-service/" target="_blank" rel="noopener">{{ "Terms of Service" | nativeText }}</a>
+          </div>
+        </div>
       </div>
     }
     @if (section() === "Apps") {

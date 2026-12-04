@@ -2,6 +2,7 @@ import { CalendarLocalization, CalendarNativeTextPipe } from './core/calendar-lo
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   afterNextRender,
   computed,
   inject,
@@ -31,6 +32,25 @@ declare global {
   }
 }
 
+function isTextEditor(element: Element | null): element is HTMLElement {
+  if (element instanceof HTMLInputElement) {
+    return ['text', 'number', 'search', 'tel', 'email', 'url', 'password'].includes(element.type);
+  }
+  return element instanceof HTMLTextAreaElement || (element instanceof HTMLElement && element.isContentEditable);
+}
+
+function dismissOutsideEditor(event: MouseEvent) {
+  // A click follows a completed tap, unlike pointerdown during a scroll or selection.
+  if (!event.detail || event.button !== 0) return;
+  const editor = document.activeElement;
+  if (!isTextEditor(editor)) return;
+  for (const node of event.composedPath()) {
+    if (node === editor || (node instanceof Element && isTextEditor(node))) return;
+    if (node instanceof HTMLLabelElement && isTextEditor(node.control)) return;
+  }
+  editor.blur();
+}
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -58,6 +78,9 @@ export class AppComponent {
       this.tagStoreAnchors();
     });
     if (this.browser) {
+      // Capture also reaches dialogs and calendar controls that stop propagation.
+      document.addEventListener('click', dismissOutsideEditor, true);
+      inject(DestroyRef).onDestroy(() => document.removeEventListener('click', dismissOutsideEditor, true));
       this.router.events
         .pipe(filter((e) => e instanceof NavigationEnd))
         .subscribe(() => {

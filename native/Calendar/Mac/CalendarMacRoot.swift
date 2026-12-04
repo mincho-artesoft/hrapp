@@ -34,7 +34,7 @@ struct CalendarMacRoot: View {
     private var calendar: Calendar { MacCalendarFormatting.calendar }
     private var rangeEnd: Date { calendar.date(byAdding: .day, value: multiDayCount - 1, to: selectedDate) ?? selectedDate }
 
-    var body: some View {
+    private var calendarWorkspace: some View {
         GeometryReader { geometry in
             if let bookingOffer {
                 BookingOfferScreen(offer: bookingOffer) { self.bookingOffer = nil }
@@ -87,7 +87,11 @@ struct CalendarMacRoot: View {
             }
         }
         .background(CalendarPalette.background)
-        .safeAreaInset(edge: .top, spacing: 0) {
+    }
+
+    var body: some View {
+        // Reserve real layout space even for calendar views that ignore the top safe area.
+        VStack(spacing: 0) {
             BookingChangeNotice(reviewing: bookingOffer != nil || (selectedTab == MacCalendarMode.bookings.rawValue && bookingMode == .appointments && bookingTimelineID == nil && !searching)) {
                 search = ""; searching = false
                 viewMenuIsOpen = false; rangePickerIsOpen = false
@@ -95,6 +99,8 @@ struct CalendarMacRoot: View {
                 bookingMode = .appointments
                 selectedTab = MacCalendarMode.bookings.rawValue
             }
+            .fixedSize(horizontal: false, vertical: true)
+            calendarWorkspace
         }
         .preferredColorScheme(appPreferences.theme.preferredColorScheme)
         .appSheet(item: $editorTarget) { target in
@@ -136,6 +142,7 @@ struct CalendarMacRoot: View {
             else if bookingOffer == nil && selectedTab >= 6 { selectedTab = lastCalendarTab }
         }
         .task {
+            if BookingDemo.enabled { selectedTab = MacCalendarMode.bookings.rawValue }
             if MacCalendarMode(rawValue: selectedTab) == nil { selectedTab = 0 }
             if MacCalendarMode(rawValue: lastCalendarTab)?.canReturnFromMenu != true { lastCalendarTab = 0 }
             if !(0...5).contains(menuSection) { menuSection = 0 }

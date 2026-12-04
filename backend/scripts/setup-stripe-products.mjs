@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Syncs Cloud Calendars Web Studio products, prices ($1.99/mo & $19.99/yr),
+ * Syncs Cloud Calendars Web Studio products, prices ($0.99/mo & $9.99/yr),
  * and an isolated Billing Portal Configuration on the shared Stripe account.
  *
  * Usage:
@@ -65,15 +65,15 @@ const PLANS = [
   {
     key: 'monthly',
     name: 'Cloud Calendars Web Studio — Monthly',
-    description: 'Full access to Cloud Calendars Web Calendar, Event & Booking Studio ($1.99/month).',
-    unitAmount: 199,
+    description: 'Full access to Cloud Calendars Web Calendar, Event & Booking Studio ($0.99/month).',
+    unitAmount: 99,
     interval: 'month',
   },
   {
     key: 'yearly',
     name: 'Cloud Calendars Web Studio — Yearly',
-    description: 'Full access to Cloud Calendars Web Calendar, Event & Booking Studio ($19.99/year — save 16%).',
-    unitAmount: 1999,
+    description: 'Full access to Cloud Calendars Web Calendar, Event & Booking Studio ($9.99/year — save 16%).',
+    unitAmount: 999,
     interval: 'year',
   },
 ];

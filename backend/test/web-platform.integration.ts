@@ -14,12 +14,14 @@ import { keys } from '../src/store/keys';
 
 class MemoryStore {
   readonly keys = keys;
+  static subscribed = new Set<string>();
   private readonly objects = new Map<string, { value: any; revision: number }>();
   private readonly feeds = new Map<string, string>();
 
   async getJSON(key: string): Promise<any> {
     const stored = this.objects.get(key);
-    return stored ? structuredClone(stored.value) : null;
+    const value = stored ? structuredClone(stored.value) : null;
+    return MemoryStore.subscribed.has(key) ? {...value,bookingPro:true} : value;
   }
   async getText(key: string): Promise<string | null> {
     return this.feeds.get(key) ?? null;
@@ -156,6 +158,7 @@ async function main() {
     await db.putJSON(keys.principal(principal.principalId), {identities:{email:{email}}});
     return db;
   };
+  MemoryStore.subscribed.add(keys.principal(hostPrincipal.principalId));
   const notices: unknown[][] = [];
   const controller = (db:MemoryStore, proposed?:(to:string)=>void) => new BookingCalendarsController(db as any,
     new BookingNotifications(db as any,{bookingNotification: async (to:string,n:any) => {
@@ -351,10 +354,37 @@ async function main() {
     await assert.rejects(send(other,'wrong booking'),{status:404});
     await assert.rejects(send(host,'   '),{status:400});
     await assert.rejects(send(guest,'x'.repeat(2001)),{status:400});
+    // Existing bookings have placeholder snapshots. A later sign-in resolves
+    // each name in the private thread only, even on previously written notes.
+    await db.putJSON(keys.principal(hostPrincipal.principalId),{displayName:'Cloud Calendars user',
+      identities:{apple:{id:'apple:host'},google:{id:'google:host',name:'Мария Петрова'}}});
+    await db.putJSON(keys.principal(guestPrincipal.principalId),{displayName:'guest@example.com',
+      identities:{microsoft:{id:'microsoft:guest',name:' Алекс Иванов ',email:'guest@example.com'}}});
     const first=randomUUID();
     await Promise.all([send(guest,'private guest',first),send(host,'private host')]);
     const {notes}=await send(guest,'private guest',first);
     assert.equal(notes.length,2);
+    for (const who of [host,guest]) {
+      const view=await api.notes(who,id,request);
+      assert.equal(view.hostName,'Мария Петрова');
+      assert.equal(view.guestName,'Алекс Иванов');
+      assert.ok(!JSON.stringify(view).includes('@'));
+      assert.ok(!JSON.stringify(view).includes('google:host'));
+    }
+    assert.equal((await api.notes(other,id,second)).guestName,'');
+    const legacyAccount = randomUUID();
+    await db.putJSON(keys.principal(other.principal.principalId),{calId:legacyAccount,identities:{email:{email:'second@example.com'}}});
+    await db.putJSON(keys.oauthConnections(legacyAccount), {
+      google:{connected:true,accountEmail:'unrelated@example.com',accountName:'Wrong account',accessToken:'fixture'},
+      microsoft:{connected:true,accountEmail:'Second@example.com',accountName:'Анна',accessToken:'fixture'},
+    });
+    const legacyThread = await api.notes(host,id,second);
+    assert.equal(legacyThread.guestName,'Анна');
+    assert.ok(!JSON.stringify(legacyThread).includes('fixture'));
+    assert.equal((await api.notes(host,id,request)).guestName,'Алекс Иванов');
+    assert.ok(!JSON.stringify(await api.availability(other,id)).includes('Мария Петрова'));
+    await db.putJSON(keys.principal(hostPrincipal.principalId),{displayName:'Мария',identities:{google:{id:'google:host',name:'Other'}}});
+    assert.equal((await api.notes(guest,id,request)).hostName,'Мария');
     assert.deepEqual(notes,(await api.notes(host,id,request)).notes);
     assert.deepEqual(notes,(await api.notes(guest,id,request)).notes);
     assert.equal(notes.find(n=>n.id===first)?.author,'guest');
@@ -365,7 +395,35 @@ async function main() {
       assert.ok(!JSON.stringify(await api.availability(who,id)).includes('private host'));
     }
     assert.equal((await api.workspace(guest)).appointments[0].noteCount,2);
-    const key='booking-calendars/'+id+'.json', saved=await db.getJSON(key);
+    const unread = async (who:any) => (await api.notes(who,id,request)).unreadNoteCount;
+    const seen = (who:any,noteId:string) => api.readNotes(who,id,request,{noteId});
+    assert.equal(await unread(host),1);
+    assert.equal(await unread(guest),1);
+    assert.equal((await api.workspace(guest)).appointments[0].unreadNoteCount,1);
+    assert.ok(!JSON.stringify(await api.workspace(host)).includes('readThrough'));
+    await assert.rejects(seen(other,first),{status:404});
+    await assert.rejects(seen(host,randomUUID()),{status:404});
+    const next = randomUUID();
+    await Promise.all([send(guest,'follow-up',next),seen(host,notes.at(-1)!.id)]);
+    assert.equal(await unread(host),1);
+    assert.equal(await unread(guest),1);
+    await seen(host,next);
+    await seen(host,first);
+    assert.equal(await unread(host),0);
+    assert.equal(await unread(guest),1);
+    await seen(guest,next);
+    assert.equal(await unread(guest),0);
+    assert.equal((await api.notes(other,id,second)).unreadNoteCount,0);
+    const key='booking-calendars/'+id+'.json';
+    const legacy=await db.getJSON(key);
+    delete legacy.requests[0].readThrough;
+    await db.putJSON(key,legacy);
+    assert.equal(await unread(host),0);
+    assert.equal(await unread(guest),0);
+    await send(guest,'first after upgrade');
+    assert.equal(await unread(host),1);
+    assert.equal(await unread(guest),0);
+    const saved=await db.getJSON(key);
     saved.requests[0].end='2001-01-01T11:00:00Z';
     await db.putJSON(key,saved);
     await assert.rejects(send(host,'too late'),{status:409});
@@ -374,7 +432,59 @@ async function main() {
     await api.cancelAsHost(host,id,request,{revision:5});
     await assert.rejects(api.notes(guest,id,request),{status:409});
     await assert.rejects(send(host,'cancelled'),{status:409});
+    await assert.rejects(seen(host,first),{status:409});
     console.log('PASS private confirmed booking notes, participant isolation, concurrent replies and idempotency');
+  }
+  {
+    const db=await signedGuest(new MemoryStore()), api=controller(db), catalog=new PublicBookingsController(db as any);
+    const extra=async(email:string)=>{
+      const principal={principalId:randomUUID()};
+      await signedGuest(db,principal,email);
+      return {principal};
+    };
+    const other=await extra('other@example.com'), third=await extra('third@example.com');
+    const id=randomUUID(), slot={id:randomUUID(),start:'2099-06-01T10:00:00.000Z',end:'2099-06-01T11:00:00.000Z',
+      title:'Group',capacity:2,location:'Studio',rule:{frequency:0,interval:1,occurrenceCount:2},timeZone:'UTC'};
+    const save=(capacity:number,revision=0)=>api.save(host,id,{title:'Classes',listed:true,revision,slots:[{...slot,capacity}]});
+    for (const invalid of [0,1.2,-1,1001]) await assert.rejects(save(invalid),{status:400});
+    await save(2);
+    const a=randomUUID(), b=randomUUID(), c=randomUUID();
+    const book=(who:any,key:string)=>api.book(who,id,key,{slotId:slot.id});
+    await book(guest,a);
+    assert.equal((await catalog.times(id)).slots[0].remaining,1);
+    await assert.rejects(book(guest,randomUUID()),{status:409});
+    const own=await api.availability(guest,id,slot.start,slot.end);
+    assert.equal(own.busy?.[0].myBookingId,a);
+    assert.equal(own.slots.length,0);
+    const open=await api.availability(other,id,slot.start,slot.end);
+    assert.equal(open.slots[0].remaining,1);
+    assert.equal(open.busy?.length,0);
+    await book(other,b);
+    await assert.rejects(book(third,c),{status:409});
+    assert.equal((await api.availability(guest,id,slot.start,slot.end)).busy?.[0].myBookingId,a);
+    assert.equal((await catalog.times(id)).slots.length,1);
+    assert.equal((await catalog.times(id)).slots[0].remaining,2);
+    await assert.rejects(save(1,3),{status:409});
+    await assert.rejects(api.editOccurrence(host,id,slot.id,{revision:3,remove:true}),{status:409});
+    await api.decide(host,id,a,{status:'accepted'});
+    await api.addNote(guest,id,a,randomUUID(),{text:'private message'});
+    await assert.rejects(api.notes(other,id,a),{status:404});
+    await api.decide(host,id,b,{status:'declined'});
+    assert.equal((await catalog.times(id)).slots[0].remaining,1);
+    await book(third,c);
+    await api.cancelAsHost(host,id,a,{revision:6});
+    assert.equal((await catalog.times(id)).slots[0].remaining,1);
+    assert.equal((await api.workspace(third)).appointments[0].status,'pending');
+    await api.editOccurrence(host,id,slot.id,{revision:7,capacityOnly:true,capacity:3});
+    assert.equal((await catalog.times(id)).slots[0].remaining,2);
+    await api.cancelBooking(third,id,c);
+    assert.equal((await catalog.times(id)).slots[0].remaining,3);
+    const secondId=randomUUID(), single={...slot,id:randomUUID(),rule:null};
+    await api.save(host,secondId,{title:'Automatic',revision:0,slots:[single],autoConfirm:true});
+    const race=await Promise.allSettled([guest,other,third].map(who=>api.book(who,secondId,randomUUID(),{slotId:single.id})));
+    assert.equal(race.filter(r=>r.status==='fulfilled' && r.value.status==='accepted').length,2);
+    assert.equal((await api.workspace(host)).calendars.find(x=>x.id===secondId)?.requests.length,2);
+    console.log('PASS group capacity, simultaneous reservations, recurring seats, per-person decisions and private notes');
   }
   // A pre-directory calendar remains discoverable until its owner chooses link-only access.
   const legacy = randomUUID(), legacyKey = 'booking-calendars/' + legacy + '.json';
@@ -397,6 +507,7 @@ async function main() {
   assert.ok(!(await bookings.directory(guest)).calendars.some(c => c.id === legacy));
   // Owned and unlisted calendars must not consume a place on either results page.
   const directoryStore = new MemoryStore();
+  await directoryStore.putJSON(keys.principal(guestPrincipal.principalId),{bookingPro:true});
   const directoryAPI = controller(directoryStore);
   const visible: string[] = [];
   for (let i = 0; i < 70; i++) {
@@ -838,7 +949,7 @@ async function main() {
   }
   const slots = [interval(0), interval(60000)];
   const draft = {title: 'Availability', revision: 0, slots};
-  assert.deepEqual(await bookings.workspace(guest), {calendars: [], appointments: []});
+  assert.deepEqual(await bookings.workspace(guest), {calendars: [], appointments: [], canHostBookings:false});
   await assert.rejects(bookings.save(host, calendarId, {...draft, slots:[slots[0], interval(100)]}));
   await bookings.save(host, calendarId, draft);
   assert.equal((await bookings.workspace(host)).calendars.length, 1);

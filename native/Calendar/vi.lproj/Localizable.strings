@@ -1413,3 +1413,7 @@
 "The daily schedule must fit within one day." = "Lịch trình hàng ngày phải phù hợp trong vòng một ngày.";
 
 "Sign in to book this time." = "Đăng nhập để đặt chỗ thời gian này.";
+"Capacity" = "Số chỗ";
+"Spots left" = "Chỗ còn trống";
+"Unread notes" = "Ghi chú chưa đọc";
+"Guest" = "Khách";

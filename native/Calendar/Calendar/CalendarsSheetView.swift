@@ -64,6 +64,8 @@ struct CalendarsSheetView: View {
     @State private var sharedICloudCalendarInfoTarget: SharedICloudCalendarInfoTarget?
     @State private var sharedICloudCalendars: [CloudCalendarsAPI.SharedICloudCalendar] = []
     @State private var isLoadingSharedICloudCalendars = false
+    @State private var sharedLoadID: UUID?
+    @State private var sharedAccountID: String?
     @State private var sharedICloudCalendarsError: String?
     private let sharedICloudRefreshTimer = Timer.publish(
         every: 20,
@@ -712,22 +714,37 @@ struct CalendarsSheetView: View {
 
     @MainActor
     private func loadSharedICloudCalendars() async {
-        guard CalendarFeedSession.existing != nil else {
+        let session = CalendarFeedSession.existing
+        if sharedAccountID != session?.calendarId {
+            sharedLoadID = nil
+            sharedAccountID = session?.calendarId
+            isLoadingSharedICloudCalendars = session != nil
+        }
+        guard let session else {
             sharedICloudCalendars = []
             sharedICloudCalendarsError = nil
             return
         }
-        guard !isLoadingSharedICloudCalendars else { return }
-        isLoadingSharedICloudCalendars = true
-        defer { isLoadingSharedICloudCalendars = false }
+        // A loaded empty list is still a result. Only the first request for an
+        // account shows progress. Subsequent timer and import refreshes are silent.
+        guard sharedLoadID == nil else { return }
+        let loadID = UUID()
+        sharedLoadID = loadID
+        defer {
+            if sharedLoadID == loadID {
+                sharedLoadID = nil
+                if isLoadingSharedICloudCalendars { isLoadingSharedICloudCalendars = false }
+            }
+        }
         // The list needs received calendars, not uploads of every local,
         // EventKit and provider calendar before it can finish loading.
         _ = await AppLocalCalendarSyncService.refreshReceivedCalendars()
+        guard sharedLoadID == loadID, CalendarFeedSession.isCurrent(session), !Task.isCancelled else { return }
         Task { _ = await NativeCalendarSyncService.syncNow() }
         viewModel.reloadCalendars()
         // Every received source uses AppLocal; do not also render old EventKit mirrors.
-        sharedICloudCalendars = []
-        sharedICloudCalendarsError = nil
+        if !sharedICloudCalendars.isEmpty { sharedICloudCalendars = [] }
+        if sharedICloudCalendarsError != nil { sharedICloudCalendarsError = nil }
     }
 
     private func toggleSelectAll() {

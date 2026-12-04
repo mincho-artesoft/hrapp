@@ -1413,3 +1413,7 @@
 "The daily schedule must fit within one day." = "Denní rozvrh se musí vejít do jednoho dne.";
 
 "Sign in to book this time." = "Pro rezervaci tohoto časového úseku se přihlaste.";
+"Capacity" = "Počet míst";
+"Spots left" = "Volná místa";
+"Unread notes" = "Nepřečtené poznámky";
+"Guest" = "Host";

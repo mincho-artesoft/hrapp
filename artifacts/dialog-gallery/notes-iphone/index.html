@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="bg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бележки на iPhone SE</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:28px 20px 42px;max-width:900px;font:16px/1.45 system-ui;color:#f8f8fa;background:#101013}h1{font-size:clamp(25px,4vw,34px);margin:0 0 8px}p{margin:0;color:#c2c2cb}main{display:grid;gap:24px;grid-template-columns:1fr 1fr;margin:24px 0}figure{margin:0;min-width:0}video{display:block;width:100%;height:auto;max-height:68vh;background:#000;border-radius:18px}h2{margin:0 0 10px;font-size:21px}button,select{font:inherit;border:0;border-radius:24px;background:#343439;color:white;padding:10px 17px;cursor:pointer}button{background:#2060d9}nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}a{color:#8bc0ff}figcaption{margin:12px 0}button:focus-visible,select:focus-visible{outline:3px solid orange} @media(max-width:560px){body{padding:20px 12px}main{gap:10px}figcaption{font-size:14px}button,select{font-size:14px;padding:9px 11px}}
+</style>
+<h1>Бележки на iPhone SE</h1>
+<p>Два записа на един и същ разговор от телефона. В първите седем секунди от левия запис съобщенията изчезват за кратко.</p>
+<nav><button id="start">Пусни едновременно</button><select aria-label="Скорост на възпроизвеждане" id="rate"><option value="1">Нормална скорост</option><option selected value=".25">4 пъти по-бавно</option><option value=".5">2 пъти по-бавно</option></select></nav>
+<main>
+<figure><h2>Преди</h2><video playsinline muted controls src="before.mp4" preload="auto"></video><figcaption><a href="before.mp4">Изтегли записа преди промяната</a></figcaption></figure>
+<figure><h2>След</h2><video playsinline muted controls src="after.mp4" preload="auto"></video><figcaption><a href="after.mp4">Изтегли записа след промяната</a></figcaption></figure>
+</main>
+<script>
+const clips=[...document.querySelectorAll('video')],rate=document.querySelector('#rate')
+function speed(){for(const v of clips)v.playbackRate=Number(rate.value)}
+rate.onchange=speed
+document.querySelector('#start').onclick=()=>{speed();for(const v of clips){v.currentTime=0;v.play()}}
+</script>
+</html>

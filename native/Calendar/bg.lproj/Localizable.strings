@@ -1417,3 +1417,7 @@
 "The daily schedule must fit within one day." = "Дневният график трябва да е в рамките на един ден.";
 
 "Sign in to book this time." = "Влез в акаунта си, за да запазиш този час.";
+"Capacity" = "Брой места";
+"Spots left" = "Свободни места";
+"Unread notes" = "Непрочетени бележки";
+"Guest" = "Гост";

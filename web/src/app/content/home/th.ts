@@ -200,8 +200,8 @@ tabs: {"hourly":"รายชั่วโมง","daily":"รายวัน","w
       advanced: {
         name: 'Advanced',
         tagline: "ไม่มีโฆษณา ไม่ว่าที่ไหน",
-        yearlyNote: 'ประหยัด 15% ต่อปี',
-        features: ["ไม่มีโฆษณา ไม่ว่าที่ไหน"],
+        yearlyNote: 'ประหยัด 16% ต่อปี',
+        features: ["ไม่มีโฆษณา ไม่ว่าที่ไหน", "สร้างปฏิทินการจอง"],
       },
       premium: {
         name: 'Premium',

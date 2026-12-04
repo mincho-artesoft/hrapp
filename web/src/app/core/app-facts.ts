@@ -86,14 +86,15 @@ export const PLANS: Plan[] = [
   {
     id: 'advanced',
     name: 'Advanced',
-    tagline: 'All Free features, without ads.',
-    monthly: '0.49',
-    yearly: '4.99',
-    yearlyNote: 'Save 15% yearly',
+    tagline: 'Create booking calendars and use all Free features without ads.',
+    monthly: '0.99',
+    yearly: '9.99',
+    yearlyNote: 'Save 16% yearly',
     featured: true,
     inherits: 'Free',
     features: [
       { label: 'No ads, anywhere', strong: true },
+      { label: 'Create booking calendars', strong: true },
     ],
   },
   {

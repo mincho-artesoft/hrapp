@@ -1415,3 +1415,7 @@
 "The daily schedule must fit within one day." = "Розпорядок дня повинен укладатися в один день.";
 
 "Sign in to book this time." = "Увійдіть, щоб забронювати цей час.";
+"Capacity" = "Кількість місць";
+"Spots left" = "Вільні місця";
+"Unread notes" = "Непрочитані нотатки";
+"Guest" = "Гість";

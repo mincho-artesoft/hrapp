@@ -89,9 +89,9 @@
               <ul [attr.aria-label]="day.title">
                 @for (row of day.rows; track row.slot) {
                   <li><button #timeButton class="time" type="button" aria-haspopup="dialog"
-                    [attr.aria-label]="(isOwner() ? ('Your booking calendar' | nativeText) : ('Book' | nativeText)) + ' · ' + range(row.slot) + (row.slot.location ? ' · '+row.slot.location : '')"
+                    [attr.aria-label]="(isOwner() ? ('Your booking calendar' | nativeText) : ('Book' | nativeText)) + ' · ' + range(row.slot) + ' ' + seats(row.slot) + (row.slot.location ? ' · '+row.slot.location : '')"
                     [disabled]="saving() || checking() || checkFailed() || isOwner()" (click)="choose(row.slot,timeButton)">
-                    <bdi>{{ row.label }} @if (row.slot.location) { <small>{{ row.slot.title }} · {{ row.slot.location }}</small> }</bdi>
+                    <bdi>{{ row.label }} @if (seats(row.slot); as info) { <small>{{info}}</small> } @if (row.slot.location) { <small>{{ row.slot.title }} · {{ row.slot.location }}</small> }</bdi>
                     @if (!isOwner()) { <span>{{ 'Book' | nativeText }}</span> }
                   </button></li>
                 }

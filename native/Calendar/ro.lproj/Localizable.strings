@@ -1413,3 +1413,7 @@
 "The daily schedule must fit within one day." = "Programul zilnic trebuie să se potrivească într-o zi.";
 
 "Sign in to book this time." = "Conectați-vă pentru a rezerva acest interval orar.";
+"Capacity" = "Număr de locuri";
+"Spots left" = "Locuri disponibile";
+"Unread notes" = "Note necitite";
+"Guest" = "Oaspete";

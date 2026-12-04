@@ -419,8 +419,8 @@ test('Booking calendars default to manual confirmation and retain edits to autom
   const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel: process.env.CHROME_CHANNEL} : {});
   try {
     for (const [lang, width, time, dir] of [['bg', 1440, '24', 'ltr'], ['ar', 375, '12', 'rtl']]) {
-      const page = await browser.newPage({viewport:{width, height:850}});
-      page.setDefaultTimeout(6000);
+      const page = await browser.newPage({viewport:{width, height:850},hasTouch:width<600});
+      page.setDefaultTimeout(12000);
       const labels = JSON.parse(await readFile(new URL('calendar-locales/' + lang + '.json', dist), 'utf8'));
       let calendar;
       await page.route('**/*', route => {
@@ -448,10 +448,30 @@ test('Booking calendars default to manual confirmation and retain edits to autom
       await page.getByRole('button', {name:labels['Create booking calendar']}).click();
       assert.equal(await toggle.isChecked(), false);
       assert.equal(await toggle.evaluate(el => getComputedStyle(el).direction), dir);
-      await sheet.getByRole('textbox', {name:labels.Name}).fill('Studio');
+      const name = sheet.getByRole('textbox', {name:labels.Name});
+      const press = target => width<600 ? target.tap() : target.click();
+      const focused = target => target.evaluate(el=>el===document.activeElement);
+      await name.fill('Studio');
+      await press(name);
+      assert.ok(await focused(name));
       const description = sheet.getByRole('textbox', {name:labels.Description, exact:true});
+      await press(description);
+      assert.ok(await focused(description));
       await description.fill('Studio\nДетайли · موعد');
-      await sheet.locator('.type-option').click();
+      const heading = sheet.locator('#bookings-sheet-title');
+      // Reproduce calendar controls that suppress native mouse focus and stop bubbling.
+      await heading.evaluate(el=>{
+        el.addEventListener('mousedown',e=>e.preventDefault(),{once:true});
+        el.addEventListener('click',e=>e.stopPropagation(),{once:true});
+      });
+      await press(heading);
+      assert.equal(await focused(description),false);
+      assert.equal(await description.inputValue(),'Studio\nДетайли · موعد');
+      await press(name);
+      await press(heading);
+      assert.equal(await focused(name),false);
+      await press(description);
+      await press(sheet.locator('.type-option'));
       await sheet.locator('.type-option[aria-pressed]').first().click();
       await toggle.click();
       await save.click();
@@ -802,6 +822,11 @@ test('location demo filters individual appointments in both views and never subm
       await page.locator('cc-guest-booking-action cc-dialog[open]').getByRole('button',{name:labels.Book,exact:true}).click();
       await viewer.locator('.receipt').waitFor();
       assert.equal(await times.count(),13);
+      await viewer.locator('button.close:visible').first().click();
+      const mine=page.locator('a[href*="bookingMode=appointments"][href*="demo=1"]:visible');
+      if(!await mine.count()) await page.locator('.hdr__burger').click();
+      await mine.first().click();
+      await page.locator('cc-bookings .reservation-summary span').filter({hasText:/^Studio 12$/}).first().waitFor();
       assert.deepEqual(calls.filter(p=>p.includes('booking')),[]);
       await page.close();
     }
@@ -919,25 +944,36 @@ test('Booking notes are available on confirmed requests in both roles and direct
       const labels = JSON.parse(await readFile(new URL('calendar-locales/'+lang+'.json',dist),'utf8'));
       for (const host of [false,true]) {
         const page = await browser.newPage({viewport:{width,height:830},timezoneId:'Europe/Sofia',colorScheme:host?'dark':'light'});
-        page.setDefaultTimeout(8000);
-        const r = {id:'confirmed',slotId:'studio',guestName:'Алекс Иванов',hostName:'Мария Петрова',calendarId,
-          calendarTitle:'Студио 12',status:'accepted',start:date+'T13:00:00Z',end:date+'T14:00:00Z',noteCount:3};
+        page.setDefaultTimeout(15000);
+        const r = {id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',slotId:'studio',guestName:'Cloud Calendars user',hostName:'Cloud Calendars user',calendarId,
+          calendarTitle:'Студио 12',status:'accepted',start:date+'T13:00:00Z',end:date+'T14:00:00Z',noteCount:3,unreadNoteCount:host?2:1};
+        const receipts=[];
         const notes = [
           {id:'1',author:'guest',text:'Здравейте! Кой вход да използвам за студиото?',createdAt:'2026-12-03T15:02:00Z'},
           {id:'2',author:'host',text:'Здравейте, Алекс! Влезте през вход Б. Студиото е на втория етаж.',createdAt:'2026-12-03T15:04:00Z'},
           {id:'3',author:'guest',text:'Благодаря! Ще бъда там в 15:00.',createdAt:'2026-12-03T15:05:00Z'}
         ];
-        const path = '/booking-calendars/'+calendarId+'/requests/confirmed/notes';
+        const checkRefresh = !host && lang === 'bg';
+        if (checkRefresh) await page.clock.install();
+        let readStatus = 200, workspaceStatus = 200, stale = false;
+        const participants={guestName:'Алекс Иванов',hostName:'Мария Петрова'};
+        const path = '/booking-calendars/'+calendarId+'/requests/'+r.id+'/notes';
         await page.route('**/*',route=>{
           const request = route.request(), url = new URL(request.url());
           if (url.origin===origin) return serveSite(route,url);
           if (url.origin!==apiOrigin) return route.abort();
           if (url.pathname==='/me/profile') return route.fulfill({json:{principalId:host?'owner':'guest',verifiedEmails:[],identities:[{provider:'apple'}]}});
           if (url.pathname==='/booking-calendars') {
+            if (workspaceStatus !== 200) return route.fulfill({status:workspaceStatus,json:{message:'Temporary failure'}});
             const rows = [r,{...r,id:'pending',status:'pending'},{...r,id:'cancelled',status:'declined',cancelledByGuest:true}];
             return route.fulfill({json:{calendars:host?[{id:calendarId,title:r.calendarTitle,revision:7,slots:[],requests:rows}]:[],appointments:host?[]:rows}});
           }
-          if (url.pathname===path && request.method()==='GET') return route.fulfill({json:{notes}});
+          if (url.pathname===path && request.method()==='GET') return route.fulfill({status:readStatus,json:readStatus===200?{...participants,notes:stale?[]:notes,unreadNoteCount:r.unreadNoteCount}:{message:'Unavailable'}});
+          if (url.pathname===path+'-read' && request.method()==='PUT') {
+            receipts.push(request.postDataJSON().noteId);
+            r.unreadNoteCount=0;
+            return route.fulfill({json:{unreadNoteCount:0}});
+          }
           if (url.pathname.startsWith(path+'/') && request.method()==='PUT') {
             const body = request.postDataJSON();
             assert.equal(body.author,undefined);
@@ -952,11 +988,26 @@ test('Booking notes are available on confirmed requests in both roles and direct
           localStorage.setItem('cc.mac.preferences',JSON.stringify({time,date:'dayMonthYearDot',firstWeekday:'1'}));
         },{time,host});
         await page.goto(origin+'/calendar/bookings/?bookingMode='+(host?'availability':'appointments')+'&lang='+lang);
-        await page.locator('.notes-button').click();
+        const toggle = page.locator('.notes-button');
+        const modal = page.locator('cc-dialog[open][aria-labelledby="booking-notes-title"]');
+        const closeNotes = () => modal.getByRole('button',{name:labels.Close,exact:true}).click();
+        const badge = toggle.locator('.unread-badge');
+        await badge.waitFor();
+        assert.deepEqual(receipts,[]);
+        assert.equal(await badge.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 158, 41)');
+        const displayed=(await badge.innerText()).replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-0x660));
+        assert.equal(displayed.match(/[0-9]+/g)?.join(''),String(r.unreadNoteCount));
+        await toggle.click();
         const thread = page.locator('cc-booking-notes');
         await thread.locator('article').first().waitFor();
+        await modal.waitFor();
+        await badge.waitFor({state:'detached'});
+        assert.deepEqual(receipts,['3']);
+        assert.equal(await page.locator('cc-dialog[open]').count(),1);
         assert.equal(await thread.evaluate(el=>getComputedStyle(el).direction),dir);
         assert.equal(await thread.locator('article.mine').count(),host?1:2);
+        assert.equal(await thread.locator('header bdi').innerText(),host?participants.guestName:participants.hostName);
+        assert.deepEqual(await thread.locator('article strong').allTextContents(),notes.map(n=>participants[n.author+'Name']));
         assert.equal(await thread.locator('.messages').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
         const send = thread.getByRole('button',{name:labels.Send,exact:true});
         assert.equal(await send.isDisabled(),true);
@@ -966,10 +1017,271 @@ test('Booking notes are available on confirmed requests in both roles and direct
         assert.equal(notes.length,4);
         assert.equal(notes.at(-1).text,'Fourth note');
         assert.equal(await thread.locator('textarea').inputValue(),'');
-        await page.locator('[aria-labelledby="booking-notes-title"]').getByRole('button',{name:labels.Close,exact:true}).click();
+        if (checkRefresh) {
+          const poll = async () => {
+            const result = page.waitForResponse(response=>new URL(response.url()).pathname===path);
+            await page.clock.fastForward(8100);
+            await (await result).finished();
+            await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+          };
+          const log = thread.getByRole('log'), draft = thread.getByRole('textbox');
+          for (let i=0;i<18;i++) notes.push({...notes[1],id:'old-'+i});
+          await poll();
+          await thread.locator('article').nth(21).waitFor();
+          await draft.fill('Неизпратена бележка');
+          await log.evaluate(el=>el.scrollTop=90);
+          const first = await log.locator('article').first().elementHandle();
+          const row = await page.locator('.notes-button').elementHandle();
+          await log.evaluate(el=>{
+            window.removedMessages=0;
+            new MutationObserver(changes=>{
+              for (const change of changes) window.removedMessages+=change.removedNodes.length;
+            }).observe(el,{childList:true});
+          });
+          await poll();
+          const names={...participants};
+          participants.hostName=''; participants.guestName='guest@example.com';
+          await poll();
+          assert.deepEqual(await log.locator('article strong').allTextContents().then(a=>a.slice(0,2)),[labels.Guest,labels.Owner]);
+          Object.assign(participants,names);
+          await poll();
+          assert.equal(await thread.locator('header bdi').innerText(),participants.hostName);
+          stale=true;
+          await poll();
+          stale=false;
+          assert.equal(await log.locator('article').count(),22);
+          assert.equal(await log.evaluate(el=>el.scrollTop),90);
+          assert.equal(await page.evaluate(()=>window.removedMessages),0);
+          workspaceStatus=503;
+          readStatus=503;
+          const background = page.waitForResponse(response=>new URL(response.url()).pathname==='/booking-calendars' && response.status()===503);
+          await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+          await (await background).finished();
+          await poll();
+          assert.ok(await row.evaluate(el=>el.isConnected));
+          assert.ok(await first.evaluate(el=>el.isConnected));
+          assert.equal(await thread.getByRole('alert').count(),0);
+          workspaceStatus=200;
+          readStatus=200;
+          r.unreadNoteCount=1;
+          notes.push({...notes[1],id:'reply',text:'New reply'});
+          await poll();
+          await thread.getByText('New reply').waitFor();
+          assert.equal(await log.evaluate(el=>el.scrollTop),90);
+          assert.deepEqual(receipts,['3']);
+          const marked=page.waitForResponse(response=>new URL(response.url()).pathname===path+'-read');
+          await log.evaluate(el=>el.scrollTop=el.scrollHeight);
+          await marked;
+          assert.deepEqual(receipts,['3','reply']);
+          assert.equal(await draft.inputValue(),'Неизпратена бележка');
+          assert.ok(await first.evaluate(el=>el.isConnected));
+          const before=await log.locator('time').first().innerText();
+          await page.evaluate(()=>{
+            localStorage.setItem('cc.mac.preferences',JSON.stringify({time:'12',date:'yearMonthDayDot',firstWeekday:'6'}));
+            dispatchEvent(new StorageEvent('storage',{key:'cc.mac.preferences'}));
+          });
+          await page.waitForFunction(old=>document.querySelector('cc-booking-notes time').innerText!==old,before);
+          assert.ok(await first.evaluate(el=>el.isConnected));
+          assert.equal(await draft.inputValue(),'Неизпратена бележка');
+          readStatus=409;
+          await poll();
+          await thread.getByRole('alert').waitFor();
+          assert.equal(await log.locator('article').count(),0);
+          assert.equal(await send.isDisabled(),true);
+        }
+        await closeNotes();
         await thread.waitFor({state:'detached'});
+        readStatus=200;
+        await page.goto(origin+'/calendar/bookings/?lang='+lang+'&bookingMode='+(host?'availability':'appointments')+'#calendar='+calendarId+'&request='+r.id);
+        const detail=page.locator('cc-dialog[open][aria-labelledby="bookings-sheet-title"]');
+        await detail.locator('.notes-button').waitFor();
+        assert.equal(await detail.locator('.unread-badge').count(),0);
+        assert.equal(await page.locator('cc-booking-notes').count(),0);
+        assert.ok(await detail.locator('.sheet-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        await detail.locator('.notes-button').click();
+        await modal.getByRole('log',{name:labels.Notes,exact:true}).locator('article').first().waitFor();
+        assert.equal(await page.locator('cc-dialog[open]').count(),2);
+        await modal.getByRole('textbox',{name:labels.Notes,exact:true}).fill('Отговор');
+        await modal.getByRole('button',{name:labels.Send,exact:true}).click();
+        await modal.getByText('Отговор',{exact:true}).waitFor();
+        await closeNotes();
+        await thread.waitFor({state:'detached'});
+        await detail.getByRole('button',{name:labels.Close,exact:true}).click();
         await page.close();
       }
     }
   } finally {await browser.close();}
+});
+
+test('Group bookings show one time, separate decisions per guest and only public seat counts',async()=>{
+  const browser=await chromium.launch(process.env.CHROME_CHANNEL?{channel:process.env.CHROME_CHANNEL}:{});
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  try {
+    for (const [lang,width,time,dir] of [['bg',1360,'24','ltr'],['ar',375,'12','rtl']]) {
+      const labels=JSON.parse(await readFile(new URL('calendar-locales/'+lang+'.json',dist),'utf8'));
+      const page=await browser.newPage({viewport:{width,height:850},timezoneId:'Europe/Sofia',reducedMotion:'reduce'});
+      page.setDefaultTimeout(12000);
+      const slot={id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',title:'Йога за начинаещи',capacity:6,start:date+'T13:00:00Z',end:date+'T14:00:00Z',location:'Студио 12'};
+      const calendar={id,title:'Студио 12',slots:[slot],revision:7,requests:['Елена Колева','Алекс Иванов','Мария Петрова','Иван Василев'].map((guestName,i)=>({
+        ...slot,id:'member'+i,slotId:slot.id,guestName,hostName:'Лора Маркова',calendarId:id,calendarTitle:'Студио 12',status:i%2?'accepted':'pending'
+      }))};
+      const checkDigits = async (field, previous) => {
+        await field.focus();
+        await field.press('End');
+        await field.pressSequentially('eE+-.a');
+        await page.keyboard.insertText('нн');
+        assert.equal(await field.inputValue(),previous);
+        assert.equal(await field.evaluate(el=>el.validity.badInput),false);
+        for (const input of ['3нн','1e2','1.5','-6','2 5']) {
+          const prevented=await field.evaluate((el,text)=>{
+            const data=new DataTransfer();
+            data.setData('text/plain',text);
+            return !el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,cancelable:true,bubbles:true}));
+          },input);
+          assert.equal(prevented,true);
+          assert.equal(await field.inputValue(),previous);
+        }
+        await field.press('ArrowUp');
+        assert.equal(await field.inputValue(),String(Number(previous)+1));
+        await field.press('ArrowDown');
+        assert.equal(await field.inputValue(),previous);
+      };
+      const writes=[];
+      await page.route('**/*',route=>{
+        const req=route.request(),url=new URL(req.url());
+        if(url.origin===origin) return serveSite(route,url);
+        if(url.origin!==apiOrigin) return route.abort();
+        if(url.pathname==='/me/profile') return route.fulfill({json:{principalId:'host',verifiedEmails:[],identities:[{provider:'apple'}]}});
+        if(url.pathname==='/public-bookings') return route.fulfill({json:{calendars:[{id,title:calendar.title,appointmentType:'Personal training',hostName:'Лора Маркова'}],next:null}});
+        if(url.pathname==='/public-bookings/'+id) return route.fulfill({json:{slots:[{start:slot.start,end:slot.end,capacity:6,remaining:2}],nextFrom:null}});
+        if(url.pathname==='/booking-calendars') return route.fulfill({json:{calendars:[calendar],appointments:[]}});
+        if(req.method()==='GET' && url.pathname.endsWith('/notes')) {
+          const member=url.pathname.split('/').at(-2);
+          return route.fulfill({json:{notes:[{id:'first',author:'guest',text:'Private '+member,createdAt:slot.start}]}});
+        }
+        if(req.method()==='PUT' && url.pathname.startsWith('/booking-calendars/'+id)) {
+          writes.push([url.pathname,req.postDataJSON()]);
+          return route.fulfill({json:{id,revision:8}});
+        }
+        return route.fulfill({json:{calendars:[],events:[]}});
+      });
+      await page.addInitScript(time=>{
+        localStorage.setItem('cc_theme','light');
+        localStorage.setItem('cc.mac.preferences',JSON.stringify({time,date:'dayMonthYearDot',firstWeekday:'1'}));
+        if(location.pathname.includes('/calendar/')) localStorage.setItem('cc_web_session_v1','isolated-test-session');
+      },time);
+      await page.goto(origin+'/catalog/?lang='+lang);
+      await page.locator('app-bookings-page .listing').click();
+      const viewer=page.locator('app-bookings-page cc-dialog[open]').first();
+      await viewer.locator('.day .block').first().waitFor();
+      await viewer.getByRole('button',{name:labels.List,exact:true}).click();
+      await viewer.locator('li button').first().waitFor();
+      assert.ok((await viewer.innerText()).includes(labels['Spots left']));
+      assert.ok(!(await viewer.innerText()).includes('Елена'));
+      await page.goto(origin+'/calendar/bookings/?bookingMode=availability&lang='+lang);
+      await page.locator('.workspace .group-row').click();
+      const sheet=page.locator('cc-dialog[aria-labelledby="people-title"]');
+      await sheet.locator('.request').first().waitFor();
+      assert.equal(await sheet.locator('.request').count(),4);
+      await checkDigits(sheet.getByRole('spinbutton',{name:labels.Capacity}),'6');
+      assert.ok(await sheet.locator('.capacity span').evaluate(el=>el.clientWidth>70 && el.clientHeight<65));
+      assert.equal(await sheet.evaluate(el=>getComputedStyle(el).direction),dir);
+      assert.equal(await sheet.locator('.notes-button').count(),2);
+      const toggles=sheet.locator('.notes-button');
+      const modal=page.locator('cc-dialog[open][aria-labelledby="booking-notes-title"]');
+      const closeNotes=()=>modal.getByRole('button',{name:labels.Close,exact:true}).click();
+      await toggles.first().click();
+      await modal.getByText('Private member1',{exact:true}).waitFor();
+      await modal.getByRole('textbox',{name:labels.Notes,exact:true}).fill('draft for first');
+      await closeNotes();
+      await toggles.last().click();
+      await modal.getByText('Private member3',{exact:true}).waitFor();
+      assert.equal(await modal.getByText('Private member1',{exact:true}).count(),0);
+      assert.equal(await modal.getByRole('textbox',{name:labels.Notes,exact:true}).inputValue(),'');
+      await closeNotes();
+      await toggles.first().click();
+      await modal.getByText('Private member1',{exact:true}).waitFor();
+      assert.equal(await modal.getByRole('textbox',{name:labels.Notes,exact:true}).inputValue(),'draft for first');
+      assert.equal(await page.locator('cc-dialog[open]').count(),2);
+      await closeNotes();
+      assert.ok(await sheet.locator('.sheet-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await sheet.getByRole('button',{name:labels.Close,exact:true}).click();
+      await page.locator('.calendar-open').first().click();
+      const tile=page.locator('.ev-block').filter({hasText:slot.title});
+      await tile.first().waitFor();
+      assert.equal(await tile.count(),1);
+      const menu=page.locator('cc-dialog.native-context');
+      for(const [action,member,decision] of [['Accept',2,'accepted'],['Decline',0,'declined'],['Cancel booking',3,'cancelled']]) {
+        await tile.click({button:width>600?'right':'left'});
+        await menu.getByRole('menuitem',{name:labels[action],exact:true}).click();
+        await sheet.locator('.request').first().waitFor();
+        assert.equal(await sheet.locator('.request').count(),2);
+        const row=sheet.locator('.request').filter({hasText:calendar.requests[member].guestName});
+        await row.getByRole('button',{name:labels[action],exact:true}).click();
+        const confirmation=page.locator('cc-calendar-action-sheet');
+        await confirmation.waitFor();
+        assert.ok((await confirmation.innerText()).includes(calendar.requests[member].guestName));
+        const refreshed=page.waitForResponse(res=>res.url()===apiOrigin+'/booking-calendars');
+        await confirmation.getByRole('button',{name:labels[action],exact:true}).click();
+        await confirmation.waitFor({state:'hidden'});
+        await refreshed;
+        const [path,body]=writes.at(-1);
+        assert.equal(path,'/booking-calendars/'+id+'/requests/member'+member+'/'+(decision==='cancelled'?'host-cancel':'decision'));
+        if(decision!=='cancelled') assert.equal(body.status,decision);
+        await sheet.getByRole('button',{name:labels.Close,exact:true}).click();
+      }
+      assert.equal(writes.length,3);
+      await page.getByRole('button',{name:labels['Available times'],exact:true}).click();
+      const times=page.getByRole('dialog',{name:labels['Available times']});
+      await times.getByRole('button',{name:labels['Add time slot'],exact:true}).click();
+      const editor=page.locator('cc-dialog[open]').filter({has:page.locator('textarea.description-editor')});
+      const capacity=editor.getByRole('spinbutton',{name:labels.Capacity});
+      assert.equal(await capacity.inputValue(),'1');
+      await checkDigits(capacity,'1');
+      for(const invalid of ['', '0','1001']) {
+        await capacity.fill(invalid);
+        await editor.getByRole('button',{name:labels.Save,exact:true,disabled:true}).waitFor();
+        assert.equal(await capacity.inputValue(),invalid);
+      }
+      await capacity.fill('6');
+      await editor.getByRole('button',{name:labels.Save,exact:true}).click();
+      await editor.waitFor({state:'hidden'});
+      assert.equal(writes.at(-1)[1].slots.at(-1).capacity,6);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test('demo flag opens both booking roles without a session or any booking API requests', async () => {
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {});
+  try {
+    for (const [lang,width,mode] of [['bg',1280,'availability'],['ar',375,'appointments']]) {
+      const page = await browser.newPage({viewport:{width,height:850}});
+      const calls=[];
+      page.setDefaultTimeout(15000);
+      await page.route('**/*',route=>{
+        const url=new URL(route.request().url());
+        if(url.origin===origin) return serveSite(route,url);
+        if(/booking-calendars|public-bookings/.test(url.pathname)) calls.push(url.pathname);
+        return route.abort();
+      });
+      await page.goto(origin+'/calendar/bookings/?demo=1&lang='+lang+'&bookingMode='+mode);
+      const panel=page.locator('cc-bookings');
+      await panel.locator('.demo-caption').waitFor();
+      if(mode==='availability') {
+        await panel.locator('.booking-calendar-card').nth(3).waitFor();
+        await panel.locator('.calendar-open').first().click();
+        await page.waitForURL(/bookingSchedule=/);
+      } else {
+        await page.locator('.booking-header-row').click();
+        const labels=JSON.parse(await readFile(new URL('calendar-locales/'+lang+'.json',dist),'utf8'));
+        await page.getByRole('searchbox',{name:labels.Location,exact:true}).fill('Sofia');
+        await panel.locator('.type-option').filter({hasText:'Studio 12'}).first().click();
+        await panel.locator('cc-dialog[open] cc-section-picker button').last().click();
+        await panel.locator('cc-guest-booking-grid .block').first().waitFor();
+      }
+      assert.deepEqual(calls,[]);
+      await page.close();
+    }
+  } finally { await browser.close(); }
 });

@@ -200,8 +200,8 @@ tabs: {"hourly":"Saatlik","daily":"Günlük","weekend":"Hafta sonu","range":"Tah
       advanced: {
         name: 'Advanced',
         tagline: "Hiçbir yerde reklam yok",
-        yearlyNote: 'Yıllıkta %15 tasarruf',
-        features: ["Hiçbir yerde reklam yok"],
+        yearlyNote: 'Yıllıkta %16 tasarruf',
+        features: ["Hiçbir yerde reklam yok", "Rezervasyon takvimi oluştur"],
       },
       premium: {
         name: 'Premium',

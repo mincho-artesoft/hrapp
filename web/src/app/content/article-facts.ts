@@ -155,7 +155,7 @@ export const ARTICLE_FACTS: Readonly<Record<string, ArticleFacts>> = {
     intent: 'unify',
     claims: [
       { id: 'accounts', value: '3' },
-      { id: 'advancedMonthly', value: '0.49' },
+      { id: 'advancedMonthly', value: '0.99' },
     ],
     updated: '2026-08-27',
   },
@@ -375,7 +375,7 @@ export const ARTICLE_FACTS: Readonly<Record<string, ArticleFacts>> = {
     prompt: 'free-google-sync',
     claims: [
       { id: 'price', value: '0' },
-      { id: 'advancedMonthly', value: '0.49' },
+      { id: 'advancedMonthly', value: '0.99' },
     ],
     updated: '2026-08-27',
   },
@@ -385,7 +385,7 @@ export const ARTICLE_FACTS: Readonly<Record<string, ArticleFacts>> = {
     intent: 'compare',
     prompt: 'fantastical-alt',
     claims: [
-      { id: 'advancedYearly', value: '4.99' },
+      { id: 'advancedYearly', value: '9.99' },
       { id: 'premiumYearly', value: '49.99' },
     ],
     updated: '2026-08-27',
@@ -406,8 +406,8 @@ export const ARTICLE_FACTS: Readonly<Record<string, ArticleFacts>> = {
     family: 'compare',
     intent: 'price',
     claims: [
-      { id: 'advancedMonthly', value: '0.49' },
-      { id: 'advancedYearly', value: '4.99' },
+      { id: 'advancedMonthly', value: '0.99' },
+      { id: 'advancedYearly', value: '9.99' },
       { id: 'premiumMonthly', value: '4.99' },
       { id: 'premiumYearly', value: '49.99' },
     ],

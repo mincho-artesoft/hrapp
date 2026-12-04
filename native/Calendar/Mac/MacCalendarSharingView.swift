@@ -20,6 +20,8 @@ struct MacCalendarSharingView: View {
     @State private var received: [CloudCalendarsAPI.RemoteSharedEvent] = []
     @State private var busy = false
     @State private var loadingSections = Set<String>()
+    @State private var loadedSections = Set<String>()
+    @State private var sharingAccountID: String?
     @State private var refreshID = UUID()
     @State private var error: String?
     @State private var link = ""
@@ -70,7 +72,7 @@ struct MacCalendarSharingView: View {
             }
         }
         .font(CalendarTypography.body)
-        .task(id: account.accountEmail) { await refresh() }
+        .task(id: account.cloudSession) { await refresh() }
         .appSheet(isPresented: $importOpen) { importSheet }
         .appSheet(item: $importEvent, onDismiss: { Task { await refresh() } }) { payload in
             MacEmailInvitationSheet(invitation: .event(payload), store: store) { importEvent = nil }
@@ -218,10 +220,14 @@ struct MacCalendarSharingView: View {
     private func refresh() async {
         let generation = UUID()
         refreshID = generation
-        guard let session = account.cloudSession else {
-            invitations = []; calendarInvitations = []; sent = []; received = []; loadingSections = []; error = nil; return
+        let session = account.cloudSession
+        if sharingAccountID != session?.calendarId {
+            sharingAccountID = session?.calendarId
+            invitations = []; calendarInvitations = []; sent = []; received = []
+            loadedSections = []; loadingSections = []; error = nil
         }
-        loadingSections = ["events", "calendars", "shared"]
+        guard let session else { return }
+        loadingSections = Set(["events", "calendars", "shared"]).subtracting(loadedSections)
         error = nil
         async let events: Void = loadSection("events", session: session, generation: generation)
         async let calendars: Void = loadSection("calendars", session: session, generation: generation)
@@ -236,23 +242,25 @@ struct MacCalendarSharingView: View {
             case "events":
                 let result = try await CloudCalendarsAPI.pendingEventInvitations(session: session)
                 guard isCurrent(session, generation) else { return }
-                invitations = result
+                if invitations != result { invitations = result }
             case "calendars":
                 let result = try await CloudCalendarsAPI.pendingICloudCalendarInvitations(session: session)
                 guard isCurrent(session, generation) else { return }
-                calendarInvitations = result
+                if calendarInvitations != result { calendarInvitations = result }
             default:
                 let result = try await CloudCalendarsAPI.sharedState(session: session)
                 guard isCurrent(session, generation) else { return }
-                sent = result.outgoing; received = result.received
+                if sent != result.outgoing { sent = result.outgoing }
+                if received != result.received { received = result.received }
             }
+            loadedSections.insert(section)
         } catch {
             guard isCurrent(session, generation) else { return }
             self.error = error.localizedDescription
         }
     }
     private func isCurrent(_ session: CloudCalendarsAPI.Session, _ generation: UUID) -> Bool {
-        refreshID == generation && account.cloudSession?.calendarId == session.calendarId && !Task.isCancelled
+        refreshID == generation && account.cloudSession == session && !Task.isCancelled
     }
 }
 

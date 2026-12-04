@@ -1413,3 +1413,7 @@
 "The daily schedule must fit within one day." = "Günlük program bir güne sığmalıdır.";
 
 "Sign in to book this time." = "Bu zaman aralığını ayırtmak için oturum açın.";
+"Capacity" = "Kapasite";
+"Spots left" = "Kalan yer";
+"Unread notes" = "Okunmamış notlar";
+"Guest" = "Misafir";

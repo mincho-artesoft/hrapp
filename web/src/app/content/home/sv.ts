@@ -200,8 +200,8 @@ tabs: {"hourly":"Timvis","daily":"Dagligen","weekend":"Helg","range":"Prognosper
       advanced: {
         name: 'Advanced',
         tagline: "Inga annonser, någonstans",
-        yearlyNote: 'Spara 15 % per år',
-        features: ["Inga annonser, någonstans"],
+        yearlyNote: 'Spara 16 % per år',
+        features: ["Inga annonser, någonstans", "Skapa bokningskalender"],
       },
       premium: {
         name: 'Premium',

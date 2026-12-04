@@ -478,8 +478,9 @@ final class CalendarViewModel: ObservableObject {
 
     // MARK: - Load Calendars
     func reloadCalendars() {
-        accessGranted = isCalendarAccessGranted()
-        let cals = accessGranted ? eventStore.calendars(for: .event).filter {
+        let granted = isCalendarAccessGranted()
+        if accessGranted != granted { accessGranted = granted }
+        let cals = granted ? eventStore.calendars(for: .event).filter {
             !SharedICloudCalendarLocalStore.allLocalCalendarIdentifiers.contains($0.calendarIdentifier) && !hiddenLegacyProviderCalendarIDs.contains($0.calendarIdentifier)
         } : []
         let snapshot = calendarPresentationSnapshot(cals)

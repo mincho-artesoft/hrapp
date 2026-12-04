@@ -209,8 +209,8 @@ tabs: {"hourly":"Ανά ώρα","daily":"Ανά ημέρα","weekend":"Σαββ�
       advanced: {
         name: 'Advanced',
         tagline: "Καμία διαφήμιση, πουθενά",
-        yearlyNote: 'Κερδίζετε 15% ετησίως',
-        features: ["Καμία διαφήμιση, πουθενά"],
+        yearlyNote: 'Κερδίζετε 16% ετησίως',
+        features: ["Καμία διαφήμιση, πουθενά", "Δημιουργία ημερολογίου κρατήσεων"],
       },
       premium: {
         name: 'Premium',

@@ -212,8 +212,8 @@ tabs: {"hourly":"Hourly","daily":"Daily","weekend":"Weekend","range":"Forecast r
       advanced: {
         name: 'Advanced',
         tagline: "No ads, anywhere",
-        yearlyNote: 'Save 15% yearly',
-        features: ["No ads, anywhere"],
+        yearlyNote: 'Save 16% yearly',
+        features: ["No ads, anywhere", "Create booking calendars"],
       },
       premium: {
         name: 'Premium',

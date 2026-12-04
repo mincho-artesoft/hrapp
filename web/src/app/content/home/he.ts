@@ -200,8 +200,8 @@ tabs: {"hourly":"לפי שעה","daily":"לפי יום","weekend":"סוף שבו
       advanced: {
         name: 'Advanced',
         tagline: "בלי פרסומות, בשום מקום",
-        yearlyNote: 'חיסכון של 15% בשנה',
-        features: ["בלי פרסומות, בשום מקום"],
+        yearlyNote: 'חיסכון של 16% בשנה',
+        features: ["בלי פרסומות, בשום מקום", "צור יומן הזמנות"],
       },
       premium: {
         name: 'Premium',

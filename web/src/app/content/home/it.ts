@@ -209,8 +209,8 @@ tabs: {"hourly":"Per ora","daily":"Per giorno","weekend":"Fine settimana","range
       advanced: {
         name: 'Advanced',
         tagline: "Nessuna pubblicità, da nessuna parte",
-        yearlyNote: 'Risparmia il 15% all’anno',
-        features: ["Nessuna pubblicità, da nessuna parte"],
+        yearlyNote: 'Risparmia il 16% all’anno',
+        features: ["Nessuna pubblicità, da nessuna parte", "Crea un calendario delle prenotazioni"],
       },
       premium: {
         name: 'Premium',

@@ -204,8 +204,8 @@ tabs: {"hourly":"Timevis","daily":"Daglig","weekend":"Helg","range":"Varslingspe
       advanced: {
         name: 'Advanced',
         tagline: "Ingen annonser, noe sted",
-        yearlyNote: 'Spar 15 % i året',
-        features: ["Ingen annonser, noe sted"],
+        yearlyNote: 'Spar 16 % i året',
+        features: ["Ingen annonser, noe sted", "Lag bestillingskalender"],
       },
       premium: {
         name: 'Premium',

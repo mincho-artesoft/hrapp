@@ -1408,3 +1408,7 @@
 "The daily schedule must fit within one day." = "L'horaire quotidien doit s'adapter à une journée.";
 
 "Sign in to book this time." = "Connectez-vous pour réserver ce créneau horaire.";
+"Capacity" = "Nombre de places";
+"Spots left" = "Places disponibles";
+"Unread notes" = "Notes non lues";
+"Guest" = "Invité";

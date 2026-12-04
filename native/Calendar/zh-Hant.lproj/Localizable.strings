@@ -1413,3 +1413,7 @@
 "The daily schedule must fit within one day." = "每天的日程安排必須在一天之內。";
 
 "Sign in to book this time." = "登入以預訂該時段。";
+"Capacity" = "人數上限";
+"Spots left" = "剩餘名額";
+"Unread notes" = "未讀備註";
+"Guest" = "訪客";

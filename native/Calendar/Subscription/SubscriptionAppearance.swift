@@ -67,7 +67,7 @@ struct SubscriptionFeaturesView: View {
         switch category {
         case .base: return ["Single-day calendar view", "Multi-day calendar view", "Monthly calendar view", "Yearly overview",
                            "List view for events", "Weather view", "Multi-calendar view", "Sync with Google Calendar", "Sync meets from Google Meet"]
-        case .advance: return ["All Base Plan features", "Ads Free"]
+        case .advance: return ["All Base Plan features", "Ads Free", "Create booking calendar"]
         case .premium: return ["All Advanced Plan features", "Sync with Microsoft Calendar", "Sync meets from Microsoft Teams"]
         }
     }

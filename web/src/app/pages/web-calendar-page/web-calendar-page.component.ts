@@ -1,3 +1,4 @@
+import { sameCalendarSnapshot } from '../../core/calendar-refresh';
 import { CalendarDialogComponent } from '../../components/calendar-native/calendar-dialog.component';
 import { CalendarActionSheetComponent } from '../../components/calendar-native/calendar-action-sheet.component';
 import { CalendarEventTitleLocationComponent, CalendarEventRepeatFieldsComponent, CalendarEventRemovalComponent } from '../../components/calendar-native/calendar-event-editor-fields';
@@ -297,10 +298,21 @@ export class WebCalendarPageComponent
     { value: "availability", label: "Booking calendars", symbol: "calendar.badge.clock" },
   ];
   readonly bookingPanel = viewChild(BookingsComponent);
-  private readonly bookingStore = inject(BookingWorkspace);
+  readonly bookingStore = inject(BookingWorkspace);
+  readonly calendarMenu = viewChild(CalendarMenuComponent);
+  createBookingCalendar() {
+    if (this.bookingStore.demo || this.bookingStore.data().canHostBookings !== false) {
+      this.bookingPanel()?.edit(null);
+      return;
+    }
+    this.calendarMenu()?.selectSection("Subscriptions");
+    try { localStorage.setItem("cc.mac.menuSection", "Subscriptions"); } catch {}
+    this.setView("menu");
+  }
   readonly recurringMove = signal<((future: boolean) => Promise<void>) | null>(null);
   readonly bookingCancellation = signal<{request: Appointment; calendar?: BookingCalendar; session: string} | null>(null);
   readonly bookingRemoval = signal<{calendarId: string; revision: number; slotId: string; recurring: boolean} | null>(null);
+  get bookingDemo() { return this.bookingsRoute && this.bookingStore.demo; }
   readonly bookingChanges = this.bookingStore.pendingChanges;
   private readonly queryParams = toSignal(this.route.queryParamMap);
   readonly bookingCalendar = computed(() => {
@@ -941,6 +953,10 @@ export class WebCalendarPageComponent
       localStorage.setItem("cc.mac.multi", JSON.stringify([...this.multiIDs()]));
     }
   }
+  @HostListener('window:storage', ['$event'])
+  onCalendarPreferencesChanged(event: StorageEvent) {
+    if (!event.key || event.key === 'cc.mac.preferences') this.readPreferences();
+  }
   readPreferences() {
     this.localization.readPreferences();
   }
@@ -1073,13 +1089,14 @@ export class WebCalendarPageComponent
     const panel = this.bookingPanel(), calendar = this.bookingCalendar();
     const request = panel?.pendingRequestForEvent(event);
     if (!calendar || !panel || !request || panel.busy()) return;
+    if (panel.isGroup(calendar,request)) { panel.openPeople(calendar,request,status==='accepted'?'Accept':'Decline'); return; }
     panel.requestDecision(request, status, calendar, message => {
       if (this.bookingCalendarID() === calendar.id) this.showToast(message);
     });
   }
 
   requestBookingCancellation(request: Appointment, calendar?: BookingCalendar) {
-    const panel = this.bookingPanel(), session = this.bookingStore.api.token();
+    const panel = this.bookingPanel(), session = this.bookingStore.session();
     const revision = this.eventContext()?.bookingRevision;
     this.eventContext.set(null);
     panel?.appointmentMenu.set(null);
@@ -1088,13 +1105,14 @@ export class WebCalendarPageComponent
       this.showToast(this.localization.text('This calendar changed. Refresh and try again.'));
       return;
     }
+    if (calendar && panel.isGroup(calendar,request)) { panel.openPeople(calendar,request,'Cancel booking'); return; }
     this.bookingCancellation.set({request,calendar,session});
   }
 
   async confirmBookingCancellation() {
     const choice = this.bookingCancellation(), panel = this.bookingPanel();
     this.bookingCancellation.set(null);
-    if (!choice || !panel || panel.busy() || this.bookingStore.api.token() !== choice.session) return;
+    if (!choice || !panel || panel.busy() || this.bookingStore.session() !== choice.session) return;
     const {request, calendar} = choice;
     const changed = () => this.showToast(this.localization.text('This calendar changed. Refresh and try again.'));
     if (calendar) {
@@ -1109,7 +1127,7 @@ export class WebCalendarPageComponent
           latest.end !== request.end || latest.proposal?.id !== request.proposal?.id) return changed();
       await panel.cancelFromList(latest);
     }
-    if (panel.message() && this.bookingStore.api.token() === choice.session) this.showToast(panel.message());
+    if (panel.message() && this.bookingStore.session() === choice.session) this.showToast(panel.message());
   }
 
   requestBookingRemoval(event: WebCalendarEvent) {
@@ -1249,15 +1267,15 @@ export class WebCalendarPageComponent
   // Calendar Data
   readonly anchorDate = signal<Date>(this.startOfLocalDay(new Date()));
   readonly nowTick = signal<Date>(new Date());
-  readonly ownedEvents = signal<WebCalendarEvent[]>([]);
-  readonly sharedEvents = signal<WebCalendarEvent[]>([]);
+  readonly ownedEvents = signal<WebCalendarEvent[]>([], {equal: sameCalendarSnapshot});
+  readonly sharedEvents = signal<WebCalendarEvent[]>([], {equal: sameCalendarSnapshot});
   readonly externalBusy = signal<ExternalBusyState>({
     updatedAt: null,
     sources: {},
     events: [],
-  });
+  }, {equal: sameCalendarSnapshot});
   readonly calendarTimeZone = signal<string>(detectBrowserTimeZone());
-  readonly deviceCalendars = signal<DeviceCalendar[]>([]);
+  readonly deviceCalendars = signal<DeviceCalendar[]>([], {equal: sameCalendarSnapshot});
   readonly hiddenCalendarIDs = signal<Set<string>>(new Set());
   readonly destinationCalendarID = signal("");
   readonly showCalendars = signal(true);
@@ -1753,6 +1771,10 @@ export class WebCalendarPageComponent
     this.updateWorkspaceSection();
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
       if (!(event instanceof NavigationEnd)) return;
+      if (this.isBrowser && (this.route.snapshot.queryParamMap.get('demo') === '1') !== this.bookingStore.demo) {
+        window.location.reload();
+        return;
+      }
       this.applyBookingRouteMode();
       if (this.routeShowsBookings() !== this.bookingsRoute) this.updateWorkspaceSection();
     });
@@ -1959,6 +1981,30 @@ export class WebCalendarPageComponent
     this.loadingWorkspace.set(true);
     this.workspaceError.set("");
     try {
+      const url = new URL(location.href);
+      const cycle = url.searchParams.get('subscribe');
+      if (cycle === 'monthly' || cycle === 'yearly') {
+        try { localStorage.setItem("cc.mac.menuSection", "Subscriptions"); } catch {}
+        if (this.isDesktop()) this.showView("menu");
+        else this.drawerOpen.set(true);
+        this.calendarMenu()?.selectSection("Subscriptions");
+        this.calendarMenu()?.duration.set(cycle);
+      }
+      const sessionId = url.searchParams.get('session_id');
+      if (url.searchParams.has('billing')) {
+        const success = url.searchParams.get('billing') === 'success';
+        url.searchParams.delete('billing');
+        url.searchParams.delete('session_id');
+        history.replaceState(history.state, '', url);
+        if (success && sessionId) {
+          try {
+            const result = await this.api.reconcileBillingCheckout(sessionId);
+            if (this.api.token() !== token) return;
+            if (!result.reconciled) this.showToast(this.localization.text('Try Again'));
+            await this.bookingStore.refresh();
+          } catch { this.showToast(this.localization.text('Try Again')); }
+        }
+      }
       const opening = this.openingState;
       this.openingState = undefined;
       await this.reloadAllWorkspaceData(opening?.token === token ? opening.result : undefined);
@@ -2187,7 +2233,7 @@ export class WebCalendarPageComponent
     const schedule = this.bookingCalendar();
     const events = schedule
       ? bookingTimelineEvents(schedule, timelineDay(days[0], -2), timelineDay(days[days.length - 1], 3),
-          label => this.localization.text(label), this.bookingStore.pendingMoves())
+          label => this.localization.text(label), this.bookingStore.pendingMoves(), this.localization.integer())
       : this.allDisplayEvents();
     const bounds = events.map(event => {
       const zone = schedule && event.allDay && event.details?.timeZone;

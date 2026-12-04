@@ -1,3 +1,4 @@
+import { sameCalendarSnapshot, temporaryCalendarFailure } from './calendar-refresh';
 import { CalendarLocalization } from './calendar-localization';
 import { calendarHourCycle } from './calendar-format-preferences';
 import type { BookingDailyPattern } from '../../../../backend/src/booking/booking-daily-pattern';
@@ -13,12 +14,13 @@ export interface BookingVenue {
 }
 export interface BookingSlot extends BookingVenue {
   myBookingId?: string;
+  capacity?: number; remaining?: number;
   title?:string; description?:string; excludedStarts?:string[]; hoursOfDay?:number[]; dailyPattern?:BookingDailyPattern; allDay?:boolean;
   id: string; start: string; end: string; timeZone?:string;
   rule?: Omit<CalendarRepeatRule,'frequency'> & {frequency:number};
 }
 export interface Appointment extends BookingSlot, BookingPurpose {
-  noteCount?:number; cancelledByGuest?:boolean; cancelledByHost?:boolean;
+  noteCount?:number; unreadNoteCount?:number; cancelledByGuest?:boolean; cancelledByHost?:boolean;
   proposal?: BookingSlot; calendarId: string; slotId: string; hostName: string; guestName: string; calendarTitle: string;
   status: 'pending' | 'accepted' | 'declined' | 'past';
 }
@@ -46,7 +48,7 @@ export function guestBookingSlots(offer: Availability): BookingSlot[] {
   return [...offer.slots, ...(offer.busy ?? [])].sort((a,b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
 }
 export function isBusySlot(slot: BookingSlot) { return slot.id.startsWith('busy/'); }
-interface Workspace { calendars: BookingCalendar[]; appointments: Appointment[] }
+interface Workspace { canHostBookings?: boolean; calendars: BookingCalendar[]; appointments: Appointment[] }
 export const bookingID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 
 export function bookingPreferences(locale: CalendarLocalization) {
@@ -60,8 +62,13 @@ export function bookingPreferences(locale: CalendarLocalization) {
 @Injectable()
 export class BookingWorkspace {
   readonly api = inject(CalendarPlatformApiService);
+  // Keep the demo account entirely inside bookings. No platform session is created.
+  readonly demo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('demo') === '1';
+  readonly session = computed(() => this.demo ? 'booking-demo' : this.api.token());
+  private readonly sample = this.demo
+    ? import('../pages/bookings-page/demo-bookings').then(m => m.demoWorkspace()) : undefined;
   private readonly locale = inject(CalendarLocalization);
-  private readonly confirmed = signal<Workspace>({ calendars: [], appointments: [] });
+  private readonly confirmed = signal<Workspace>({ calendars: [], appointments: [] }, {equal:sameCalendarSnapshot});
   private readonly freePreviews = signal<Record<string, BookingCalendar>>({});
   private readonly freeWrites = new Map<string, Promise<void>>();
   readonly data = computed(() => {
@@ -79,7 +86,7 @@ export class BookingWorkspace {
   private generation = 0;
   constructor() {
     effect(onCleanup => {
-      const token = this.api.token();
+      const token = this.session();
       untracked(() => {
         ++this.generation;
         this.freeWrites.clear();
@@ -92,7 +99,7 @@ export class BookingWorkspace {
         void this.refresh();
         if (typeof document === 'undefined') return;
         const refreshVisible = () => {
-          if (document.visibilityState === 'visible') void this.refresh();
+          if (document.visibilityState === 'visible') void this.refresh(true);
         };
         const timer = setInterval(refreshVisible, 30_000);
         document.addEventListener('visibilitychange', refreshVisible);
@@ -104,29 +111,33 @@ export class BookingWorkspace {
     });
     inject(DestroyRef).onDestroy(() => ++this.generation);
   }
-  async refresh() {
-    if (!this.api.token()) return;
-    const sequence = ++this.generation, token = this.api.token();
+  async refresh(background = false) {
+    if (!this.session()) return;
+    const sequence = ++this.generation, token = this.session();
     try {
       const value = await this.request<Workspace>('');
-      if (sequence === this.generation && token === this.api.token()) {
+      if (sequence === this.generation && token === this.session()) {
         this.confirmed.update(previous => ({...value, calendars: value.calendars.map(calendar => {
           const local = previous.calendars.find(c => c.id === calendar.id);
           return local && local.revision > calendar.revision ? local : calendar;
         })}));
-        this.pendingMoves.update(moves => moves.filter(move =>
-          this.data().calendars.some(calendar => calendar.id === move.calendarId && calendar.revision === move.revision)));
+        const moves = this.pendingMoves();
+        const pending = moves.filter(move =>
+          this.data().calendars.some(calendar => calendar.id === move.calendarId && calendar.revision === move.revision));
+        if (pending.length !== moves.length) this.pendingMoves.set(pending);
         this.loaded.set(true);
         this.error.set('');
       }
     } catch (e) {
-      if (sequence === this.generation && token === this.api.token()) this.error.set((e as Error).message);
+      if (sequence !== this.generation || token !== this.session()) return;
+      if (background && this.loaded() && temporaryCalendarFailure(e)) return;
+      this.error.set((e as Error).message);
     }
   }
   async moveOccurrence(move: BookingTimelineMove) {
     if (!move.requestId) return this.moveFreeSlot(move);
     if (this.pendingMoves().some(other => other.calendarId === move.calendarId && other.slotId === move.slotId)) return;
-    const token = this.api.token();
+    const token = this.session();
     this.pendingMoves.update(moves => [...moves, move]);
     const discard = () => this.pendingMoves.update(moves => moves.filter(other => other !== move));
     try {
@@ -137,20 +148,20 @@ export class BookingWorkspace {
       discard();
       throw error;
     } finally {
-      if (token === this.api.token()) void this.refresh();
+      if (token === this.session()) void this.refresh();
     }
   }
   async moveFuture(move: BookingTimelineMove) {
-    const token = this.api.token();
+    const token = this.session();
     const path = '/' + move.calendarId + '/future-occurrences/' + encodeURIComponent(move.slotId);
     try {
       const updated = await this.request<BookingCalendar>(path, 'PUT', {revision: move.revision, start: move.start, allDay: move.allDay, timeZone: move.timeZone,
         end: move.end, freeOnly: !move.requestId});
-      if (token !== this.api.token()) return;
+      if (token !== this.session()) return;
       this.confirmed.update(data => ({...data, calendars: data.calendars.map(calendar =>
         calendar.id === updated.id && calendar.revision <= updated.revision ? updated : calendar)}));
     } finally {
-      if (token === this.api.token()) void this.refresh();
+      if (token === this.session()) void this.refresh();
     }
   }
   private async moveFreeSlot(move: BookingTimelineMove) {
@@ -169,17 +180,17 @@ export class BookingWorkspace {
     slots.push(slot);
     slots.sort((a, b) => a.start.localeCompare(b.start));
     const next = {...calendar, slots, revision: calendar.revision + 1};
-    const token = this.api.token();
+    const token = this.session();
     this.freePreviews.update(previews => ({...previews, [calendar.id]: next}));
     // Each gesture is already visible. Persist in calendar revision order, including gestures on other slots.
     const previous = this.freeWrites.get(calendar.id);
     const write = (async () => {
       if (previous) await previous;
-      if (token !== this.api.token()) throw new Error(conflict);
-      const receipt = await this.api.nativeCalendarRequest<{revision: number}>('/booking-calendars/' + calendar.id +
+      if (token !== this.session()) throw new Error(conflict);
+      const receipt = await this.transport<{revision: number}>('/' + calendar.id +
         '/occurrences/' + encodeURIComponent(move.slotId), 'PUT',
         {revision: move.revision, start: move.start, end: move.end, allDay: move.allDay, timeZone: move.timeZone, freeOnly: true, detachedId});
-      if (receipt.revision !== next.revision || token !== this.api.token()) throw new Error(conflict);
+      if (receipt.revision !== next.revision || token !== this.session()) throw new Error(conflict);
       this.confirmed.update(data => ({...data, calendars: data.calendars.map(c =>
         c.id === calendar.id && c.revision < next.revision ? next : c)}));
     })();
@@ -198,12 +209,19 @@ export class BookingWorkspace {
   }
   async request<T>(suffix: string, method = 'GET', body?: unknown) {
     if (method !== 'GET') {
-      const token = this.api.token(), queued = this.freeWrites.get(suffix.split('/')[1]);
+      const token = this.session(), queued = this.freeWrites.get(suffix.split('/')[1]);
       if (queued) await queued;
-      if (token !== this.api.token()) throw new Error('Sign in to continue.');
+      if (token !== this.session()) throw new Error('Sign in to continue.');
     }
     if (method === 'PUT') {
       body = {...(body as object), notificationPreferences: bookingPreferences(this.locale)};
+    }
+    return this.transport<T>(suffix, method, body);
+  }
+  private async transport<T>(suffix:string, method:string, body?:unknown):Promise<T> {
+    if (this.sample) {
+      const result = (await this.sample).request(suffix,method,body);
+      return structuredClone(result) as T;
     }
     return this.api.nativeCalendarRequest<T>('/booking-calendars' + suffix, method, body);
   }

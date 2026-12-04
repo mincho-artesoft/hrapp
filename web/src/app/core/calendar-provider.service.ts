@@ -1,3 +1,4 @@
+import {replaceProviderRows} from './calendar-refresh';
 import {Injectable,inject,signal} from '@angular/core';
 import {CalendarPlatformApiService,DeviceCalendar,WebCalendarEvent} from './calendar-platform-api.service';
 type Provider = 'google' | 'microsoft';
@@ -59,9 +60,9 @@ export class CalendarProviderService {
      action: 'state', start, end, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
    }).then(state => {
      if (!current()) return;
-     this.calendars.update(items => [...items.filter(c => c.provider !== provider), ...state.calendars]);
-     this.events.update(items => [...items.filter(e => e.provider !== provider), ...state.events]);
-     this.loaded.update(items => new Set([...items, provider]));
+     this.calendars.update(items => replaceProviderRows(items, provider, state.calendars));
+     this.events.update(items => replaceProviderRows(items, provider, state.events));
+     if (!this.loaded().has(provider)) this.loaded.update(items => new Set([...items, provider]));
      this.errors.delete(provider);
      this.updated.set(provider, Date.now());
    }).catch(error => {

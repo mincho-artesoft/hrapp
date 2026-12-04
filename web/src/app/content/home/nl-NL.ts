@@ -201,8 +201,8 @@ tabs: {"hourly":"Per uur","daily":"Per dag","weekend":"Weekend","range":"Voorspe
       advanced: {
         name: 'Advanced',
         tagline: "Geen advertenties, nergens",
-        yearlyNote: '15% goedkoper per jaar',
-        features: ["Geen advertenties, nergens"],
+        yearlyNote: '16% goedkoper per jaar',
+        features: ["Geen advertenties, nergens", "Maak een boekingskalender"],
       },
       premium: {
         name: 'Premium',

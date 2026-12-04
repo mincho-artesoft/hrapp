@@ -208,8 +208,8 @@ tabs: {"hourly":"Tunneittain","daily":"Päivittäin","weekend":"Viikonloppu","ra
       advanced: {
         name: 'Advanced',
         tagline: "Ei mainoksia, ei missään",
-        yearlyNote: 'Säästä 15 % vuodessa',
-        features: ["Ei mainoksia, ei missään"],
+        yearlyNote: 'Säästä 16 % vuodessa',
+        features: ["Ei mainoksia, ei missään", "Luo varauskalenteri"],
       },
       premium: {
         name: 'Premium',

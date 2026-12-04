@@ -200,8 +200,8 @@ tabs: {"hourly":"Óránként","daily":"Naponta","weekend":"Hétvége","range":"E
       advanced: {
         name: 'Advanced',
         tagline: "Semmilyen hirdetés, sehol",
-        yearlyNote: 'Évente 15% megtakarítás',
-        features: ["Semmilyen hirdetés, sehol"],
+        yearlyNote: 'Évente 16% megtakarítás',
+        features: ["Semmilyen hirdetés, sehol", "Foglalási naptár létrehozása"],
       },
       premium: {
         name: 'Premium',

@@ -17,6 +17,20 @@ final class SubscriptionStoreKitTests: XCTestCase {
     private let monthlyID = "Cloud.Calendars.Premium.Monthly"
     private let yearlyID = "Cloud.Calendars.Premium.Yearly"
 
+    func testAdvancedAndPremiumUSPrices() async throws {
+        let session = try fixture("Baseline")
+        defer { session.clearTransactions() }
+        let manager = SubscriptionManager(startAutomatically: false, debugPremiumEnabled: false)
+        await manager.loadProducts()
+        let prices = Dictionary(uniqueKeysWithValues: manager.products.map { ($0.id, $0.price) })
+        XCTAssertEqual(prices["Cloud.Calendars.Advanced.Monthly"], Decimal(string: "0.99"))
+        XCTAssertEqual(prices["Cloud.Calendars.Advanced.Yearly"], Decimal(string: "9.99"))
+        XCTAssertEqual(prices[monthlyID], Decimal(string: "4.99"))
+        XCTAssertEqual(prices[yearlyID], Decimal(string: "49.99"))
+        XCTAssertFalse(manager.isDebugPremiumEnabled)
+        XCTAssertEqual(manager.subscriptionStatus, .base)
+    }
+
     func testOfferDisplayExpiredQuoteAndDebugPlanSelection() async throws {
         for scenario in ["FreeTrial", "IntroDiscount", "PayAsYouGo"] {
             let session = try fixture(scenario)

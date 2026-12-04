@@ -1,7 +1,7 @@
+import { sameCalendarSnapshot, temporaryCalendarFailure } from '../../core/calendar-refresh';
 import {ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, input, output, signal, viewChild} from '@angular/core';
 import {BookingWorkspace, type Appointment} from '../../core/booking-workspace';
 import {CalendarLocalization, CalendarNativeTextPipe} from '../../core/calendar-localization';
-import {bookingParticipantName} from '../../core/booking-status';
 import {bookingRange} from './calendar-guest-booking-action.component';
 import {CalendarProgressComponent} from './calendar-progress.component';
 
@@ -18,7 +18,7 @@ interface BookingNote {id: string; author: 'host'|'guest'; createdAt: string; te
       <bdi>{{participant(!host())}}</bdi>
       <small>{{range()}}</small>
     </header>
-    <div class="messages" role="log" [attr.aria-label]="'Notes' | nativeText" #messages>
+    <div class="messages" role="log" [attr.aria-label]="'Notes' | nativeText" #messages (scroll)="markVisible()">
       @if (notes(); as rows) {
         @for (note of rows; track note.id) {
           <article [class.mine]="(note.author==='host') === host()">
@@ -38,7 +38,7 @@ interface BookingNote {id: string; author: 'host'|'guest'; createdAt: string; te
       <div role="alert">{{'Data unavailable' | nativeText}} <button type="button" (click)="update()">{{'Try Again' | nativeText}}</button></div>
     }
     <form (submit)="$event.preventDefault(); update(true)">
-      <textarea rows="2" maxlength="2000" [disabled]="sending()" [attr.aria-label]="'Notes' | nativeText"
+      <textarea rows="2" maxlength="2000" [attr.aria-label]="'Notes' | nativeText"
         [placeholder]="'Notes' | nativeText" [value]="draft()" (input)="edit($event)" dir="auto"></textarea>
       <button type="submit" [disabled]="!canSend()" [attr.aria-label]="'Send' | nativeText">
         <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="currentColor"/>
@@ -72,32 +72,58 @@ export class BookingNotesComponent implements OnInit, OnDestroy {
   readonly request = input.required<Appointment>();
   readonly host = input.required<boolean>();
   readonly dismissed = output<void>();
+  readonly composer = input.required<{text:string;id:string}>();
   private readonly store = inject(BookingWorkspace);
   private readonly locale = inject(CalendarLocalization);
-  private readonly session = this.store.api.token();
+  private readonly session = this.store.session();
   private readonly messages = viewChild.required<ElementRef<HTMLElement>>('messages');
   readonly notes = signal<BookingNote[]|null>(null);
+  private readonly hostName = signal<string|undefined>(undefined);
+  private readonly guestName = signal<string|undefined>(undefined);
   readonly draft = signal('');
   readonly sending = signal(false);
   readonly failed = signal(false);
   readonly canSend = computed(() => this.notes() !== null && !this.sending() && !!this.draft().trim());
   readonly range = computed(() => bookingRange(this.request(),this.locale));
-  private draftID = crypto.randomUUID();
   private generation = 0;
+  private reading = false;
   private timer?: ReturnType<typeof setInterval>;
+  private unread = 0;
+  private marking = false;
+  private acknowledged = '';
 
   constructor() {
     effect(() => {
-      if (!this.session || this.store.api.token() !== this.session) this.dismissed.emit();
+      if (!this.session || this.store.session() !== this.session) this.dismissed.emit();
     });
   }
   ngOnInit() {
+    this.draft.set(this.composer().text);
     void this.update();
     this.timer = setInterval(() => { if (!document.hidden) void this.update(); },8000);
   }
   ngOnDestroy() { ++this.generation; clearInterval(this.timer); }
+
+  async markVisible() {
+    const id = this.notes()?.at(-1)?.id;
+    if (!id || !this.unread || this.marking || id===this.acknowledged || document.hidden ||
+        !this.session || this.session!==this.store.session()) return;
+    const log = this.messages().nativeElement;
+    if (!log.clientHeight || log.scrollHeight-log.clientHeight-log.scrollTop>8) return;
+    const r = this.request();
+    this.marking = true;
+    try {
+      await this.store.request('/'+r.calendarId+'/requests/'+r.id+'/notes-read','PUT',{noteId:id});
+      this.acknowledged = id;
+      if (this.store.session()===this.session) void this.store.refresh(true);
+    } catch {
+      // A failed acknowledgement stays unread and is retried at the next visible poll.
+    } finally { this.marking = false; }
+  }
   participant(host:boolean) {
-    return bookingParticipantName(host ? this.request().hostName : this.request().guestName,key=>this.locale.text(key));
+    const name = (host ? this.hostName() ?? this.request().hostName : this.guestName() ?? this.request().guestName)?.trim();
+    return !name || name.includes('@') || name === 'Cloud Calendars user'
+      ? this.locale.text(host ? 'Owner' : 'Guest') : name;
   }
   timestamp(value:string) {
     const date = new Date(value);
@@ -105,28 +131,60 @@ export class BookingNotesComponent implements OnInit, OnDestroy {
   }
   edit(event:Event) {
     this.draft.set((event.target as HTMLTextAreaElement).value);
-    this.draftID = crypto.randomUUID();
+    this.composer().text = this.draft();
+    this.composer().id = crypto.randomUUID();
   }
   async update(send=false) {
-    if (this.sending() || (send && !this.canSend()) || !this.session || this.session !== this.store.api.token()) return;
-    const version = ++this.generation, r = this.request();
+    if (this.sending() || (send && !this.canSend()) || !this.session || this.session !== this.store.session()) return;
+    if (!send && this.reading) return;
+    const version = ++this.generation, r = this.request(), submittedID = this.composer().id;
+    this.reading = !send;
     const path = '/'+r.calendarId+'/requests/'+r.id+'/notes';
     this.sending.set(send);
     try {
-      const {notes} = await this.store.request<{notes:BookingNote[]}>(send ? path+'/'+this.draftID : path,
+      const result = await this.store.request<{notes:BookingNote[];unreadNoteCount?:number;hostName?:string;guestName?:string}>(send ? path+'/'+submittedID : path,
         send ? 'PUT' : 'GET',send ? {text:this.draft().trim()} : undefined);
-      if (version !== this.generation || this.session !== this.store.api.token()) return;
-      const changed = notes.at(-1)?.id !== this.notes()?.at(-1)?.id;
+      if (version !== this.generation || this.session !== this.store.session()) return;
+      // The thread is append-only. Never paint a partial or stale snapshot over it.
+      if (!Array.isArray(result?.notes)) throw new TypeError();
+      const {notes, unreadNoteCount, hostName, guestName} = result;
+      const previous = this.notes();
+      if (previous && notes.length < previous.length) {
+        if (send) throw new TypeError();
+        return;
+      }
+      if (hostName !== undefined) this.hostName.set(hostName);
+      if (guestName !== undefined) this.guestName.set(guestName);
+      this.unread = unreadNoteCount ?? 0;
+      if (!send && previous && sameCalendarSnapshot(previous,notes)) {
+        this.failed.set(false);
+        void this.markVisible();
+        return;
+      }
+      const log = this.messages().nativeElement;
+      const follow = send || !this.notes() || log.scrollHeight - log.clientHeight - log.scrollTop <= 48;
+      const changed = notes.at(-1)?.id !== previous?.at(-1)?.id;
       this.notes.set(notes);
       this.failed.set(false);
-      if (send) { this.draft.set(''); this.draftID=crypto.randomUUID(); void this.store.refresh(); }
-      if (changed) requestAnimationFrame(() => {
+      if (send) {
+        if (this.composer().id === submittedID) { this.draft.set(''); this.composer().text=''; this.composer().id=crypto.randomUUID(); }
+        void this.store.refresh(true);
+      }
+      requestAnimationFrame(() => {
         if (version !== this.generation) return;
-        const log=this.messages().nativeElement;
-        log.scrollTop=log.scrollHeight;
+        if (changed && follow) log.scrollTop=log.scrollHeight;
+        void this.markVisible();
       });
-    } catch {
-      if (version === this.generation) { this.notes.set(null); this.failed.set(true); }
-    } finally { if (version === this.generation) this.sending.set(false); }
+    } catch (error) {
+      if (version !== this.generation) return;
+      if (this.notes() && temporaryCalendarFailure(error)) {
+        if (!send) return;
+      } else {
+        this.notes.set(null);
+      }
+      this.failed.set(true);
+    } finally {
+      if (version === this.generation) { this.reading = false; this.sending.set(false); }
+    }
   }
 }

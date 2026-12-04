@@ -90,8 +90,13 @@ struct RootView: View {
         // Explicit, non-persisted launch navigation for whole-screen visual QA.
         // Uses the normal RootView, real calendar data and production screens.
         if let screen = EventSurfaceFullScreen.appScreen {
-            _selectedTab = State(initialValue: screen == "month" ? 0 : screen == "list" ? 4 : 1)
-            if screen == "apps" {
+            let tabs = ["month": 0, "day": 1, "year": 2, "multiday": 3, "list": 4, "multicalendar": 5, "weather": 6,
+                        "bookingLookup": CalendarHeaderMode.bookings.rawValue]
+            _selectedTab = State(initialValue: tabs[screen] ?? 1)
+            if screen == "calendars" {
+                _selectedTabDraggableMenuView = State(initialValue: 0)
+                _menuState = State(initialValue: .full)
+            } else if screen == "apps" {
                 _selectedTabDraggableMenuView = State(initialValue: 3)
                 _menuState = State(initialValue: .full)
             } else if screen == "settings" {
@@ -101,6 +106,10 @@ struct RootView: View {
                 _selectedTabDraggableMenuView = State(initialValue: 4)
                 _menuState = State(initialValue: .full)
             }
+            return
+        }
+        if BookingDemo.enabled {
+            _selectedTab = State(initialValue: CalendarHeaderMode.bookings.rawValue)
             return
         }
         #endif
@@ -113,7 +122,7 @@ struct RootView: View {
         }
     }
     
-    var body: some View {
+    private var calendarNavigation: some View {
         ZStack {
             Color(.systemBackground).edgesIgnoringSafeArea(.all)
 
@@ -300,13 +309,19 @@ struct RootView: View {
             .toolbarBackground(.visible, for: .bottomBar)
             .toolbarColorScheme(.light, for: .bottomBar) // Or .dark as per your theme
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
+    }
+
+    var body: some View {
+        // Reserve real layout space even for calendar views that ignore the top safe area.
+        VStack(spacing: 0) {
             BookingChangeNotice(reviewing: selectedTab == CalendarHeaderMode.bookings.rawValue && bookingMode == .appointments && bookingTimelineID == nil && menuState == .collapsed) {
                 menuState = .collapsed
                 bookingTimelineID = nil
                 bookingMode = .appointments
                 selectedTab = CalendarHeaderMode.bookings.rawValue
             }
+            .fixedSize(horizontal: false, vertical: true)
+            calendarNavigation
         }
         .overlay(alignment: .top) {
             if eventSharePromptManager.event != nil {

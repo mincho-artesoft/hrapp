@@ -19,6 +19,10 @@ export class PricingComponent {
 
   readonly copy = computed(() => this.active.copy().pricing);
   readonly appStoreUrl = this.active.storeHref;
+  readonly webPlan = computed(() => {
+    const href = this.active.calendarHref('/calendar');
+    return href + (href.includes('?') ? '&' : '?') + 'subscribe=' + this.cycle();
+  });
   readonly cycle = signal<Cycle>('monthly');
 
   /**

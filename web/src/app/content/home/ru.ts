@@ -204,8 +204,8 @@ tabs: {"hourly":"По часам","daily":"По дням","weekend":"Выход�
       advanced: {
         name: 'Advanced',
         tagline: "Никакой рекламы, нигде",
-        yearlyNote: 'Экономия 15 % при оплате за год',
-        features: ["Никакой рекламы, нигде"],
+        yearlyNote: 'Экономия 16 % при оплате за год',
+        features: ["Никакой рекламы, нигде", "Создать календарь бронирования"],
       },
       premium: {
         name: 'Premium',

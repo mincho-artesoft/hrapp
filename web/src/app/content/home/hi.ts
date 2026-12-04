@@ -204,8 +204,8 @@ tabs: {"hourly":"हर घंटे","daily":"हर दिन","weekend":"स�
       advanced: {
         name: 'Advanced',
         tagline: "कहीं भी विज्ञापन नहीं",
-        yearlyNote: 'सालाना 15% बचत',
-        features: ["कहीं भी विज्ञापन नहीं"],
+        yearlyNote: 'सालाना 16% बचत',
+        features: ["कहीं भी विज्ञापन नहीं", "बुकिंग कैलेंडर बनाएं"],
       },
       premium: {
         name: 'Premium',

@@ -56,11 +56,15 @@ export interface ConnectedProvidersMap {
 
 export interface WebStudioAccess {
   entitled: boolean;
-  accessSource: 'admin' | 'ios_app' | 'stripe_monthly' | 'stripe_yearly' | 'none';
+  canHostBookings?: boolean;
+  tier?: 'Base' | 'Advanced' | 'Premium';
+  source?: 'pro' | 'stripe' | 'apple' | 'none';
+  interval?: 'monthly' | 'yearly' | null;
+  accessSource: 'apple' | 'pro' | 'admin' | 'ios_app' | 'stripe_monthly' | 'stripe_yearly' | 'none';
   iosUnlocked: boolean;
   iosUnlockedAt: string | null;
   totpEnabled: boolean;
-  plan: 'ios_free' | 'monthly' | 'yearly' | 'admin' | 'none';
+  plan: 'pro' | 'ios_free' | 'monthly' | 'yearly' | 'admin' | 'none';
   subscriptionStatus: string | null;
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd: string | null;
@@ -1199,6 +1203,7 @@ export class CalendarPlatformApiService {
   async reconcileBillingCheckout(
     sessionId: string,
   ): Promise<{ reconciled: boolean; profile?: UserProfile }> {
+    const token = this.token();
     const res = await this.request<{ reconciled: boolean; profile?: UserProfile }>(
       '/billing/reconcile',
       {
@@ -1207,6 +1212,7 @@ export class CalendarPlatformApiService {
         body: { sessionId },
       },
     );
+    if (this.token() !== token) throw new Error('Sign-in session changed.');
     if (res.profile) {
       this.profile.set(res.profile);
     } else if (res.reconciled) {

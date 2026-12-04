@@ -204,8 +204,8 @@ tabs: {"hourly":"Theo giờ","daily":"Theo ngày","weekend":"Cuối tuần","ran
       advanced: {
         name: 'Advanced',
         tagline: "Không quảng cáo, ở bất cứ đâu",
-        yearlyNote: 'Tiết kiệm 15% mỗi năm',
-        features: ["Không quảng cáo, ở bất cứ đâu"],
+        yearlyNote: 'Tiết kiệm 16% mỗi năm',
+        features: ["Không quảng cáo, ở bất cứ đâu", "Tạo lịch đặt phòng"],
       },
       premium: {
         name: 'Premium',

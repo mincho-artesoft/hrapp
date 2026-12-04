@@ -208,8 +208,8 @@ tabs: {"hourly":"Setiap jam","daily":"Harian","weekend":"Hujung minggu","range":
       advanced: {
         name: 'Advanced',
         tagline: "Tiada iklan, di mana-mana",
-        yearlyNote: 'Jimat 15% setahun',
-        features: ["Tiada iklan, di mana-mana"],
+        yearlyNote: 'Jimat 16% setahun',
+        features: ["Tiada iklan, di mana-mana", "Buat kalendar tempahan"],
       },
       premium: {
         name: 'Premium',

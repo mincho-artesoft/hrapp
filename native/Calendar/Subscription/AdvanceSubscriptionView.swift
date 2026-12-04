@@ -10,6 +10,7 @@ struct AdvanceSubscriptionView: View {
             VStack(alignment: .leading, spacing: 8) {
                 FeatureRow(feature: "All Base Plan features")
                 FeatureRow(feature: "Ads Free")
+                FeatureRow(feature: "Create booking calendar")
             }
 
             Spacer()

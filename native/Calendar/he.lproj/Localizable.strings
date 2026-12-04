@@ -1413,3 +1413,7 @@
 "The daily schedule must fit within one day." = "לוח הזמנים היומי חייב להתאים תוך יום אחד.";
 
 "Sign in to book this time." = "היכנס כדי להזמין משבצת זמן זו.";
+"Capacity" = "מספר מקומות";
+"Spots left" = "מקומות פנויים";
+"Unread notes" = "הערות שלא נקראו";
+"Guest" = "אורח";

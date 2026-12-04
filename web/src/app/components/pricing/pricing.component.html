@@ -78,12 +78,15 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            {{ cta(plan) }}
+            {{ cta(plan) }} @if (plan.id === 'advanced') { · App Store }
           </a>
+          @if (plan.id === 'advanced') {
+            <a class="btn tier__cta btn--ghost" [href]="webPlan()">{{ cta(plan) }} · Stripe</a>
+          }
         </article>
       }
     </div>
 
-    <p class="pricing__note">{{ copy().note }}</p>
+    <p class="pricing__note">App Store · {{ copy().note }}</p>
   </div>
 </section>

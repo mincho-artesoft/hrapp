@@ -200,8 +200,8 @@ tabs: {"hourly":"Por hora","daily":"Por dia","weekend":"Fim de semana","range":"
       advanced: {
         name: 'Advanced',
         tagline: "Sem publicidade, em lugar nenhum",
-        yearlyNote: 'Economize 15% no ano',
-        features: ["Sem publicidade, em lugar nenhum"],
+        yearlyNote: 'Economize 16% no ano',
+        features: ["Sem publicidade, em lugar nenhum", "Criar calendário de reservas"],
       },
       premium: {
         name: 'Premium',

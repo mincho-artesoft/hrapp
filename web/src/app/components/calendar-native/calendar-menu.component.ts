@@ -275,7 +275,7 @@ export class CalendarMenuComponent implements OnInit, OnDestroy {
       "Sync with Google Calendar",
       "Sync meets from Google Meet",
     ],
-    Advanced: ["All Base Plan features", "Ads Free"],
+    Advanced: ["All Base Plan features", "Ads Free", "Create booking calendar"],
     Premium: [
       "All Advanced Plan features",
       "Sync with Microsoft Calendar",
@@ -284,16 +284,36 @@ export class CalendarMenuComponent implements OnInit, OnDestroy {
   };
   readonly category = signal("Advanced");
   readonly duration = signal("yearly");
-  showVisualOnlySubscriptionNotice() {
-    this.subscriptionNotice.set(
-      "Subscriptions and purchases are visual-only in this web preview.",
-    );
+  readonly access = computed(() => this.api.profile()?.webAccess);
+  readonly billingBusy = signal(false);
+  price(yearly: boolean, equivalent = false) {
+    const premium = this.category() === "Premium";
+    const pricing = this.access()?.pricing;
+    const amount = premium ? (yearly ? 49.99 : 4.99) : yearly ? (pricing?.yearlyUsd ?? 9.99) : (pricing?.monthlyUsd ?? 0.99);
+    return new Intl.NumberFormat(this.localization.formattingLocale(), {style:"currency", currency:"USD"})
+      .format(equivalent ? amount / 12 : amount);
   }
-  selectedPlanPrice(): string {
-    if (this.category() === "Premium") {
-      return this.duration() === "yearly" ? "$49.99" : "$4.99";
-    }
-    return this.duration() === "yearly" ? "$4.99" : "$0.49";
+  async billing(action: "subscribe" | "manage" | "refresh") {
+    if (this.billingBusy() || !this.isBrowser) return;
+    const token = this.api.token();
+    const plan = this.duration() === "yearly" ? "yearly" : "monthly";
+    const amount = this.price(plan === "yearly");
+    this.billingBusy.set(true);
+    this.subscriptionNotice.set("");
+    try {
+      const access = (await this.api.refreshProfile()).webAccess;
+      if (token !== this.api.token() || !access || action === "refresh") return;
+      if (action === "subscribe" && (access.canHostBookings || this.category() !== "Advanced" ||
+          amount !== this.price(plan === "yearly") || this.duration() !== plan)) return;
+      if (action === "manage" && !access.hasBillingPortal) return;
+      const link = action === "subscribe" ? await this.api.createBillingCheckout(plan,location.href)
+        : await this.api.createBillingPortal(location.href);
+      const url = new URL(link.url);
+      if (url.protocol !== "https:" || !["checkout.stripe.com","billing.stripe.com"].includes(url.hostname)) throw new Error();
+      if (token === this.api.token()) location.assign(url.href);
+    } catch {
+      if (token === this.api.token()) this.subscriptionNotice.set("Try Again");
+    } finally { this.billingBusy.set(false); }
   }
 
   readonly prefs = signal<Record<string, string>>({
@@ -384,9 +404,18 @@ export class CalendarMenuComponent implements OnInit, OnDestroy {
       } catch {}
     }
 
+    if (this.isBrowser) {
+      const cycle = new URL(location.href).searchParams.get("subscribe");
+      if (cycle === "monthly" || cycle === "yearly") {
+        this.duration.set(cycle);
+        this.section.set("Subscriptions");
+      }
+    }
+    if (this.section() === "Subscriptions") void this.billing("refresh");
   }
   selectSection(s: Section) {
     this.section.set(s);
+    if (s === "Subscriptions") void this.billing("refresh");
     this.destination.set("");
     this.destinationSearchOpen.set(false);
     this.subscriptionNotice.set("");

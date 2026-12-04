@@ -209,8 +209,8 @@ tabs: {"hourly":"Par heure","daily":"Par jour","weekend":"Week-end","range":"Pé
       advanced: {
         name: 'Advanced',
         tagline: "Aucune publicité, nulle part",
-        yearlyNote: '15 % d’économie à l’année',
-        features: ["Aucune publicité, nulle part"],
+        yearlyNote: '16 % d’économie à l’année',
+        features: ["Aucune publicité, nulle part", "Créer un calendrier de réservation"],
       },
       premium: {
         name: 'Premium',

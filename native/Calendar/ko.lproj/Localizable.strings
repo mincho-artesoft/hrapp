@@ -1413,3 +1413,7 @@
 "The daily schedule must fit within one day." = "일일 일정은 하루 안에 맞아야 합니다.";
 
 "Sign in to book this time." = "이 시간대를 예약하려면 로그인하세요.";
+"Capacity" = "정원";
+"Spots left" = "남은 자리";
+"Unread notes" = "읽지 않은 메모";
+"Guest" = "게스트";

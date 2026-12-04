@@ -1,3 +1,6 @@
+import { hostAccess } from './subscription-access';
+import { sanitizeConnectionsDoc } from './provider-sync.helper';
+import { linkedName, participantName } from '../util/participant-name';
 import { Body, Controller, Delete, Get, Header, HttpException, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../common/auth.guard';
 import { randomUUID } from 'node:crypto';
@@ -6,8 +9,9 @@ import { StoreService } from '../store/store.service';
 
 import { bookingDayFields, bookingPlace, bookingSeriesBefore, day, occurrenceByID, occurrences, overlaps, scheduleFields, splitBookingSeries, nextOccurrenceStart, Occurrence, Slot } from './booking-schedule';
 type Decision = 'pending' | 'accepted' | 'declined';
-type BookingNote = {id:string; author:'host'|'guest'; text:string; createdAt:string};
-export type Booking = Slot & { thread?:BookingNote[]; cancelledByGuest?: boolean; cancelledByHost?: boolean; proposal?: Occurrence; answeredProposal?: {id:string; decision:Decision};slotId: string; guestId: string; guestName: string; decision: Decision};
+type Reader = 'host'|'guest';
+type BookingNote = {id:string; author:Reader; text:string; createdAt:string};
+export type Booking = Slot & { thread?:BookingNote[]; readThrough?:Record<Reader,number>; cancelledByGuest?: boolean; cancelledByHost?: boolean; proposal?: Occurrence; answeredProposal?: {id:string; decision:Decision};slotId: string; guestId: string; guestName: string; decision: Decision};
 export type BookCalendar = {
   id: string; title: string; calendarDescription?: string; owner: string; hostName: string; revision: number;
   appointmentType?: string; customType?: string; slots: Slot[]; requests: Booking[]; archived?: boolean; listed?: boolean; autoConfirm?: boolean;
@@ -35,12 +39,22 @@ function guestSummary(c: BookCalendar, actor: string) {
 function withoutMeetingLink<T extends {videoCallURL?: string}>({videoCallURL, ...fields}: T) {
   return videoCallURL ? {...fields, hasVideoCall:true} : fields;
 }
+// Threads are append-only. Each role advances independently, without exposing
+// read receipts to the other participant. Legacy notes predate read tracking.
+function unreadCount(r:Booking, reader:Reader) {
+  const notes = r.thread ?? [];
+  let count = 0;
+  for (let i=r.readThrough?.[reader] ?? notes.length; i<notes.length; i++) {
+    if (notes[i].author !== reader) count++;
+  }
+  return count;
+}
 function presentation(c: BookCalendar, r: Booking, now: number, actor: string) {
   // Message bodies never enter workspace snapshots or the clients' offline caches.
-  const {guestId, decision, answeredProposal, proposal, thread, ...item} = r;
+  const {guestId, decision, answeredProposal, proposal, thread, readThrough, ...item} = r;
   const showLink = c.owner === actor || decision === 'accepted';
   return {...(showLink ? item : withoutMeetingLink(item)),
-    ...(thread?.length && canDiscuss(r,now) ? {noteCount:thread.length} : {}),
+    ...(thread?.length && canDiscuss(r,now) ? {noteCount:thread.length, unreadNoteCount:unreadCount(r,c.owner === actor ? 'host' : 'guest')} : {}),
     ...(proposal && {proposal:showLink ? proposal : withoutMeetingLink(proposal)}),
     ...calendarDetails(c), calendarId:c.id, calendarTitle: c.title, hostName: c.hostName,
     status: decision !== 'declined' && Date.parse(r.proposal?.end ?? r.end) <= now ? 'past' : decision};
@@ -54,6 +68,27 @@ function discussion(calendar:BookCalendar, requestId:string, actor:string) {
   if (!request || calendar.archived || !actor || (actor !== calendar.owner && actor !== request.guestId)) return missing();
   if (!canDiscuss(request,Date.now())) return conflict();
   return request;
+}
+
+function capacityFields(value:unknown, previous = 1) {
+  const capacity = value === undefined ? previous : value;
+  if (typeof capacity !== 'number' || !Number.isSafeInteger(capacity) || capacity < 1 || capacity > 1000)
+    fail(400,'Invalid time slot.');
+  return capacity > 1 ? {capacity} : {};
+}
+
+// Only the exact occurrence shares seats. Another overlapping slot or a
+// pending reschedule still reserves its entire interval.
+function seats(slot:Occurrence, held:Occurrence[], actor?:string) {
+  let remaining = slot.capacity ?? 1;
+  for (const interval of held) {
+    if (!overlaps(interval,slot)) continue;
+    const request = interval as Partial<Booking>;
+    if (request.slotId !== slot.id || request.proposal || request.guestId === actor ||
+        interval.start !== slot.start || interval.end !== slot.end || --remaining <= 0)
+      return {remaining:0,blocked:interval};
+  }
+  return {remaining};
 }
 
 function heldTimes(requests: Booking[]) {
@@ -96,7 +131,7 @@ function hasFreeTime(c: BookCalendar, matches: (slot: Slot) => boolean) {
       if (start === undefined) return false;
       const occurrence = occurrences(slot,start,start+1)[0];
       if (!occurrence) return false;
-      const blocked = held.find(r => overlaps(r,occurrence));
+      const {blocked} = seats(occurrence,held);
       if (!blocked) return true;
       from = Math.max(start+1,Date.parse(blocked.end));
     }
@@ -110,11 +145,14 @@ export async function directoryPage(store: StoreService, after?: string, actor?:
   const keys = (await store.listKeys(prefix))
     .filter(key => key > cursor && key.endsWith('.json') && uuid.test(key.slice(prefix.length,-5))).sort();
   const calendars: ReturnType<typeof guestSummary>[] = [];
+  const owners = new Map<string,Promise<boolean>>();
   for (let offset = 0; offset < keys.length; offset += limit) {
     const batch: BookCalendar[] = await Promise.all(keys.slice(offset, offset + limit).map(key => store.getJSON(key)));
     for (const calendar of batch) {
       if (!calendar || calendar.archived || (actor === undefined ? calendar.listed !== true : calendar.listed === false || calendar.owner === actor)) continue;
       if (matches && !hasFreeTime(calendar,matches)) continue;
+      if (!owners.has(calendar.owner)) owners.set(calendar.owner,hostAccess(store,calendar.owner));
+      if (!await owners.get(calendar.owner)) continue;
       if (calendars.length === limit) return {calendars, next:calendars[limit-1].id};
       calendars.push(guestSummary(calendar, actor ?? ''));
     }
@@ -162,15 +200,21 @@ function calendarAvailability(c: BookCalendar, actor: string, from?: string, to?
     // Include a bookable slot crossing the first midnight of the displayed window.
     const duration = Date.parse(slot.end) - Date.parse(slot.start) + (slot.allDay ? day : 0);
     const searchFrom = bounded ? Math.max(now + 1, first - duration) : first;
-    return occurrences(slot,searchFrom,upper).filter(s => Date.parse(s.end) > first && !held.some(r => overlaps(r,s)));
+    return occurrences(slot,searchFrom,upper).flatMap(s => {
+      if (Date.parse(s.end) <= first) return [];
+      const {remaining} = seats(s,held,actor);
+      return remaining ? [{...s,...(s.capacity && {remaining})}] : [];
+    });
   }).sort((a,b) => a.start.localeCompare(b.start)) : [];
+  const available = new Set(slots.map(slot=>slot.id));
   const busy = new Map<string, Pick<Slot,'id'|'start'|'end'|'allDay'|'timeZone'> & {myBookingId?:string}>();
   if (first < upper) for (const interval of visibleBusy) {
     if (Date.parse(interval.start) >= upper || Date.parse(interval.end) <= first) continue;
+    if ('slotId' in interval && available.has(String(interval.slotId))) continue;
     const allDay = !!interval.allDay;
     const key = ['busy', interval.start, interval.end, allDay ? interval.timeZone || 'UTC' : ''].join('/');
     busy.set(key, {id:key, start:interval.start, end:interval.end, ...(allDay && {allDay:true,timeZone:interval.timeZone}),
-      ...(mine.has(interval) && {myBookingId:mine.get(interval)})});
+      ...((mine.get(interval) ?? busy.get(key)?.myBookingId) && {myBookingId:mine.get(interval) ?? busy.get(key)?.myBookingId})});
   }
   const next = paged && Number.isFinite(upper) ? nextStart(upper) : Infinity;
   return {...guestSummary(c, actor), slots:slots.map(withoutMeetingLink),
@@ -185,7 +229,41 @@ export class BookingCalendarsController {
 
   private async displayName(actor: string) {
     const p = await this.store.getJSON(this.store.keys.principal(actor));
-    return String(p?.displayName || p?.accountEmail || 'Cloud Calendars user');
+    return participantName(p?.displayName) ?? 'Cloud Calendars user';
+  }
+
+  private async conversationName(id:string, snapshot:string) {
+    const account = await this.store.getJSON(this.store.keys.principal(id));
+    const name = linkedName(account) ?? participantName(snapshot);
+    if (name || !account?.calId) return name ?? '';
+
+    // Older sign-ins stored no name. A connected calendar might belong to
+    // someone else, so require a match to a verified sign-in address.
+    const emails = new Set<string>();
+    for (const entry of Object.values(account.identities ?? {}) as {email?:string}[]) {
+      if (entry?.email?.trim()) emails.add(entry.email.trim().toLowerCase());
+    }
+    if (account.email?.trim()) emails.add(account.email.trim().toLowerCase());
+    if (!emails.size) return '';
+    const connections = sanitizeConnectionsDoc(await this.store.getJSON(this.store.keys.oauthConnections(account.calId)));
+    for (const connection of Object.values(connections)) {
+      if (!connection.connected || !emails.has(connection.accountEmail?.trim().toLowerCase())) continue;
+      const label = participantName(connection.accountName);
+      if (label) return label;
+    }
+    return '';
+  }
+
+  // Resolve after discussion() authorizes this exact booking. Never copy a linked
+  // identity's name into the public directory or other participants' records.
+  private async threadView(c:BookCalendar, r:Booking, reader:Reader) {
+    const [hostName,guestName] = await Promise.all([
+      this.conversationName(c.owner,c.hostName), this.conversationName(r.guestId,r.guestName),
+    ]);
+    return {
+      notes:r.thread ?? [], unreadNoteCount:unreadCount(r,reader),
+      hostName, guestName,
+    };
   }
 
   @Get()
@@ -198,7 +276,7 @@ export class BookingCalendarsController {
       .map(c => hostCalendar(c,now)).sort((a,b) => a.title.localeCompare(b.title));
     const appointments = docs.flatMap(c => c.requests.filter(r => r.guestId === actor).map(r => presentation(c,r,now,actor)))
       .sort((a,b) => a.start.localeCompare(b.start));
-    return {calendars, appointments};
+    return {calendars, appointments, canHostBookings:await hostAccess(this.store,actor)};
   }
 
   @Get('directory')
@@ -235,7 +313,7 @@ export class BookingCalendarsController {
   @Get(':id/booking-access')
   async bookingAccess(@Req() req: any, @Param('id') id: string) {
     const calendar: BookCalendar = await this.store.getJSON(calendarKey(id));
-    if (!calendar || calendar.archived) missing();
+    if (!calendar || calendar.archived || !await hostAccess(this.store,calendar.owner)) missing();
     return this.reservationAccess(calendar,req.principal.principalId);
   }
 
@@ -243,7 +321,7 @@ export class BookingCalendarsController {
   async availability(@Req() req: any, @Param('id') id: string, @Query('from') from?: string,
                      @Query('to') to?: string, @Query('includeBusy') includeBusy?: string, @Query('location') location?:string) {
     const c: BookCalendar = await this.store.getJSON(calendarKey(id));
-    if (!c || c.archived) missing();
+    if (!c || c.archived || !await hostAccess(this.store,c.owner)) missing();
     return calendarAvailability(c, req.principal.principalId, from, to, includeBusy, location);
   }
 
@@ -253,6 +331,7 @@ export class BookingCalendarsController {
     const row = await this.store.getJSONWithETag(key);
     const old: BookCalendar | undefined = row?.value;
     if (old && (old.owner !== actor || old.archived)) missing();
+    if (!await hostAccess(this.store,actor)) fail(402,'Advanced Plan');
     if (body?.revision !== (old?.revision ?? 0)) conflict();
     if (typeof body.title !== 'string' || !body.title.trim() || body.title.trim().length > 200
       || !Array.isArray(body.slots) || body.slots.length > 1000) fail(400,'Enter a name and valid time slots.');
@@ -269,7 +348,7 @@ export class BookingCalendarsController {
       const previous = old?.slots.find(slot=>slot.id===s.id);
       const title = s.title === undefined ? previous?.title : s.title;
       if (title != null && (typeof title !== 'string' || title.length > 200)) fail(400,'Invalid slot title.');
-      return {...(previous?.excludedStarts && s.rule !== null ? {excludedStarts:previous.excludedStarts} : {}), description:description(s.description,previous?.description), ...bookingPlace(s,previous), ...(title?.trim() ? {title:title.trim()} : {}), id:s.id, start:new Date(s.start).toISOString(), end:new Date(s.end).toISOString(),...scheduleFields(s,previous),...bookingDayFields(s,previous)};
+      return {...capacityFields(s.capacity,previous?.capacity), ...(previous?.excludedStarts && s.rule !== null ? {excludedStarts:previous.excludedStarts} : {}), description:description(s.description,previous?.description), ...bookingPlace(s,previous), ...(title?.trim() ? {title:title.trim()} : {}), id:s.id, start:new Date(s.start).toISOString(), end:new Date(s.end).toISOString(),...scheduleFields(s,previous),...bookingDayFields(s,previous)};
     }).sort((a: Slot,b: Slot) => a.start.localeCompare(b.start));
     const seeds = slots.filter(s => occurrenceByID([s],s.id));
     if (seeds.some((s,i) => i > 0 && s.start < seeds[i-1].end)) fail(400,'Time slots overlap.');
@@ -280,9 +359,15 @@ export class BookingCalendarsController {
       const page = slots.flatMap(s=>occurrences(s,from,from+31*day)).sort((a,b)=>a.start.localeCompare(b.start));
       if (page.some((s,i)=>i>0 && overlaps(page[i-1],s))) fail(400,'Time slots overlap.');
     }
+    const counts = new Map<string,number>();
     for (const r of old?.requests ?? []) {
       const protectedSlot = occurrenceByID(slots,r.slotId);
       const expected = r.proposal ?? r;
+      if (r.decision !== 'declined' && Date.parse(expected.end) > Date.now()) {
+        const count = (counts.get(r.slotId) ?? 0)+1;
+        if (count > (protectedSlot?.capacity ?? 1)) fail(409,'A requested slot cannot be changed.');
+        counts.set(r.slotId,count);
+      }
       if (r.decision !== 'declined' && Date.parse(expected.end) > Date.now()
         && (protectedSlot?.start !== expected.start || protectedSlot?.end !== expected.end || !!protectedSlot?.allDay !== !!expected.allDay)) fail(409,'A requested slot cannot be changed.');
     }
@@ -304,6 +389,7 @@ export class BookingCalendarsController {
     const key = calendarKey(id), row = await this.store.getJSONWithETag(key), c: BookCalendar = row?.value;
     if (!c || c.archived || c.owner !== req.principal.principalId) missing();
     if (body?.revision !== c.revision) conflict();
+    if (!body?.remove && !await hostAccess(this.store,c.owner)) fail(402,'Advanced Plan');
     const original = occurrenceByID(c.slots, slotId), series = c.slots.find(s => s.id === slotId.split('@')[0]);
     if (!original || !series?.rule) conflict();
     if (body.remove === true) {
@@ -322,6 +408,8 @@ export class BookingCalendarsController {
     const dayFields = bookingDayFields({...body,start,end},series);
     if (dayFields.allDay && (series.hoursOfDay || series.dailyPattern)) fail(400,'An intraday schedule cannot contain all-day appointments.');
     if (start === original.start && end === original.end && !!dayFields.allDay === !!original.allDay) return hostCalendar(c,now);
+    if ((series.capacity ?? 1)>1 && c.requests.some(r=>r.decision!=='declined' && r.slotId.split('@')[0]===series.id && r.start>=original.start))
+      fail(409,'A requested slot cannot be changed.');
     const {past, future, corresponding} = splitBookingSeries(series,original.start,start,end,original.start === series.start ? series.id : randomUUID(), !!dayFields.allDay);
     const slots = c.slots.filter(s => s !== series);
     if (past) slots.push(past);
@@ -378,11 +466,14 @@ export class BookingCalendarsController {
     const c: BookCalendar = row?.value;
     if (!row || c.archived || c.owner !== req.principal.principalId) missing();
     if (body?.revision !== c.revision) conflict();
+    if (!body?.remove && !await hostAccess(this.store,c.owner)) fail(402,'Advanced Plan');
     const original = occurrenceByID(c.slots, slotId);
     if (!original) conflict();
     const series = c.slots.find(s => s.id === slotId.split('@')[0])!;
-    const booking = c.requests.find(r => r.slotId === slotId && r.decision !== 'declined'
+    if (body.capacityOnly === true) body = {...original, capacity:body.capacity};
+    const participants = c.requests.filter(r => r.slotId === slotId && r.decision !== 'declined'
       && (r.proposal ?? r).start === original.start && (r.proposal ?? r).end === original.end);
+    const booking = participants[0];
     if (body.freeOnly === true && booking) conflict();
     if (booking && (body.remove || booking.proposal || Date.parse(booking.end) <= Date.now())) conflict();
     // Detach just this occurrence. The series rule and the identities of its other bookings stay valid.
@@ -401,18 +492,22 @@ export class BookingCalendarsController {
       const detachedId = body.detachedId;
       if (detachedId !== undefined && (!series.rule || typeof detachedId !== 'string' || !uuid.test(detachedId)
         || c.slots.some(s => s.id === detachedId) || c.requests.some(r => r.slotId === detachedId))) conflict();
-      const edited: Slot = {id:series.rule ? detachedId ?? randomUUID() : series.id, start, end, timeZone:series.timeZone,
+      const edited: Slot = {...capacityFields(body.capacity,series.capacity), id:series.rule ? detachedId ?? randomUUID() : series.id, start, end, timeZone:series.timeZone,
         description:description(body.description,original.description),
         ...(title?.trim() ? {title:title.trim()} : {}), ...bookingPlace(body, original), ...bookingDayFields({...body,start,end},series)};
       if (start === original.start && end === original.end && edited.title === original.title && edited.description === original.description && !!edited.allDay === !!original.allDay &&
           edited.location === original.location && edited.videoCallURL === original.videoCallURL &&
           JSON.stringify(edited.structuredLocation) === JSON.stringify(original.structuredLocation)) {
-        return {id, revision:c.revision};
+        if (edited.capacity === original.capacity) return {id, revision:c.revision};
+        if (participants.length > (edited.capacity ?? 1)) fail(409,'A requested slot cannot be changed.');
+        requests = c.requests.map(r => participants.includes(r) ? {...r,slotId:edited.id,capacity:edited.capacity} : r);
+      } else if (booking && (participants.length > 1 || series.capacity || edited.capacity)) {
+        fail(409,'A requested slot cannot be changed.');
       }
-      if (slots.some(s => slotOverlaps(s,edited)) || heldTimes(c.requests.filter(r => r !== booking)).some(r => overlaps(edited, r))) fail(409, 'Time slots overlap.');
+      if (slots.some(s => slotOverlaps(s,edited)) || heldTimes(c.requests.filter(r => !participants.includes(r))).some(r => overlaps(edited, r))) fail(409, 'Time slots overlap.');
       if (slots.length >= 1000) fail(400, 'Too many time slots.');
       slots.push(edited);
-      if (booking) {
+      if (booking && requests === c.requests) {
         proposal = {...edited, id:randomUUID()};
         requests = c.requests.map(r => r === booking ? {...r, slotId:edited.id, proposal} : r);
       }
@@ -463,29 +558,61 @@ export class BookingCalendarsController {
   async book(@Req() req: any, @Param('id') id: string, @Param('requestId') requestId: string, @Body() body: any) {
     if (!uuid.test(requestId)) fail(400,'Invalid booking.');
     const actor = req.principal.principalId, key = calendarKey(id);
-    const row = await this.store.getJSONWithETag(key), c: BookCalendar = row?.value;
-    if (!row || c.archived) missing();
-    if ((await this.reservationAccess(c,actor)).isOwner) fail(400,'Choose a calendar belonging to another person.');
-    const previous = c.requests.find(r => r.id === requestId);
-    if (previous) {
-      if (previous.guestId === actor && previous.slotId === body?.slotId) return {id:requestId, status:previous.decision};
-      conflict();
+    for (let attempt=0;attempt<8;attempt++) {
+      const row = await this.store.getJSONWithETag(key), c: BookCalendar = row?.value;
+      if (!row || c.archived) missing();
+      if ((await this.reservationAccess(c,actor)).isOwner) fail(400,'Choose a calendar belonging to another person.');
+      const previous = c.requests.find(r => r.id === requestId);
+      if (previous) {
+        if (previous.guestId === actor && previous.slotId === body?.slotId) return {id:requestId, status:previous.decision};
+        conflict();
+      }
+      if (!await hostAccess(this.store,c.owner)) missing();
+      const slot = occurrenceByID(c.slots,body?.slotId);
+      if (!slot || Date.parse(slot.start) <= Date.now() || !seats(slot,heldTimes(c.requests),actor).remaining) fail(409,'This time slot is no longer available.');
+      const booking: Booking = {...slot,id:requestId,slotId:slot.id,guestId:actor,guestName:await this.displayName(actor),decision:c.autoConfirm ? 'accepted' : 'pending'};
+      await this.store.putJSONIfAbsent(index(actor)+id+'.json',{id});
+      if (!await this.store.putJSONIfMatch(key,{...c,revision:c.revision+1,requests:[...c.requests,booking]},row.etag)) continue;
+      await this.notices.remember(req);
+      await this.notices.changed(c,booking,booking.decision === 'accepted' ? 'automatic' : 'pending');
+      return {id:requestId, status:booking.decision};
     }
-    const slot = occurrenceByID(c.slots,body?.slotId);
-    if (!slot || Date.parse(slot.start) <= Date.now() || heldTimes(c.requests).some(r => overlaps(slot,r))) fail(409,'This time slot is no longer available.');
-    const booking: Booking = {...slot,id:requestId,slotId:slot.id,guestId:actor,guestName:await this.displayName(actor),decision:c.autoConfirm ? 'accepted' : 'pending'};
-    await this.store.putJSONIfAbsent(index(actor)+id+'.json',{id});
-    if (!await this.store.putJSONIfMatch(key,{...c,revision:c.revision+1,requests:[...c.requests,booking]},row.etag)) conflict();
-    await this.notices.remember(req);
-    await this.notices.changed(c,booking,booking.decision === 'accepted' ? 'automatic' : 'pending');
-    return {id:requestId, status:booking.decision};
+    return conflict();
   }
 
   @Get(':id/requests/:requestId/notes')
   @Header('Cache-Control','private, no-store')
   async notes(@Req() req:any, @Param('id') id:string, @Param('requestId') requestId:string) {
     const calendar:BookCalendar = await this.store.getJSON(calendarKey(id));
-    return {notes:discussion(calendar,requestId,req.principal.principalId).thread ?? []};
+    const actor = req.principal.principalId;
+    return this.threadView(calendar,discussion(calendar,requestId,actor),calendar.owner === actor ? 'host' : 'guest');
+  }
+
+  @Put(':id/requests/:requestId/notes-read')
+  @Header('Cache-Control','private, no-store')
+  async readNotes(@Req() req:any, @Param('id') id:string, @Param('requestId') requestId:string, @Body() body:any) {
+    const key = calendarKey(id), actor = req.principal.principalId;
+    if (typeof body?.noteId !== 'string' || !uuid.test(body.noteId)) fail(400,'Invalid booking.');
+    for (let attempt=0; attempt<5; attempt++) {
+      const row = await this.store.getJSONWithETag(key);
+      if (!row) return missing();
+      const calendar:BookCalendar = row.value;
+      const booking = discussion(calendar,requestId,actor);
+      const reader = actor === calendar.owner ? 'host' : 'guest';
+      const notes = booking.thread ?? [];
+      const position = notes.findIndex(n => n.id === body.noteId) + 1;
+      if (!position) return missing();
+      // A late acknowledgement must neither rewind another device nor consume
+      // messages appended after the client loaded this conversation.
+      if (!booking.readThrough || position <= booking.readThrough[reader]) {
+        return {unreadNoteCount:unreadCount(booking,reader)};
+      }
+      const updated = {...booking,readThrough:{...booking.readThrough,[reader]:position}};
+      const requests = calendar.requests.map(r => r === booking ? updated : r);
+      if (await this.store.putJSONIfMatch(key,{...calendar,requests},row.etag))
+        return {unreadNoteCount:unreadCount(updated,reader)};
+    }
+    return conflict();
   }
 
   @Put(':id/requests/:requestId/notes/:noteId')
@@ -507,11 +634,12 @@ export class BookingCalendarsController {
       const duplicate = notes.find(n => n.id === noteId);
       if (duplicate) {
         if (duplicate.author !== author || duplicate.text !== text) return conflict();
-        return {notes};
+        return this.threadView(calendar,booking,author);
       }
       const thread:BookingNote[] = [...notes,{id:noteId,author,text,createdAt:new Date().toISOString()}];
-      const requests = calendar.requests.map(r => r === booking ? {...r,thread} : r);
-      if (await this.store.putJSONIfMatch(key,{...calendar,requests},row.etag)) return {notes:thread};
+      const updated = {...booking,thread,readThrough:booking.readThrough ?? {host:notes.length,guest:notes.length}};
+      const requests = calendar.requests.map(r => r === booking ? updated : r);
+      if (await this.store.putJSONIfMatch(key,{...calendar,requests},row.etag)) return this.threadView(calendar,updated,author);
     }
     return conflict();
   }
@@ -572,7 +700,7 @@ export class BookingCalendarsController {
 
 export async function publicBookingTimes(store: StoreService, id: string, from?: string, to?: string, location?: string) {
   const calendar: BookCalendar = await store.getJSON(calendarKey(id));
-  if (!calendar || calendar.archived || calendar.listed !== true) missing();
+  if (!calendar || calendar.archived || calendar.listed !== true || !await hostAccess(store,calendar.owner)) missing();
   const {slots,nextFrom} = calendarAvailability(calendar, '', from, to, undefined, location);
-  return {nextFrom,slots:slots.map(({start,end,allDay,timeZone}) => ({start,end,allDay,timeZone}))};
+  return {nextFrom,slots:slots.map(({start,end,allDay,timeZone,capacity,remaining}) => ({start,end,allDay,timeZone,...(capacity && {capacity,remaining})}))};
 }

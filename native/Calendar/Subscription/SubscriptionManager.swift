@@ -30,6 +30,37 @@ class SubscriptionManager: ObservableObject {
         #endif
     }
 
+    @Published private(set) var accountPlan: SubscriptionStatus = .base
+    private var accountObserver: NSObjectProtocol?
+    #if !STOREKIT_TESTS
+    private var linkedSession: CloudCalendarsAPI.Session?
+    private var syncedTransaction: String?
+
+    func refreshAccountPlan(transaction: String? = nil) async {
+        let session = CalendarFeedSession.existing
+        if linkedSession != session {
+            linkedSession = session
+            accountPlan = .base
+            syncedTransaction = nil
+        }
+        guard let session, !BookingDemo.enabled else { return }
+        do {
+            let proof = transaction == syncedTransaction ? nil : transaction
+            let access = try await CloudCalendarsAPI.planAccess(session: session, transaction: proof)
+            guard CalendarFeedSession.isCurrent(session) else { return }
+            if let proof { syncedTransaction = proof }
+            // StoreKit manages local purchases. A linked plan also works on another device.
+            let remote = access.source != "apple" || purchasedProductIDs.isEmpty
+            let plan: SubscriptionStatus = remote && access.canHostBookings
+                ? (access.tier == "Premium" ? .premium : .advance) : .base
+            if accountPlan != plan { accountPlan = plan }
+        } catch {
+            // Leave the last successful result intact during a transient network failure.
+            if transaction != nil { await refreshAccountPlan() }
+        }
+    }
+    #endif
+
     var subscriptionStatus: SubscriptionStatus {
         get {
             if isDebugPremiumEnabled { return debugPlanID.contains("Premium") ? .premium : .advance }
@@ -38,7 +69,9 @@ class SubscriptionManager: ObservableObject {
             // neither changes persisted entitlement state nor buys a plan.
             if ScreenshotMode.isActive { return .premium }
             #endif
-            return SubscriptionStatus(rawValue: subscriptionStatusRaw) ?? .base
+            let local = SubscriptionStatus(rawValue: subscriptionStatusRaw) ?? .base
+            if local == .premium || accountPlan == .premium { return .premium }
+            return accountPlan == .advance ? .advance : local
         }
         set {
             subscriptionStatusRaw = newValue.rawValue
@@ -67,7 +100,7 @@ class SubscriptionManager: ObservableObject {
     private let debugPlanStart = Date()
     private let debugPremiumOverride: Bool?
     private var refreshGeneration = 0
-    static let productIDs = ["Cloud.Calendars.Advanced.Monthly", "Cloud.Calendars.Advanced.Yearly",
+    nonisolated static let productIDs = ["Cloud.Calendars.Advanced.Monthly", "Cloud.Calendars.Advanced.Yearly",
                              "Cloud.Calendars.Premium.Monthly", "Cloud.Calendars.Premium.Yearly"]
     private var updatesTask: Task<Void, Never>?
     var hasActiveSubscription: Bool { !purchasedProductIDs.isEmpty }
@@ -80,6 +113,11 @@ class SubscriptionManager: ObservableObject {
             await updatePurchasedStatus()
             await loadProducts()
         }
+        #if !STOREKIT_TESTS
+        accountObserver = NotificationCenter.default.addObserver(forName: .cloudAccountChanged, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.updatePurchasedStatus() }
+        }
+        #endif
         startListeningForUpdates()
     }
 
@@ -118,7 +156,7 @@ class SubscriptionManager: ObservableObject {
     }
 
     func canPurchase(_ product: Product) -> Bool {
-        Self.productIDs.contains(product.id) && !isCurrentPlan(product) && !scheduledProductIDs.contains(product.id)
+        accountPlan == .base && Self.productIDs.contains(product.id) && !isCurrentPlan(product) && !scheduledProductIDs.contains(product.id)
     }
 
     // MARK: - Purchase --------------------------------------------------------
@@ -172,6 +210,17 @@ class SubscriptionManager: ObservableObject {
                 return
             }
             var options = Set<Product.PurchaseOption>()
+            #if !STOREKIT_TESTS
+            if let session = CalendarFeedSession.existing, !BookingDemo.enabled {
+                let access = try await CloudCalendarsAPI.planAccess(session: session)
+                guard CalendarFeedSession.isCurrent(session), let token = access.appAccountToken else { return }
+                if access.canHostBookings && (access.source != "apple" || purchasedProductIDs.isEmpty) {
+                    await refreshAccountPlan()
+                    return
+                }
+                options.insert(.appAccountToken(token))
+            }
+            #endif
             if let offer = expected.offer, offer.type == .winBack { options.insert(.winBackOffer(offer)) }
             switch try await current.purchase(options: options) {
             case .success(let verification):
@@ -198,6 +247,11 @@ class SubscriptionManager: ObservableObject {
                 do {
                     let tx = try await self.checkVerified(verification)
                     await MainActor.run { self.register(transaction: tx) }
+                    #if !STOREKIT_TESTS
+                    if tx.environment == .production, Self.productIDs.contains(tx.productID) {
+                        await self.refreshAccountPlan(transaction: verification.jwsRepresentation)
+                    }
+                    #endif
                     await tx.finish()
                     await self.updatePurchasedStatus()
                 } catch {
@@ -212,6 +266,7 @@ class SubscriptionManager: ObservableObject {
     func updatePurchasedStatus() async {
         refreshGeneration += 1
         let generation = refreshGeneration
+        var proof: String?
         var activeIDs = Set<String>()
         var expiryDates: [String: Date] = [:]
         var scheduledIDs = Set<String>()
@@ -221,6 +276,7 @@ class SubscriptionManager: ObservableObject {
             guard let tx = try? checkVerified(verification), Self.productIDs.contains(tx.productID),
                   tx.revocationDate == nil, !tx.isUpgraded,
                   let expiry = tx.expirationDate, expiry > Date() else { continue }
+            if tx.environment == .production { proof = verification.jwsRepresentation }
             activeIDs.insert(tx.productID)
             expiryDates[tx.productID] = expiry
         }
@@ -268,6 +324,9 @@ class SubscriptionManager: ObservableObject {
         eligibleWinBackOffers = winBackOffers
         storefrontCountryCode = storefront?.countryCode
         hasCheckedEntitlements = true
+        #if !STOREKIT_TESTS
+        await refreshAccountPlan(transaction: proof)
+        #endif
     }
 
     private func register(transaction: StoreTransaction) {

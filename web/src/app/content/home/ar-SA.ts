@@ -200,8 +200,8 @@ tabs: {"hourly":"كل ساعة","daily":"يوميًا","weekend":"نهاية ا�
       advanced: {
         name: 'Advanced',
         tagline: "لا إعلانات في أي مكان",
-        yearlyNote: 'وفّر 15% سنويًا',
-        features: ["لا إعلانات في أي مكان"],
+        yearlyNote: 'وفّر 16% سنويًا',
+        features: ["لا إعلانات في أي مكان", "إنشاء تقويم الحجز"],
       },
       premium: {
         name: 'Premium',

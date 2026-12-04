@@ -1413,3 +1413,7 @@
 "The daily schedule must fit within one day." = "毎日のスケジュールは 1 日以内に収まる必要があります。";
 
 "Sign in to book this time." = "サインインしてこの時間帯を予約してください。";
+"Capacity" = "定員";
+"Spots left" = "残り枠";
+"Unread notes" = "未読のメモ";
+"Guest" = "ゲスト";

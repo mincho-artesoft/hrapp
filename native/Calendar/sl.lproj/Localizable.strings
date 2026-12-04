@@ -1415,3 +1415,7 @@
 "The daily schedule must fit within one day." = "Dnevni urnik mora ustrezati enemu dnevu.";
 
 "Sign in to book this time." = "Prijavite se, da rezervirate ta termin.";
+"Capacity" = "Število mest";
+"Spots left" = "Prosta mesta";
+"Unread notes" = "Neprebrani zapiski";
+"Guest" = "Gost";

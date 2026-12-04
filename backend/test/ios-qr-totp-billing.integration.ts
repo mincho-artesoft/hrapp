@@ -1,3 +1,6 @@
+import { applyVerifiedTransaction, accountToken, subscriptionAccess } from '../src/booking/subscription-access';
+import { BookingCalendarsController } from '../src/booking/booking-calendars.controller';
+import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { CalendarService } from '../src/calendar/calendar.service';
@@ -115,10 +118,65 @@ async function main() {
     'verify email otp',
   );
   assert.equal(webLogin.profile.webAccess.entitled, false, 'new web-only user must not be entitled');
-  assert.equal(webLogin.profile.webAccess.pricing.monthlyUsd, 1.99);
-  assert.equal(webLogin.profile.webAccess.pricing.yearlyUsd, 19.99);
+  assert.equal(webLogin.profile.webAccess.pricing.monthlyUsd, 0.99);
+  assert.equal(webLogin.profile.webAccess.pricing.yearlyUsd, 9.99);
 
   const webPrincipal = { principalId: webLogin.ownerId, calId: webLogin.calendarId };
+
+  // A QR unlock is not a subscription. The guest never needs a paid plan.
+  const starter = {principalId:'starter',calId:'starterCal'};
+  const member = {principal:starter};
+  const key = keys.principal(starter.principalId);
+  await store.putJSON(key,{iosUnlocked:true,identities:{google:{email:'host@example.com'}}});
+  const api=new BookingCalendarsController(store as any,{remember:async()=>{},changed:async()=>{}} as any);
+  const id=randomUUID(), slot={id:randomUUID(),start:'2099-06-07T08:00:00Z',end:'2099-06-07T08:30:00Z'};
+  const draft={title:'Studio',slots:[slot],revision:0};
+  assert.equal((await api.workspace(member)).canHostBookings,false);
+  await assert.rejects(api.save(member,id,draft),e=>(e as any).status===402);
+  const fetchBefore=global.fetch;
+  try {
+    for(const [plan,cents,interval] of [['monthly','99','month'],['yearly','999','year']]) {
+      let sent=false;
+      global.fetch=async (_,init)=>{
+        const params=new URLSearchParams(String(init.body));
+        assert.equal(params.get('line_items[0][price_data][unit_amount]'),cents);
+        assert.equal(params.get('line_items[0][price_data][recurring][interval]'),interval);
+        assert.equal(params.get('metadata[principalId]'),starter.principalId);
+        sent=true;
+        return Response.json({id:'cs_mock_'+plan,url:'https://checkout.stripe.com/test'});
+      };
+      assert.equal((await webSvc.createBillingCheckoutSession(starter,{plan})).status,200);
+      assert.ok(sent);
+    }
+  } finally { global.fetch=fetchBefore; }
+  const now=Date.now();
+  const tx={environment:'Production',bundleId:'Deksan.CalendarASD',productId:'Cloud.Calendars.Advanced.Monthly',
+    transactionId:'7001',originalTransactionId:'7000',signedDate:now,expiresDate:now+86400000,appAccountToken:accountToken('starter')};
+  await assert.rejects(webSvc.syncPurchase(starter,'invalid'));
+  await assert.rejects(applyVerifiedTransaction(store as any,'other',tx));
+  await assert.rejects(applyVerifiedTransaction(store as any,'starter',{...tx,environment:'Sandbox'}));
+  await applyVerifiedTransaction(store as any,'starter',tx);
+  await assert.rejects(applyVerifiedTransaction(store as any,'other',{...tx,appAccountToken:undefined}));
+  assert.equal(webSvc.computeWebAccess(await store.getJSON(key)).tier,'Advanced');
+  assert.equal((await webSvc.createBillingCheckoutSession(starter,{plan:'yearly'})).status,409);
+  await api.save(member,id,draft);
+  assert.equal((await api.directory({principal:webPrincipal})).calendars.length,1);
+  const requestId=randomUUID();
+  await api.book({principal:webPrincipal},id,requestId,{slotId:slot.id});
+  await applyVerifiedTransaction(store as any,null,{...tx,revocationDate:now,signedDate:now+1});
+  await applyVerifiedTransaction(store as any,'starter',tx);
+  assert.equal((await api.directory({principal:webPrincipal})).calendars.length,0);
+  assert.equal((await api.workspace(member)).calendars[0].requests.length,1);
+  assert.equal((await api.workspace({principal:webPrincipal})).appointments.length,1);
+  await assert.rejects(api.book({principal:webPrincipal},id,randomUUID(),{slotId:slot.id}),e=>(e as any).status===404);
+  assert.equal(subscriptionAccess({billing:{status:'active',currentPeriodEnd:'2020-01-01'}}).canHostBookings,false);
+  assert.equal(subscriptionAccess({appleSubscription:tx},tx.expiresDate).canHostBookings,false);
+  assert.equal(subscriptionAccess({bookingPro:true}).tier,'Premium');
+  assert.equal(subscriptionAccess({billing:{status:'trialing',plan:'yearly'}}).canHostBookings,true);
+  await store.putJSON(key,{bookingPro:true});
+  assert.equal((await webSvc.createBillingCheckoutSession(starter,{plan:'monthly'})).status,409);
+  assert.equal((await api.directory({principal:webPrincipal})).calendars.length,1);
+  console.log('PASS Apple binding, revocation, Stripe amounts, duplicate billing guard, expired host and guest access');
 
   // Unentitled Web Studio mutations return HTTP 402 subscription_required
   const blockedEvent = expectStatus(
@@ -134,7 +192,7 @@ async function main() {
 
 
 
-  // 2. Stripe Webhook activates $1.99/mo Web Studio subscription (and ignores other apps on shared Stripe account)
+  // 2. Stripe Webhook activates $0.99/mo Web Studio subscription (and ignores other apps on shared Stripe account)
   const ignoredEvent = signStripeWebhook(
     {
       id: 'evt_other_app',

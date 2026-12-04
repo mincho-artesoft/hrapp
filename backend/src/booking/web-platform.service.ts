@@ -1,3 +1,4 @@
+import { accountToken, appleNotification, priceCents, subscriptionAccess, syncApple } from './subscription-access';
 import { nextRevisionTimestamp } from '../util/revision';
 import {ProviderCalendarWorkspace,ProviderCalendarError} from './provider-calendar-workspace';
 import { NativeCalendarStore } from './native-calendar-store';
@@ -158,43 +159,26 @@ export class WebPlatformService {
     const iosUnlocked = Boolean(principalDoc?.iosUnlocked || principalDoc?.iosUnlockedAt);
     const billing = principalDoc?.billing ?? null;
     const subStatus = billing?.status ? String(billing.status) : null;
-    const stripeActive = Boolean(subStatus && ['active', 'trialing'].includes(subStatus));
-
-    const entitled = isAdmin || iosUnlocked || stripeActive;
-    const accessSource: 'admin' | 'ios_app' | 'stripe_monthly' | 'stripe_yearly' | 'none' = isAdmin
-      ? 'admin'
-      : iosUnlocked
-        ? 'ios_app'
-        : stripeActive
-          ? billing?.plan === 'yearly'
-            ? 'stripe_yearly'
-            : 'stripe_monthly'
-          : 'none';
-
-    const plan: 'ios_free' | 'monthly' | 'yearly' | 'admin' | 'none' = isAdmin
-      ? 'admin'
-      : iosUnlocked
-        ? 'ios_free'
-        : stripeActive
-          ? billing?.plan === 'yearly'
-            ? 'yearly'
-            : 'monthly'
-          : 'none';
-
+    const access = subscriptionAccess(principalDoc);
+    const entitled = isAdmin || iosUnlocked || access.canHostBookings;
+    const accessSource = access.source === 'stripe' ? 'stripe_' + access.interval :
+      access.source !== 'none' ? access.source : isAdmin ? 'admin' : iosUnlocked ? 'ios_app' : 'none';
+    const plan = access.source === 'pro' ? 'pro' : access.interval ?? (isAdmin ? 'admin' : iosUnlocked ? 'ios_free' : 'none');
     return {
+      ...access,
       entitled,
       accessSource,
       iosUnlocked,
       iosUnlockedAt: principalDoc?.iosUnlockedAt ?? null,
       totpEnabled: Boolean(principalDoc?.totpSecret),
       plan,
-      subscriptionStatus: subStatus,
+      subscriptionStatus: access.canHostBookings ? (access.source==='stripe' ? subStatus : 'active') : subStatus,
       cancelAtPeriodEnd: Boolean(billing?.cancelAtPeriodEnd),
-      currentPeriodEnd: billing?.currentPeriodEnd ?? null,
+      currentPeriodEnd: access.expiresAt,
       hasBillingPortal: Boolean(billing?.stripeCustomerId),
       pricing: {
-        monthlyUsd: 1.99,
-        yearlyUsd: 19.99,
+        monthlyUsd: 0.99,
+        yearlyUsd: 9.99,
       },
     };
   }
@@ -203,7 +187,7 @@ export class WebPlatformService {
     return result(402, {
       code: 'subscription_required',
       error:
-        'Unlock Cloud Calendars Web Studio for free forever by signing in with the Cloud Calendars iOS app, or subscribe on the web ($1.99/month or $19.99/year).',
+        'Unlock Cloud Calendars Web Studio for free forever by signing in with the Cloud Calendars iOS app, or subscribe on the web ($0.99/month or $9.99/year).',
       webAccess: this.computeWebAccess(principalDoc),
     });
   }
@@ -1851,26 +1835,18 @@ export class WebPlatformService {
     await this.store.putJSON(attemptsKey, { count, windowExpiresAt });
   }
 
-  // ── Stripe Web Subscriptions ($1.99/mo & $19.99/yr) ───────────────────────
+  // ── Stripe Web Subscriptions ($0.99/mo & $9.99/yr) ───────────────────────
 
   private stripeConfig() {
     const secretKey = String(process.env.STRIPE_SECRET_KEY ?? '').trim();
     const webhookSecret = String(process.env.STRIPE_WEBHOOK_SECRET ?? '').trim();
     const catalog = secretKey ? loadLocalStripeCatalog(secretKey) : null;
-    const monthlyPriceId = String(
-      process.env.STRIPE_PRICE_MONTHLY_ID ?? catalog?.plans?.monthly?.priceId ?? '',
-    ).trim();
-    const yearlyPriceId = String(
-      process.env.STRIPE_PRICE_YEARLY_ID ?? catalog?.plans?.yearly?.priceId ?? '',
-    ).trim();
     const portalConfigurationId = String(
       process.env.STRIPE_PORTAL_CONFIGURATION_ID ?? catalog?.portalConfigurationId ?? '',
     ).trim();
     return {
       secretKey,
       webhookSecret,
-      monthlyPriceId,
-      yearlyPriceId,
       portalConfigurationId,
       configured: Boolean(secretKey),
     };
@@ -1894,6 +1870,10 @@ export class WebPlatformService {
     return fallback;
   }
 
+  async appleAccount(principal:any) { return {...subscriptionAccess(await this.store.getJSON(this.keys.principal(principal.principalId))), appAccountToken:accountToken(principal.principalId)}; }
+  syncPurchase(principal:any,signed:string) { return syncApple(this.store,principal.principalId,signed); }
+  receiveAppleNotification(signed:string) { return appleNotification(this.store,signed); }
+
   async getBillingPlans(): Promise<ApiResult> {
     const cfg = this.stripeConfig();
     return result(200, {
@@ -1902,16 +1882,16 @@ export class WebPlatformService {
       plans: {
         monthly: {
           id: 'monthly',
-          name: 'Cloud Calendars Web Studio — Monthly',
-          priceUsd: 1.99,
-          unitAmountCents: 199,
+          name: 'Cloud Calendars Advanced — Monthly',
+          priceUsd: 0.99,
+          unitAmountCents: priceCents.monthly,
           interval: 'month',
         },
         yearly: {
           id: 'yearly',
-          name: 'Cloud Calendars Web Studio — Yearly',
-          priceUsd: 19.99,
-          unitAmountCents: 1999,
+          name: 'Cloud Calendars Advanced — Yearly',
+          priceUsd: 9.99,
+          unitAmountCents: priceCents.yearly,
           interval: 'year',
           savingsLabel: 'Save 16%',
         },
@@ -1933,18 +1913,8 @@ export class WebPlatformService {
     const principalDoc = await this.store.getJSON(this.keys.principal(principalId));
     const access = this.computeWebAccess(principalDoc);
 
-    if (access.iosUnlocked) {
-      return result(409, {
-        code: 'already_unlocked_ios',
-        error: 'Your account is already unlocked for free forever via the Cloud Calendars iOS app!',
-      });
-    }
-    if (access.entitled && ['stripe_monthly', 'stripe_yearly'].includes(access.accessSource)) {
-      return result(409, {
-        code: 'already_subscribed',
-        error: 'You already have an active Web Studio subscription. Use Manage Billing to switch plans.',
-      });
-    }
+    if (access.canHostBookings) return result(409,{code:'already_subscribed',error:'Current Plan'});
+    if (body?.plan !== 'monthly' && body?.plan !== 'yearly') return result(400,{error:'Invalid plan.'});
 
     const emails = this.verifiedEmailsForPrincipal(principalDoc);
     const primaryEmail = emails[0] ?? null;
@@ -1969,20 +1939,18 @@ export class WebPlatformService {
       plan,
     };
 
-    const configuredPriceId = plan === 'yearly' ? cfg.yearlyPriceId : cfg.monthlyPriceId;
-    const lineItem = configuredPriceId
-      ? { price: configuredPriceId, quantity: 1 }
-      : {
+    // Existing Stripe prices remain on existing contracts. New purchases use the displayed amount.
+    const lineItem = {
           quantity: 1,
           price_data: {
             currency: 'usd',
-            unit_amount: plan === 'yearly' ? 1999 : 199,
+            unit_amount: priceCents[plan],
             recurring: { interval: plan === 'yearly' ? 'year' : 'month' },
             product_data: {
               name:
                 plan === 'yearly'
-                  ? 'Cloud Calendars Web Studio (Yearly)'
-                  : 'Cloud Calendars Web Studio (Monthly)',
+                  ? 'Cloud Calendars Advanced (Yearly)'
+                  : 'Cloud Calendars Advanced (Monthly)',
               description:
                 'Full Web Calendar, Event & Appointment Scheduling Studio at cloud-calendars.com',
               metadata: { app: 'cloud_calendars', plan },
@@ -2064,7 +2032,7 @@ export class WebPlatformService {
         return result(403, { error: 'This checkout session belongs to another account.' });
       }
 
-      if (session.payment_status !== 'paid' && session.status !== 'complete') {
+      if (!['paid','no_payment_required'].includes(session.payment_status) || session.status !== 'complete') {
         return result(200, {
           reconciled: false,
           status: session.status,
@@ -2144,7 +2112,7 @@ export class WebPlatformService {
       if (obj?.metadata?.app !== 'cloud_calendars') {
         return result(200, { received: true, ignored: true });
       }
-      if (obj.payment_status === 'paid' || obj.status === 'complete') {
+      if (['paid','no_payment_required'].includes(obj.payment_status) && obj.status === 'complete') {
         await this.activateSubscriptionFromCheckout(obj);
       }
       return result(200, { received: true, type });
@@ -2269,6 +2237,7 @@ export class WebPlatformService {
     const periodEndSec = Number(
       subObj?.current_period_end ?? subObj?.items?.data?.[0]?.current_period_end ?? 0,
     );
+    if (!subscriptionId || (!subObj && principalDoc.billing?.stripeSubscriptionId === subscriptionId)) return;
     const nowIso = new Date().toISOString();
 
     const updatedDoc = {
