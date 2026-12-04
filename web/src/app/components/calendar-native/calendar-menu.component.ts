@@ -297,16 +297,17 @@ export class CalendarMenuComponent implements OnInit, OnDestroy {
     if (this.billingBusy() || !this.isBrowser) return;
     const token = this.api.token();
     const plan = this.duration() === "yearly" ? "yearly" : "monthly";
+    const tier = this.category();
     const amount = this.price(plan === "yearly");
     this.billingBusy.set(true);
     this.subscriptionNotice.set("");
     try {
       const access = (await this.api.refreshProfile()).webAccess;
       if (token !== this.api.token() || !access || action === "refresh") return;
-      if (action === "subscribe" && (access.canHostBookings || this.category() !== "Advanced" ||
+      if (action === "subscribe" && (access.canHostBookings || (tier !== "Advanced" && tier !== "Premium") || this.category() !== tier ||
           amount !== this.price(plan === "yearly") || this.duration() !== plan)) return;
       if (action === "manage" && !access.hasBillingPortal) return;
-      const link = action === "subscribe" ? await this.api.createBillingCheckout(plan,location.href)
+      const link = action === "subscribe" ? await this.api.createBillingCheckout(plan, location.href, tier as "Advanced" | "Premium")
         : await this.api.createBillingPortal(location.href);
       const url = new URL(link.url);
       if (url.protocol !== "https:" || !["checkout.stripe.com","billing.stripe.com"].includes(url.hostname)) throw new Error();
@@ -407,6 +408,7 @@ export class CalendarMenuComponent implements OnInit, OnDestroy {
     if (this.isBrowser) {
       const cycle = new URL(location.href).searchParams.get("subscribe");
       if (cycle === "monthly" || cycle === "yearly") {
+        this.category.set(new URL(location.href).searchParams.get("tier") === "premium" ? "Premium" : "Advanced");
         this.duration.set(cycle);
         this.section.set("Subscriptions");
       }

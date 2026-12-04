@@ -1988,6 +1988,7 @@ export class WebCalendarPageComponent
         if (this.isDesktop()) this.showView("menu");
         else this.drawerOpen.set(true);
         this.calendarMenu()?.selectSection("Subscriptions");
+        this.calendarMenu()?.category.set(url.searchParams.get('tier') === 'premium' ? 'Premium' : 'Advanced');
         this.calendarMenu()?.duration.set(cycle);
       }
       const sessionId = url.searchParams.get('session_id');

@@ -1,4 +1,4 @@
-import { accountToken, appleNotification, priceCents, subscriptionAccess, syncApple } from './subscription-access';
+import { accountToken, appleNotification, subscriptionAccess, syncApple } from './subscription-access';
 import { nextRevisionTimestamp } from '../util/revision';
 import {ProviderCalendarWorkspace,ProviderCalendarError} from './provider-calendar-workspace';
 import { NativeCalendarStore } from './native-calendar-store';
@@ -18,6 +18,7 @@ import {
 } from '../util/totp';
 import {
   StripeRestError,
+  stripeOffers,
   isStripeLiveKey,
   loadLocalStripeCatalog,
   stripeRequest,
@@ -1835,7 +1836,7 @@ export class WebPlatformService {
     await this.store.putJSON(attemptsKey, { count, windowExpiresAt });
   }
 
-  // ── Stripe Web Subscriptions ($0.99/mo & $9.99/yr) ───────────────────────
+  // ── Stripe Web Subscriptions ───────────────────────
 
   private stripeConfig() {
     const secretKey = String(process.env.STRIPE_SECRET_KEY ?? '').trim();
@@ -1848,7 +1849,11 @@ export class WebPlatformService {
       secretKey,
       webhookSecret,
       portalConfigurationId,
-      configured: Boolean(secretKey),
+      catalog,
+      configured: Boolean(secretKey) && stripeOffers.every(offer => {
+        const entry = catalog?.plans?.[offer.id];
+        return entry?.priceId && entry.unitAmount === offer.unitAmountCents && entry.interval === offer.interval && entry.tier === offer.tier;
+      }),
     };
   }
 
@@ -1879,42 +1884,33 @@ export class WebPlatformService {
     return result(200, {
       configured: cfg.configured,
       iosFreeForever: true,
-      plans: {
-        monthly: {
-          id: 'monthly',
-          name: 'Cloud Calendars Advanced — Monthly',
-          priceUsd: 0.99,
-          unitAmountCents: priceCents.monthly,
-          interval: 'month',
-        },
-        yearly: {
-          id: 'yearly',
-          name: 'Cloud Calendars Advanced — Yearly',
-          priceUsd: 9.99,
-          unitAmountCents: priceCents.yearly,
-          interval: 'year',
-          savingsLabel: 'Save 16%',
-        },
-      },
+      plans: Object.fromEntries(stripeOffers.map(offer => [offer.id, {
+        ...offer,
+        name: `Cloud Calendars ${offer.tier} — ${offer.plan === 'monthly' ? 'Monthly' : 'Yearly'}`,
+        priceUsd: offer.unitAmountCents / 100,
+        ...(offer.plan === 'yearly' ? { savingsLabel: 'Save 16%' } : {}),
+      }])),
     });
   }
 
   async createBillingCheckoutSession(principal: any, body: any): Promise<ApiResult> {
     const cfg = this.stripeConfig();
-    if (!cfg.secretKey) {
+    if (!cfg.configured) {
       return result(503, {
         code: 'billing_not_configured',
         error: 'Web billing is being configured. You can unlock Web Studio for free right now with the Cloud Calendars iOS app.',
       });
     }
 
-    const plan: 'monthly' | 'yearly' = body?.plan === 'yearly' ? 'yearly' : 'monthly';
+    const tier = body?.tier === undefined ? 'Advanced' : body.tier;
+    const offer = stripeOffers.find(item => item.tier === tier && item.plan === body?.plan);
+    if (!offer) return result(400, { error: 'Invalid subscription tier or interval.' });
+    const plan = offer.plan;
     const { principalId, calId } = principal;
     const principalDoc = await this.store.getJSON(this.keys.principal(principalId));
     const access = this.computeWebAccess(principalDoc);
 
     if (access.canHostBookings) return result(409,{code:'already_subscribed',error:'Current Plan'});
-    if (body?.plan !== 'monthly' && body?.plan !== 'yearly') return result(400,{error:'Invalid plan.'});
 
     const emails = this.verifiedEmailsForPrincipal(principalDoc);
     const primaryEmail = emails[0] ?? null;
@@ -1937,26 +1933,9 @@ export class WebPlatformService {
       principalId,
       calId,
       plan,
+      tier: offer.tier,
     };
-
-    // Existing Stripe prices remain on existing contracts. New purchases use the displayed amount.
-    const lineItem = {
-          quantity: 1,
-          price_data: {
-            currency: 'usd',
-            unit_amount: priceCents[plan],
-            recurring: { interval: plan === 'yearly' ? 'year' : 'month' },
-            product_data: {
-              name:
-                plan === 'yearly'
-                  ? 'Cloud Calendars Advanced (Yearly)'
-                  : 'Cloud Calendars Advanced (Monthly)',
-              description:
-                'Full Web Calendar, Event & Appointment Scheduling Studio at cloud-calendars.com',
-              metadata: { app: 'cloud_calendars', plan },
-            },
-          },
-        };
+    const lineItem = { price: cfg.catalog.plans[offer.id].priceId, quantity: 1 };
 
     const existingCustomerId = principalDoc?.billing?.stripeCustomerId ?? null;
 
@@ -2147,13 +2126,7 @@ export class WebPlatformService {
         return result(200, { received: true, stale: true });
       }
 
-      const interval = obj?.items?.data?.[0]?.price?.recurring?.interval;
-      const plan: 'monthly' | 'yearly' =
-        obj?.metadata?.plan === 'yearly' || interval === 'year'
-          ? 'yearly'
-          : principalDoc?.billing?.plan === 'yearly' && !interval
-            ? 'yearly'
-            : 'monthly';
+      const { plan, tier } = this.subscriptionSelection(obj, obj.metadata, cfg.catalog);
 
       const status = type === 'customer.subscription.deleted' ? 'canceled' : String(obj.status ?? 'active');
       const periodEndSec = Number(
@@ -2167,6 +2140,7 @@ export class WebPlatformService {
           stripeCustomerId: customerId ?? principalDoc.billing?.stripeCustomerId ?? null,
           stripeSubscriptionId: obj.id ?? principalDoc.billing?.stripeSubscriptionId ?? null,
           plan,
+          tier,
           status,
           cancelAtPeriodEnd: Boolean(obj.cancel_at_period_end),
           currentPeriodEnd:
@@ -2215,6 +2189,15 @@ export class WebPlatformService {
     return result(200, { received: true, ignored: true });
   }
 
+  private subscriptionSelection(subscription: any, metadata: any, catalog: ReturnType<typeof loadLocalStripeCatalog>) {
+    const price = subscription?.items?.data?.[0]?.price;
+    const entry = Object.values(catalog?.plans ?? {}).find(item => item.priceId === price?.id);
+    const plan = entry?.plan ?? (price?.recurring?.interval === 'month' ? 'monthly' :
+      price?.recurring?.interval === 'year' || metadata?.plan === 'yearly' ? 'yearly' : 'monthly');
+    const tier = entry?.tier ?? (metadata?.tier === 'Premium' ? 'Premium' : 'Advanced');
+    return { plan, tier };
+  }
+
   private async activateSubscriptionFromCheckout(session: any): Promise<void> {
     const principalId = String(session?.metadata?.principalId ?? session?.client_reference_id ?? '').trim();
     if (!principalId) return;
@@ -2232,8 +2215,7 @@ export class WebPlatformService {
         ? session.subscription
         : (subObj?.id ?? principalDoc?.billing?.stripeSubscriptionId ?? null);
 
-    const plan: 'monthly' | 'yearly' =
-      session?.metadata?.plan === 'yearly' ? 'yearly' : 'monthly';
+    const { plan, tier } = this.subscriptionSelection(subObj, session.metadata, this.stripeConfig().catalog);
     const periodEndSec = Number(
       subObj?.current_period_end ?? subObj?.items?.data?.[0]?.current_period_end ?? 0,
     );
@@ -2247,6 +2229,7 @@ export class WebPlatformService {
         stripeCustomerId: customerId,
         stripeSubscriptionId: subscriptionId,
         plan,
+        tier,
         status: subObj?.status ? String(subObj.status) : 'active',
         cancelAtPeriodEnd: Boolean(subObj?.cancel_at_period_end),
         currentPeriodEnd:

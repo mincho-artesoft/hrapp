@@ -22,7 +22,8 @@ test('Booking creation opens Advanced, uses Stripe only for Base and recognizes 
           webAccess:{tier:paid?'Advanced':'Base',source:paid?'apple':'none',canHostBookings:paid,pricing:{monthlyUsd:0.99,yearlyUsd:9.99}}}});
         if(url.pathname==='/booking-calendars') return route.fulfill({json:{canHostBookings:paid,calendars:[],appointments:[]}});
         if(url.pathname==='/billing/checkout') {
-          plans.push(route.request().postDataJSON().plan);
+          const {tier,plan} = route.request().postDataJSON();
+          plans.push([tier,plan]);
           return route.fulfill({status:503,json:{error:'test only'}});
         }
         return route.fulfill({json:{calendars:[],events:[]}});
@@ -42,7 +43,11 @@ test('Booking creation opens Advanced, uses Stripe only for Base and recognizes 
       await panel.locator('.plan-card').first().click();
       await buy.click();
       await panel.getByRole('alert').waitFor();
-      assert.deepEqual(plans,['monthly']);
+      await panel.locator('.plan-picker button').last().click();
+      await panel.locator('.plan-card').last().click();
+      await buy.click();
+      await panel.getByRole('alert').waitFor();
+      assert.deepEqual(plans,[['Advanced','monthly'],['Premium','yearly']]);
       paid=true;
       await panel.getByText(labels['Restore Purchases'],{exact:true}).click();
       await panel.locator('.subscription-notice').filter({hasText:'App Store'}).waitFor();
@@ -53,7 +58,7 @@ test('Booking creation opens Advanced, uses Stripe only for Base and recognizes 
   } finally {await browser.close()}
 });
 
-test('Advanced on the public pricing page opens the selected web interval after sign-in',async()=>{
+test('Public pricing links open the selected Stripe tier and interval',async()=>{
   const browser=await chromium.launch(process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {});
   try {
     const page=await browser.newPage({viewport:{width:1280,height:820}});
@@ -68,13 +73,18 @@ test('Advanced on the public pricing page opens the selected web interval after 
     });
     await page.addInitScript(()=>localStorage.setItem('cc_web_session_v1','isolated-test-session'));
     await page.goto(origin+'/');
-    const link=page.locator('#pricing a[href*="subscribe=monthly"]');
-    await link.waitFor({state:'attached'});
-    const url=await link.evaluate(a=>a.href);
-    await page.goto(url);
-    const panel=page.locator('.subscription-content:visible');
-    await panel.waitFor();
-    assert.match(await panel.locator('.plan-card.selected').innerText(),/0\.99/);
-    assert.match(await panel.locator('.plan-card').last().innerText(),/9\.99/);
+    const links = page.locator('#pricing a[href*="subscribe=monthly"]');
+    await links.first().waitFor({state:'attached'});
+    const urls = await links.evaluateAll(anchors => anchors.map(a => a.href));
+    assert.equal(urls.length, 2);
+    for (const url of urls) {
+      const premium = new URL(url).searchParams.get('tier') === 'premium';
+      await page.goto(url);
+      const panel=page.locator('.subscription-content:visible');
+      await panel.waitFor();
+      assert.equal(await panel.locator('.plan-picker .selected').innerText(), premium ? 'Premium' : 'Advanced');
+      assert.match(await panel.locator('.plan-card.selected').innerText(), premium ? /4\.99/ : /0\.99/);
+      assert.match(await panel.locator('.plan-card').last().innerText(), premium ? /49\.99/ : /9\.99/);
+    }
   } finally { await browser.close(); }
 });

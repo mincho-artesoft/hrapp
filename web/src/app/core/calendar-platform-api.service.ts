@@ -1189,12 +1189,14 @@ export class CalendarPlatformApiService {
   async createBillingCheckout(
     plan: 'monthly' | 'yearly',
     returnUrl?: string,
+    tier: 'Advanced' | 'Premium' = 'Advanced',
   ): Promise<{ sessionId: string; url: string; checkoutUrl: string }> {
     return this.request('/billing/checkout', {
       method: 'POST',
       auth: true,
       body: {
         plan,
+        tier,
         returnUrl: returnUrl || (this.isBrowser ? window.location.href : undefined),
       },
     });

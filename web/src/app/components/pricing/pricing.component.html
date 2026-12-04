@@ -78,10 +78,10 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            {{ cta(plan) }} @if (plan.id === 'advanced') { · App Store }
+            {{ cta(plan) }} @if (plan.id !== 'free') { · App Store }
           </a>
-          @if (plan.id === 'advanced') {
-            <a class="btn tier__cta btn--ghost" [href]="webPlan()">{{ cta(plan) }} · Stripe</a>
+          @if (plan.id !== 'free') {
+            <a class="btn tier__cta btn--ghost" [href]="plan.id === 'premium' ? webPlan() + '&tier=premium' : webPlan()">{{ cta(plan) }} · Stripe</a>
           }
         </article>
       }

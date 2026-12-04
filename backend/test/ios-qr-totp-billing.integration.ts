@@ -1,3 +1,7 @@
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { stripeOffers } from '../src/util/stripe-rest';
 import { applyVerifiedTransaction, accountToken, subscriptionAccess } from '../src/booking/subscription-access';
 import { BookingCalendarsController } from '../src/booking/booking-calendars.controller';
 import { randomUUID } from 'node:crypto';
@@ -135,19 +139,32 @@ async function main() {
   await assert.rejects(api.save(member,id,draft),e=>(e as any).status===402);
   const fetchBefore=global.fetch;
   try {
-    for(const [plan,cents,interval] of [['monthly','99','month'],['yearly','999','year']]) {
-      let sent=false;
-      global.fetch=async (_,init)=>{
-        const params=new URLSearchParams(String(init.body));
-        assert.equal(params.get('line_items[0][price_data][unit_amount]'),cents);
-        assert.equal(params.get('line_items[0][price_data][recurring][interval]'),interval);
-        assert.equal(params.get('metadata[principalId]'),starter.principalId);
-        sent=true;
-        return Response.json({id:'cs_mock_'+plan,url:'https://checkout.stripe.com/test'});
+    const offers = (await webSvc.getBillingPlans()).body.plans;
+    assert.deepEqual(Object.values(offers).map((p:any) => p.unitAmountCents), [99,999,499,4999]);
+    for (const offer of stripeOffers) {
+      let sent = false;
+      global.fetch = async (_, init) => {
+        const params = new URLSearchParams(String(init.body));
+        assert.equal(params.get('line_items[0][price]'), 'price_mock_' + offer.id);
+        assert.equal(params.get('metadata[principalId]'), starter.principalId);
+        assert.equal(params.get('subscription_data[metadata][tier]'), offer.tier);
+        sent = true;
+        return Response.json({id:'cs_mock_' + offer.id, url:'https://checkout.stripe.com/test'});
       };
-      assert.equal((await webSvc.createBillingCheckoutSession(starter,{plan})).status,200);
+      const tier = offer.tier === 'Advanced' ? undefined : offer.tier;
+      assert.equal((await webSvc.createBillingCheckoutSession(starter, {plan:offer.plan, tier})).status, 200);
       assert.ok(sent);
+      const event = signStripeWebhook({created:1, type:'customer.subscription.updated', livemode:false,
+        data:{object:{id:'sub_mock', status:'active', metadata:{app:'cloud_calendars', principalId:starter.principalId, tier:'Advanced', plan:'yearly'},
+          items:{data:[{price:{id:'price_mock_' + offer.id}}]}}}}, process.env.STRIPE_WEBHOOK_SECRET!);
+      assert.equal((await webSvc.handleStripeWebhook(event.rawBody, event.sig)).status,200);
+      const doc = await store.getJSON(key);
+      assert.equal(subscriptionAccess(doc).tier, offer.tier);
+      assert.equal(doc.billing.plan, offer.plan);
+      delete doc.billing;
+      await store.putJSON(key, doc);
     }
+    assert.equal((await webSvc.createBillingCheckoutSession(starter, {plan:'yearly', tier:'Base'})).status,400);
   } finally { global.fetch=fetchBefore; }
   const now=Date.now();
   const tx={environment:'Production',bundleId:'Deksan.CalendarASD',productId:'Cloud.Calendars.Advanced.Monthly',
@@ -443,7 +460,16 @@ async function main() {
   console.log('ALL iOS QR, TOTP, Two-Way Personal Cloud Sync & Stripe Billing integration assertions PASSED!');
 }
 
-main().catch((err) => {
+const previousDirectory = process.cwd();
+const fixture = mkdtempSync(join(tmpdir(), 'calendar-billing-test-'));
+mkdirSync(join(fixture, 'data'));
+writeFileSync(join(fixture, 'data/stripe-catalog.json'), JSON.stringify({ livemode:false,
+  plans:Object.fromEntries(stripeOffers.map(offer => [offer.id, { ...offer, unitAmount:offer.unitAmountCents, priceId:'price_mock_' + offer.id }])) }));
+process.chdir(fixture);
+main().finally(() => {
+  process.chdir(previousDirectory);
+  rmSync(fixture, { recursive:true, force:true });
+}).catch((err) => {
   console.error(err);
   process.exit(1);
 });
