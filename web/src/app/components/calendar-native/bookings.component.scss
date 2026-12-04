@@ -10,6 +10,7 @@
   color: var(--cal-text);
   background: var(--cal-bg);
   --form-inset: 20px;
+  --booking-content-width: 780px;
   --inactive-fill: #8f8f8f;
   --inactive-text: white;
 }
@@ -24,7 +25,7 @@
 
 .workspace {
   box-sizing: border-box;
-  max-width: 780px;
+  max-width: var(--booking-content-width);
   margin-inline: auto;
   padding: 0 var(--form-inset) var(--form-inset);
 }
@@ -169,6 +170,14 @@ cc-dialog[open] { display: flex; flex-direction: column; }
   border: 0;
   border-radius: 0;
   box-shadow: none;
+
+  > .native-sheet-header,
+  > .sheet-body {
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: var(--booking-content-width);
+    margin-inline: auto;
+  }
 
   .sheet-body { padding-bottom: max(var(--form-inset), env(safe-area-inset-bottom)); }
 }
