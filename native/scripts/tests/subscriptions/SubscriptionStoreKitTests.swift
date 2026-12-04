@@ -17,6 +17,29 @@ final class SubscriptionStoreKitTests: XCTestCase {
     private let monthlyID = "Cloud.Calendars.Premium.Monthly"
     private let yearlyID = "Cloud.Calendars.Premium.Yearly"
 
+    func testLinkedPlansAllowDebugSelectionWithoutCharging() async throws {
+        let session = try fixture("Baseline")
+        defer { session.clearTransactions() }
+        let regular = SubscriptionManager(startAutomatically: false, debugPremiumEnabled: false)
+        await regular.loadProducts()
+        let product = try XCTUnwrap(regular.products.first { $0.id == monthlyID })
+        XCTAssertTrue(regular.canPurchase(product))
+        for plan in [SubscriptionStatus.advance, .premium] {
+            regular.simulateAccountPlan(plan)
+            XCTAssertTrue(regular.isAccountManaged)
+            XCTAssertFalse(regular.canPurchase(product))
+            await regular.purchase(product)
+            let debug = SubscriptionManager(startAutomatically: false, debugPremiumEnabled: true)
+            debug.simulateAccountPlan(plan)
+            XCTAssertFalse(debug.isAccountManaged)
+            XCTAssertTrue(debug.canPurchase(product))
+            await debug.purchase(product)
+            XCTAssertTrue(debug.isCurrentPlan(product))
+            XCTAssertEqual(debug.accountPlan, plan)
+            XCTAssertTrue(session.allTransactions().isEmpty)
+        }
+    }
+
     func testAdvancedAndPremiumUSPrices() async throws {
         let session = try fixture("Baseline")
         defer { session.clearTransactions() }

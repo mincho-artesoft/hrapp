@@ -31,6 +31,12 @@ class SubscriptionManager: ObservableObject {
     }
 
     @Published private(set) var accountPlan: SubscriptionStatus = .base
+    // A linked plan prevents another charge. Debug plan changes only update debugPlanID.
+    var isAccountManaged: Bool { accountPlan != .base && !isDebugPremiumEnabled }
+
+    #if STOREKIT_TESTS
+    func simulateAccountPlan(_ plan: SubscriptionStatus) { accountPlan = plan }
+    #endif
     private var accountObserver: NSObjectProtocol?
     #if !STOREKIT_TESTS
     private var linkedSession: CloudCalendarsAPI.Session?
@@ -141,7 +147,7 @@ class SubscriptionManager: ObservableObject {
     }
 
     func offer(for product: Product) -> Product.SubscriptionOffer? {
-        guard !isCurrentPlan(product), !scheduledProductIDs.contains(product.id) else { return nil }
+        guard !isAccountManaged, !isCurrentPlan(product), !scheduledProductIDs.contains(product.id) else { return nil }
         return eligibleWinBackOffers[product.id]
             ?? (eligibleIntroOfferIDs.contains(product.id) ? product.subscription?.introductoryOffer : nil)
     }
@@ -156,7 +162,7 @@ class SubscriptionManager: ObservableObject {
     }
 
     func canPurchase(_ product: Product) -> Bool {
-        accountPlan == .base && Self.productIDs.contains(product.id) && !isCurrentPlan(product) && !scheduledProductIDs.contains(product.id)
+        !isAccountManaged && Self.productIDs.contains(product.id) && !isCurrentPlan(product) && !scheduledProductIDs.contains(product.id)
     }
 
     // MARK: - Purchase --------------------------------------------------------

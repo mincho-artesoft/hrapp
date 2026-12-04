@@ -1285,3 +1285,36 @@ test('demo flag opens both booking roles without a session or any booking API re
     }
   } finally { await browser.close(); }
 });
+
+test('mobile booking lists scroll clear of the bottom actions and drawer handle', async () => {
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {});
+  try {
+    for (const [lang, mode, width, height] of [['bg','appointments',375,667], ['ar','availability',1024,768]]) {
+      const page = await browser.newPage({viewport:{width,height}, hasTouch:true});
+      page.setDefaultTimeout(12000);
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        return url.origin === origin ? serveSite(route,url) : route.abort();
+      });
+      await page.goto(origin+'/calendar/bookings/?demo=1&lang='+lang+'&bookingMode='+mode);
+      const panel = page.locator('cc-bookings');
+      const last = panel.locator('.workspace article').last();
+      await last.waitFor();
+      await page.locator('.ios-drawer').waitFor();
+      for (const viewport of [{width,height},{width:height,height:width}]) {
+        await page.setViewportSize(viewport);
+        await panel.evaluate(async el => {
+          await document.fonts.ready;
+          el.scrollTop = el.scrollHeight;
+          await new Promise(requestAnimationFrame);
+        });
+        const list = await panel.boundingBox();
+        const row = await last.boundingBox();
+        const drawer = await page.locator('.ios-drawer').boundingBox();
+        assert.ok(list.y + list.height <= drawer.y - 10, 'scroll viewport ends above the handle');
+        assert.ok(row.y + row.height <= list.y + list.height + 1, 'last row can scroll fully into view');
+      }
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});

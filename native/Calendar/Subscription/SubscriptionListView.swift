@@ -33,21 +33,34 @@ struct SubscriptionListView: View {
                                          offer: manager.offer(for: product), campaignEnd: manager.campaignEnd(for: product)) {
                             withAnimation { selectedProductID = product.id }
                         }
-                        .disabled(!manager.canPurchase(product) || manager.isPurchasing)
+                        .disabled(manager.isPurchasing || (!manager.isAccountManaged && !manager.canPurchase(product)))
                     }
-                    if let product = products.first(where: { $0.id == selectedProductID }) {
-                        purchaseSection(product, quote: manager.quote(for: product))
+                    if !manager.isAccountManaged {
+                        if let product = products.first(where: { $0.id == selectedProductID }) {
+                            purchaseSection(product, quote: manager.quote(for: product))
+                        }
+                        Text("You can change your plan or billing period at any time.")
+                            .font(.caption).foregroundStyle(SubscriptionPalette.secondaryText)
+                            .multilineTextAlignment(.center)
                     }
-                    Text("You can change your plan or billing period at any time.")
-                        .font(.caption).foregroundStyle(SubscriptionPalette.secondaryText)
-                        .multilineTextAlignment(.center)
                 }
             }
         }
     }
 
     @ViewBuilder private var activeStatus: some View {
-        if let product = manager.sortedProducts.first(where: { manager.isCurrentPlan($0) }),
+        if manager.isAccountManaged {
+            HStack {
+                Label("Current Plan", systemImage: "checkmark.seal.fill")
+                Spacer()
+                Text(manager.accountPlan.title)
+            }
+            .font(CalendarTypography.body.bold())
+            .foregroundStyle(SubscriptionPalette.success)
+            .padding(16)
+            .background(SubscriptionPalette.success.opacity(0.12), in: RoundedRectangle(cornerRadius: 20))
+            .accessibilityElement(children: .combine)
+        } else if let product = manager.sortedProducts.first(where: { manager.isCurrentPlan($0) }),
            let expiry = manager.displayedExpirationDate(for: product) {
             HStack(spacing: 10) {
                 Image(systemName: "checkmark.seal.fill")

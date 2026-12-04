@@ -24,18 +24,12 @@ struct SubscriptionView: View {
                 .padding(.horizontal, 18).padding(.vertical, 16)
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 20) {
-                    if manager.accountPlan != .base {
-                        VStack(spacing: 8) {
-                            Text("Current Plan").font(CalendarTypography.body.bold())
-                            Text(manager.accountPlan.title)
-                            SubscriptionFeaturesView(category: selectedCategory)
-                        }
-                    } else if selectedCategory == .base {
+                    if selectedCategory == .base {
                         SubscriptionFeaturesView(category: .base)
                     } else {
                         SubscriptionListView(category: selectedCategory, products: categoryProducts, selectedProductID: $selectedProductID)
+                        linksSection
                     }
-                    if selectedCategory != .base && manager.accountPlan == .base { linksSection }
                 }
                 .foregroundStyle(SubscriptionPalette.text)
                 .frame(maxWidth: 920)
@@ -88,11 +82,13 @@ struct SubscriptionView: View {
 
     private var linksSection: some View {
         VStack(spacing: 12) {
-            SubscriptionActionButton(title: "Redeem Offer Code", icon: "giftcard", tint: SubscriptionPalette.pro, prominent: true) {
-                isRedeemingCode = true
+            if !manager.isAccountManaged {
+                SubscriptionActionButton(title: "Redeem Offer Code", icon: "giftcard", tint: SubscriptionPalette.pro, prominent: true) {
+                    isRedeemingCode = true
+                }
+                .disabled(manager.isPurchasing || manager.isRestoring)
+                .accessibilityIdentifier("subscription.redeemCode")
             }
-            .disabled(manager.isPurchasing || manager.isRestoring)
-            .accessibilityIdentifier("subscription.redeemCode")
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 10) {
                     footerLink("Manage Subscription", icon: "creditcard") {

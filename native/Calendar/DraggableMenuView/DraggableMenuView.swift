@@ -13,7 +13,6 @@ struct DraggableMenuView<
     private let fixedBottomBarHeight = CalendarScrollLayout.bottomBarHeight
     private let handleHeight = CalendarScrollLayout.handleHeight
     private let collapsedPeekExtra = CalendarScrollLayout.collapsedPeekExtra
-    private var topGapWhenExpanded: CGFloat = CalendarMenuViewport.initialHeight * 0.2
 
     @Binding var adaptiveBackgroundOpacity: CGFloat
     let backgroundOverride: Color?
@@ -45,7 +44,6 @@ struct DraggableMenuView<
     let verticalScrollContent: VerticalContent
 
     // MARK: — Internal state for dragging
-    @State private var currentOffsetY: CGFloat
     @GestureState private var dragGestureTranslationY: CGFloat = 0
 
     // MARK: — Init
@@ -68,17 +66,6 @@ struct DraggableMenuView<
         self.bottomBar = bottomBar
         self.horizontalScrollContent = horizontalContent()
         self.verticalScrollContent = verticalContent()
-
-        // Compute initial offsets
-        let fullOffset = CalendarMenuViewport.initialHeight * 0.2
-        let clippingHeight = CalendarMenuViewport.initialHeight - fixedBottomBarHeight
-        let collapsedOffset = max(fullOffset, clippingHeight - handleHeight + collapsedPeekExtra)
-
-        _currentOffsetY = State(
-            initialValue: menuState.wrappedValue == .full
-                ? fullOffset
-                : collapsedOffset
-        )
     }
 
     // MARK: — View body
@@ -88,18 +75,17 @@ struct DraggableMenuView<
             let screenWidth  = geometry.size.width
             let bottomSafe   = geometry.safeAreaInsets.bottom
 
-            // calculate snap positions
-            let fullOffsetY     = CalendarSafeAreaLayout.preservesHorizontalInsets
-                ? screenHeight * 0.2
-                : topGapWhenExpanded
-            let clippingHeight  = screenHeight - fixedBottomBarHeight
+            // Use the actual space below any notice, including after window resizing.
+            let fullOffsetY = screenHeight * 0.2
+            let clippingHeight = max(0, screenHeight - fixedBottomBarHeight)
             let collapsedOffsetY = max(
                 fullOffsetY,
                 clippingHeight - handleHeight + collapsedPeekExtra
             )
 
             // current drag position
-            let dragY      = currentOffsetY + dragGestureTranslationY
+            let restingY = menuState == .full ? fullOffsetY : collapsedOffsetY
+            let dragY = restingY + dragGestureTranslationY
             let effectiveY = max(fullOffsetY, min(collapsedOffsetY, dragY))
 
             ZStack(alignment: .bottom) {
@@ -108,30 +94,20 @@ struct DraggableMenuView<
                     Color.black.opacity(0.001)
                         .ignoresSafeArea()
                         .onTapGesture {
-//                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                                menuState = .collapsed
-                                onStateChange(.collapsed)
-                                currentOffsetY = collapsedOffsetY
-//                            }
+                            menuState = .collapsed
+                            onStateChange(.collapsed)
                         }
                 }
 
                 // 2. The draggable menu
                 VStack(spacing: 0) {
-                    // Duo's active display can be taller than UIScreen.main.
-                    // Keep the drawer anchored to this window after unfolding
-                    // or rotating, without changing other devices' layout.
-                    let contentHeight = CalendarSafeAreaLayout.preservesHorizontalInsets
-                        ? clippingHeight
-                        : CalendarMenuViewport.initialHeight - fixedBottomBarHeight
-
                     // 2.1 The sliding content
                     slidingContentView(fullOffsetY: fullOffsetY,
                                        collapsedOffsetY: collapsedOffsetY)
                         .background(menuBackground)
                         .cornerRadius(0, antialiased: true)
                         .offset(y: effectiveY)
-                        .frame(width: screenWidth, height: contentHeight)
+                        .frame(width: screenWidth, height: clippingHeight, alignment: .top)
                         .clipped()
 
                     // 2.2 The bottom bar
@@ -141,24 +117,6 @@ struct DraggableMenuView<
                 }
                 .frame(width: screenWidth)
                 .edgesIgnoringSafeArea([.top, .bottom])
-//                .animation(.spring(response: 0.3, dampingFraction: 0.8), value: effectiveY)
-            }
-            .onAppear {
-                if CalendarSafeAreaLayout.preservesHorizontalInsets {
-                    currentOffsetY = menuState == .full ? fullOffsetY : collapsedOffsetY
-                }
-            }
-            .onChange(of: screenHeight) { _, _ in
-                if CalendarSafeAreaLayout.preservesHorizontalInsets {
-                    currentOffsetY = menuState == .full ? fullOffsetY : collapsedOffsetY
-                }
-            }
-            .onChange(of: menuState) { _, newState in
-//                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                    currentOffsetY = (newState == .full)
-                        ? fullOffsetY
-                        : collapsedOffsetY
-//                }
             }
         }
         .edgesIgnoringSafeArea(CalendarSafeAreaLayout.ignoredEdges(.all))
@@ -188,7 +146,7 @@ struct DraggableMenuView<
                 horizontalScrollContent
                     .frame(maxWidth: .infinity)
                 verticalScrollContent
-                    .padding(.bottom, fixedBottomBarHeight + handleHeight + 40)
+                    .padding(.bottom, fullOffsetY + 12)
             }
         }
     }
@@ -215,12 +173,11 @@ struct DraggableMenuView<
             }
             .onEnded { value in
                 let snapPoints = [collapsedOffset, fullOffset]
-                let predicted = currentOffsetY + value.predictedEndTranslation.height
+                let restingY = menuState == .full ? fullOffset : collapsedOffset
+                let predicted = restingY + value.predictedEndTranslation.height
                 let closest = snapPoints.min(by: {
                     abs($0 - predicted) < abs($1 - predicted)
                 }) ?? collapsedOffset
-
-                currentOffsetY = max(fullOffset, min(collapsedOffset, closest))
 
                 let newState: MenuState =
                     abs(closest - fullOffset) < 1 ? .full : .collapsed
@@ -232,14 +189,4 @@ struct DraggableMenuView<
             }
     }
 
-}
-
-private enum CalendarMenuViewport {
-    static var initialHeight: CGFloat {
-        #if os(macOS)
-        800 // Replaced by the owning window's geometry on appearance.
-        #else
-        UIScreen.main.bounds.height
-        #endif
-    }
 }

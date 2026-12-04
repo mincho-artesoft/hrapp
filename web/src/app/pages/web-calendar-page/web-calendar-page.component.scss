@@ -2649,9 +2649,14 @@ cc-calendar-menu {
 .cal-main:has(cc-week-strip) .tl-day-hdr__top{display:none;}
 .no-sidebar .cal-shell.shell{grid-template-columns:minmax(0,1fr);}
 .no-sidebar .cal-side{display:none;}
-.ios-layout .cal-shell{padding-bottom:78px;}
-.ios-layout:not(.no-sidebar) .cal-shell {
-  padding-bottom: calc(86px + env(safe-area-inset-bottom));
+// Size the shared viewport above the fixed controls for every scrollable pane.
+.ios-layout {
+  --actions-height: calc(60px + env(safe-area-inset-bottom, 0px));
+  --drawer-handle-height: 26px;
+}
+.ios-layout.has-bottom-actions .cal-shell {
+  box-sizing: border-box;
+  padding-bottom: calc(var(--actions-height) + var(--drawer-handle-height) + 12px);
 }
 .ios-layout .desktop-add,.ios-layout .desktop-menu{display:none;}
 .ios-layout .cal-toolbar__left{flex:1;min-width:0;}
@@ -2660,7 +2665,7 @@ cc-calendar-menu {
 .ios-layout .cal-toolbar__right{gap:9px;}
 .ios-layout .toolbar-icon{width:36px;height:36px;}
 .ios-layout .cal-toolbar{padding:8px 16px;}
-.ios-bottom-bar{position:fixed;left:0;right:0;bottom:0;height:calc(60px + env(safe-area-inset-bottom));padding:0 16px env(safe-area-inset-bottom);z-index:90;background:var(--cal-panel);display:flex;align-items:center;justify-content:space-around;}
+.ios-bottom-bar{position:fixed;left:0;right:0;bottom:0;height:var(--actions-height);padding:0 16px env(safe-area-inset-bottom);z-index:90;background:var(--cal-panel);display:flex;align-items:center;justify-content:space-around;}
 .ios-bottom-bar button {
   flex: 1;
   min-width: 0;
@@ -2678,9 +2683,9 @@ cc-calendar-menu {
   cursor: pointer;
 }
 .ios-bottom-bar cc-symbol { width: 22px; height: 22px; color: var(--cal-blue); }
-.ios-drawer{position:fixed;bottom:calc(60px + env(safe-area-inset-bottom));left:0;right:0;z-index:100;height:26px;background:var(--cal-panel);transition:height .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;}
+.ios-drawer{position:fixed;bottom:var(--actions-height);left:0;right:0;z-index:100;height:var(--drawer-handle-height);background:var(--cal-panel);transition:height .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;}
 .ios-drawer.expanded{height:calc(80dvh - 60px - env(safe-area-inset-bottom));}
-.drawer-handle{height:26px;min-height:26px;width:100%;border:0;background:none;display:grid;place-items:center;cursor:grab;touch-action:none;}
+.drawer-handle{height:var(--drawer-handle-height);min-height:var(--drawer-handle-height);width:100%;border:0;background:none;display:grid;place-items:center;cursor:grab;touch-action:none;}
 .drawer-handle span{width:60px;height:6px;border-radius:3px;background:#8e8e9399;}
 .drawer-content{display:none;min-height:0;flex:1;}
 .ios-drawer.expanded .drawer-content{display:flex;}

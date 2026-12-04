@@ -96,6 +96,9 @@ struct RootView: View {
             if screen == "calendars" {
                 _selectedTabDraggableMenuView = State(initialValue: 0)
                 _menuState = State(initialValue: .full)
+            } else if screen == "subscriptions" {
+                _selectedTabDraggableMenuView = State(initialValue: 2)
+                _menuState = State(initialValue: .full)
             } else if screen == "apps" {
                 _selectedTabDraggableMenuView = State(initialValue: 3)
                 _menuState = State(initialValue: .full)
