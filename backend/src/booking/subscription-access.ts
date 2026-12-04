@@ -5,18 +5,20 @@ import { Environment, SignedDataVerifier, JWSTransactionDecodedPayload } from '@
 import { HttpException } from '@nestjs/common';
 import { StoreService } from '../store/store.service';
 
-export const priceCents = {monthly:99, yearly:999} as const;
 export function subscriptionAccess(doc:any, now=Date.now()) {
   const stripe=doc?.billing, apple=doc?.appleSubscription;
   const pro=doc?.bookingPro===true;
   const appleActive=!!apple && !apple.revoked && apple.expiresDate>now && product.test(apple.productId);
   const stripeActive=['active','trialing'].includes(stripe?.status) &&
     (!stripe.currentPeriodEnd || Date.parse(stripe.currentPeriodEnd)>now);
-  const source=pro?'pro':appleActive?'apple':stripeActive?'stripe':'none';
-  const tier=pro || (appleActive && apple.productId.includes('.Premium.'))?'Premium':stripeActive || appleActive?'Advanced':'Base';
+  const applePremium = appleActive && apple.productId.includes('.Premium.');
+  const stripePremium = stripeActive && stripe.tier === 'Premium';
+  const source = pro ? 'pro' : applePremium ? 'apple' : stripePremium ? 'stripe' :
+    appleActive ? 'apple' : stripeActive ? 'stripe' : 'none';
+  const tier = pro || applePremium || stripePremium ? 'Premium' : source === 'none' ? 'Base' : 'Advanced';
   return {canHostBookings:source!=='none',tier,source,
-    interval:pro?null:appleActive?(apple.productId.endsWith('.Yearly')?'yearly':'monthly'):stripeActive?stripe.plan:null,
-    expiresAt:pro?null:appleActive?new Date(apple.expiresDate).toISOString():stripeActive?stripe.currentPeriodEnd:null};
+    interval:source==='apple'?(apple.productId.endsWith('.Yearly')?'yearly':'monthly'):source==='stripe'?stripe.plan:null,
+    expiresAt:source==='apple'?new Date(apple.expiresDate).toISOString():source==='stripe'?stripe.currentPeriodEnd:null};
 }
 
 export async function hostAccess(store:StoreService, id:string) {

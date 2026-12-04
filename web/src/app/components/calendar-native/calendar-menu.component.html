@@ -558,7 +558,7 @@
           }
         </div>
 
-        @if (!accessInfo?.canHostBookings && category() === "Advanced") {
+        @if (!accessInfo?.canHostBookings && category() !== "Base") {
           @for (plan of ["monthly", "yearly"]; track plan) {
             <button type="button" class="plan-card" [class.selected]="duration() === plan"
               [attr.aria-pressed]="duration() === plan" [disabled]="billingBusy()" (click)="duration.set(plan)">
@@ -583,7 +583,7 @@
               {{ (duration() === "yearly" ? "Yearly" : "Monthly") | nativeText }} · {{ "Auto-renews. Cancel anytime." | nativeText }}
             </p>
           </div>
-        } @else if (category() === "Premium" && accessInfo?.tier !== "Premium") {
+        } @else if (category() === "Premium" && accessInfo?.source === "apple" && accessInfo?.tier !== "Premium") {
           <p class="renewal-caption">{{ "Monthly" | nativeText }} {{ price(false) }} · {{ "Yearly" | nativeText }} {{ price(true) }}</p>
           <a class="action primary" href="https://apps.apple.com/app/id6744690319" target="_blank" rel="noopener">App Store</a>
         }

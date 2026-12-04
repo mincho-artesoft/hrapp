@@ -142,13 +142,20 @@ export function verifyStripeWebhookEvent(params: {
   }
 }
 
+export type BillingTier = 'Advanced' | 'Premium';
+export type BillingCycle = 'monthly' | 'yearly';
+
+export const stripeOffers = [
+  { id: 'monthly', tier: 'Advanced', plan: 'monthly', interval: 'month', unitAmountCents: 99 },
+  { id: 'yearly', tier: 'Advanced', plan: 'yearly', interval: 'year', unitAmountCents: 999 },
+  { id: 'premium_monthly', tier: 'Premium', plan: 'monthly', interval: 'month', unitAmountCents: 499 },
+  { id: 'premium_yearly', tier: 'Premium', plan: 'yearly', interval: 'year', unitAmountCents: 4999 },
+] as const;
+
 export interface LocalStripeCatalog {
-  livemode?: boolean;
+  livemode: boolean;
   portalConfigurationId?: string;
-  plans?: {
-    monthly?: { priceId?: string; productId?: string; unitAmount?: number };
-    yearly?: { priceId?: string; productId?: string; unitAmount?: number };
-  };
+  plans: Record<string, { priceId: string; tier: BillingTier; plan: BillingCycle; interval: string; unitAmount: number }>;
 }
 
 export function loadLocalStripeEnv(): void {
