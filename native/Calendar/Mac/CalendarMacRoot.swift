@@ -9,7 +9,9 @@ struct CalendarMacRoot: View {
     @State private var selectedDate = Date()
     @State private var displayedMonth = Date()
     @State private var displayedYear = Calendar.current.component(.year, from: Date())
-    @AppStorage("selectedTabRoot") private var selectedTab = 0
+    // Restore once per window. Launch arguments and preference refreshes
+    // must not override the user's next navigation action.
+    @State private var selectedTab = UserDefaults.standard.integer(forKey: "selectedTabRoot")
     @State private var bookingTimelineID: String?
     @State private var addingBookingSlot = false
     @State private var bookingOffer: BookingOffer?
@@ -21,7 +23,7 @@ struct CalendarMacRoot: View {
     @State private var searching = false
     @State private var sidebarMonth = Date()
     @State private var listScrollRequest: CalendarListScrollRequest?
-    @AppStorage("MacSelectedMenuSection") private var menuSection = 0
+    @State private var menuSection = UserDefaults.standard.integer(forKey: "MacSelectedMenuSection")
     @State private var editorTarget: MacTabletEventEditorTarget?
     @State private var calendarEditorTarget: MacCalendarEditorTarget?
     @State private var invitation: MacEmailInvitation?
@@ -124,12 +126,20 @@ struct CalendarMacRoot: View {
         .appDialog(Text("Calendar"), isPresented: Binding(get: { store.errorMessage != nil || store.backend.error != nil }, set: { if !$0 { store.errorMessage = nil; store.backend.error = nil } })) {
             DialogAction("OK") { store.errorMessage = nil; store.backend.error = nil }
         } message: { Text(store.errorMessage ?? store.backend.error ?? "") }
-        .onReceive(NotificationCenter.default.publisher(for: .notificationDraggableMenuViewSub)) { _ in
-            accountOpen = false; selectedTab = 7; menuSection = 2
-        }
+        .modifier(SubscriptionRequirement {
+            accountOpen = false
+            viewMenuIsOpen = false
+            rangePickerIsOpen = false
+            selectedTab = 7
+            menuSection = 2
+        })
         .onReceive(store.$events) { _ in MacCalendarReminderScheduler.shared.refresh(store: store) }
         .onChange(of: eventNotifications) { _, enabled in MacCalendarReminderScheduler.shared.refresh(store: store, requestPermission: enabled) }
-        .onChange(of: selectedTab) { oldTab, _ in
+        .onChange(of: menuSection) { _, section in
+            UserDefaults.standard.set(section, forKey: "MacSelectedMenuSection")
+        }
+        .onChange(of: selectedTab) { oldTab, newTab in
+            UserDefaults.standard.set(newTab, forKey: "selectedTabRoot")
             bookingOffer = nil
             bookingTimelineID = nil
             if MacCalendarMode(rawValue: oldTab)?.canReturnFromMenu == true { lastCalendarTab = oldTab }

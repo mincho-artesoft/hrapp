@@ -684,19 +684,7 @@ final class CloudAccountManager: NSObject, ObservableObject {
 
     func requestMicrosoftSubscription() {
         clearError(for: "microsoft")
-        let payload: [String: Any] = ["subscriptionStatusRaw": "Premium"]
-        NotificationCenter.default.post(
-            name: .notificationDraggableMenuViewSub,
-            object: nil,
-            userInfo: payload
-        )
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            NotificationCenter.default.post(
-                name: .notificationDraggableMenuViewSub,
-                object: nil,
-                userInfo: payload
-            )
-        }
+        SubscriptionCategory.premium.requestAccess()
     }
 
     func signOut() {

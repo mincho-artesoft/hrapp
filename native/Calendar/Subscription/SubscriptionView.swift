@@ -6,15 +6,48 @@ import SafariServices
 import AppKit
 #endif
 
+private extension EnvironmentValues {
+    @Entry var requiredSubscription: SubscriptionCategory? = nil
+}
+
+// The root survives the menu switch. Keep the alert and the requested tier in
+// the same window, even when the subscriptions page has not been mounted yet.
+struct SubscriptionRequirement: ViewModifier {
+    let openPlans: () -> Void
+    @State private var required: SubscriptionCategory?
+    @ObservedObject private var preferences = AppPreferences.shared
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.requiredSubscription, required)
+            .accessibilityHidden(required != nil)
+            .disabled(required != nil)
+            .overlay {
+                if let required {
+                    let message = localizedFormat(NSLocalizedString("You need an active %@ plan to access this section.", comment: ""), required.title)
+                    DialogLayer(dialog: AppDialog(title: Text("Plan Required"), message: Text(verbatim: message)) {
+                        DialogAction("OK", role: .cancel) {}
+                    }) { _ in self.required = nil }
+                    .id(preferences.languageIdentifier)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .notificationDraggableMenuViewSub)) { notification in
+                guard let raw = notification.userInfo?["subscriptionStatusRaw"] as? String,
+                      let category = SubscriptionCategory(rawValue: raw), category != .base else { return }
+                required = category
+                openPlans()
+            }
+    }
+}
+
 struct SubscriptionView: View {
+    @Environment(\.requiredSubscription) private var required
     @ObservedObject private var manager = SubscriptionManager.shared
     @State private var selectedCategory: SubscriptionCategory = .advance
     @State private var selectedProductID: String?
     @State private var hasInitializedCategory = false
     @State private var isRedeemingCode = false
     @State private var presentedURL: URL?
-    @State private var showPlanAlert = false
-    @State private var alertMessage = ""
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -49,7 +82,7 @@ struct SubscriptionView: View {
         .task {
             if !hasInitializedCategory {
                 hasInitializedCategory = true
-                selectedCategory = manager.subscriptionStatus == .premium ? .premium : .advance
+                selectedCategory = required ?? (manager.subscriptionStatus == .premium ? .premium : .advance)
             }
             setupDefaultSelection()
             await manager.loadProducts()
@@ -63,14 +96,9 @@ struct SubscriptionView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await manager.loadProducts(); await manager.updatePurchasedStatus() } }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .notificationDraggableMenuViewSub)) { notification in
-            guard let raw = notification.userInfo?["subscriptionStatusRaw"] as? String,
-                  let category = SubscriptionCategory(rawValue: raw), category != .base else { return }
-            selectedCategory = category
-            alertMessage = localizedFormat(NSLocalizedString("You need an active %@ plan to access this section.", comment: ""), category.title)
-            showPlanAlert = true
+        .onChange(of: required) { _, category in
+            if let category { selectedCategory = category }
         }
-        .appDialog(Text("Plan Required"), isPresented: $showPlanAlert) { DialogAction("OK", role: .cancel) {} } message: { Text(alertMessage) }
         .appDialog(Text("Subscriptions"), isPresented: Binding(get: { manager.restorationAlertMessage != nil },
                                                      set: { if !$0 { manager.restorationAlertMessage = nil } })) {
             DialogAction("OK", role: .cancel) { manager.restorationAlertMessage = nil }

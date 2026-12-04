@@ -337,6 +337,8 @@ struct BookingEmailLink: Identifiable {
 private final class BookingStore: ObservableObject {
     static let shared = BookingStore()
     @Published var emailLink: BookingEmailLink?
+    // Cached calendars are for display only, never proof of a current subscription.
+    @Published private(set) var verifiedHostAccess: Bool?
     @Published private var confirmed = BookingData()
     @Published private var freePreviews: [String: HostedBookingCalendar] = [:]
     private var freeWrites: [String: Task<Void, Error>] = [:]
@@ -368,6 +370,7 @@ private final class BookingStore: ObservableObject {
             freeWrites.removeAll()
             freePreviews.removeAll()
             pendingMoves.removeAll()
+            verifiedHostAccess = nil
             confirmed = BookingData()
             loaded = false
             error = nil
@@ -390,6 +393,8 @@ private final class BookingStore: ObservableObject {
                     updated.calendars[index] = newer
                 }
             }
+            let allowed = updated.canHostBookings == true
+            if verifiedHostAccess != allowed { verifiedHostAccess = allowed }
             if updated != confirmed {
                 if !BookingDemo.enabled, let encoded = try? JSONEncoder().encode(updated) {
                     UserDefaults.standard.set(encoded, forKey: cacheKey(for: session))
@@ -575,6 +580,25 @@ struct BookingChangeNotice: View {
     }
 }
 
+@MainActor
+enum BookingHostAccess {
+    static var allowed: Bool? {
+        if BookingDemo.enabled { return true }
+        let plans = SubscriptionManager.shared
+        if plans.hasActiveSubscription { return true }
+        guard CloudAccountManager.shared.isSignedIn, let session = CalendarFeedSession.existing else {
+            return plans.hasCheckedEntitlements ? false : nil
+        }
+        let store = BookingStore.shared
+        guard store.belongs(to: session) else { return nil }
+        return store.verifiedHostAccess
+    }
+
+    static func showSubscriptions() {
+        SubscriptionCategory.advance.requestAccess()
+    }
+}
+
 struct BookingHeaderAction: View {
     let mode: BookingViewMode
     let openOffer: (BookingOffer) -> Void
@@ -583,16 +607,16 @@ struct BookingHeaderAction: View {
     @State private var selectedOffer: BookingOffer?
     @State private var newCalendar: HostedBookingCalendar?
     @ObservedObject private var bookingStore = BookingStore.shared
-    @State private var showPlans = false
+    @ObservedObject private var plans = SubscriptionManager.shared
 
     var body: some View {
-        if account.isSignedIn, let session = CalendarFeedSession.existing {
+        if account.isSignedIn, let session = CalendarFeedSession.existing,
+           mode == .appointments || BookingHostAccess.allowed == true {
             let title: LocalizedStringKey = mode == .appointments ? "Open booking calendar" : "Create booking calendar"
             Button {
                 if mode == .appointments { lookup = BookingDirectoryState(session: session) }
-                else if !BookingDemo.enabled && bookingStore.data.canHostBookings == false {
-                    showPlans = true
-                } else { newCalendar = HostedBookingCalendar() }
+                else if BookingHostAccess.allowed == true { newCalendar = HostedBookingCalendar() }
+                else { BookingHostAccess.showSubscriptions() }
             } label: {
                 Label(title, systemImage: mode == .appointments ? "magnifyingglass" : "calendar.badge.plus")
                     .foregroundStyle(Color.appBlue)
@@ -630,22 +654,6 @@ struct BookingHeaderAction: View {
                     lookup = nil
                 }
             }
-            .appSheet(isPresented: $showPlans, onDismiss: {
-                Task { await bookingStore.refresh() }
-            }) {
-                VStack(spacing: 0) {
-                    HStack {
-                        Button("Close") { showPlans = false }
-                        Spacer()
-                        Text("Booking calendars").bold()
-                        Spacer()
-                    }.padding()
-                    SubscriptionView()
-                }
-                #if os(macOS)
-                .frame(minWidth: 480, minHeight: 540)
-                #endif
-            }
             .appSheet(item: $newCalendar) { BookingCalendarEditor(calendar: $0) }
         }
     }
@@ -669,7 +677,37 @@ struct BookingsContent: View {
     @Binding var addingSlot: Bool
     @ObservedObject private var manager = CloudAccountManager.shared
 
+    @ObservedObject private var store = BookingStore.shared
+    @ObservedObject private var plans = SubscriptionManager.shared
+    @AppStorage(BookingViewMode.preferenceKey) private var savedMode: BookingViewMode = .appointments
+
     var body: some View {
+        // Also guard restored tabs, shared links, account changes and plan expiry.
+        if mode == .availability && BookingHostAccess.allowed != true {
+            if BookingHostAccess.allowed == false {
+                Color.clear.onAppear {
+                    timelineID = nil
+                    addingSlot = false
+                    store.emailLink = nil
+                    savedMode = .appointments
+                    BookingHostAccess.showSubscriptions()
+                }
+            } else if let error = store.error, let session = CalendarFeedSession.existing, store.belongs(to: session) {
+                VStack {
+                    Text(verbatim: error)
+                    Button("Try Again") { Task { await store.refresh() } }
+                }
+            } else {
+                ProgressView().task {
+                    if manager.isSignedIn { await store.refresh() }
+                }
+            }
+        } else {
+            workspace
+        }
+    }
+
+    @ViewBuilder private var workspace: some View {
         if manager.isSignedIn, let session = CalendarFeedSession.existing {
             SignedInBookingsContent(mode: mode, session: session, timelineID: $timelineID, addingSlot: $addingSlot)
                 .id(session.calendarId)

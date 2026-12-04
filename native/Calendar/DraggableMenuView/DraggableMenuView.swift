@@ -87,6 +87,7 @@ struct DraggableMenuView<
             let restingY = menuState == .full ? fullOffsetY : collapsedOffsetY
             let dragY = restingY + dragGestureTranslationY
             let effectiveY = max(fullOffsetY, min(collapsedOffsetY, dragY))
+            let drawerHeight = max(0, clippingHeight - fullOffsetY)
 
             ZStack(alignment: .bottom) {
                 // 1. Transparent overlay to catch taps and collapse
@@ -101,14 +102,16 @@ struct DraggableMenuView<
 
                 // 2. The draggable menu
                 VStack(spacing: 0) {
-                    // 2.1 The sliding content
+                    // Keep the drawer in the space above the bar. Clipping alone
+                    // does not stop offscreen SwiftUI buttons from receiving taps.
                     slidingContentView(fullOffsetY: fullOffsetY,
                                        collapsedOffsetY: collapsedOffsetY)
+                        .frame(width: screenWidth, height: drawerHeight, alignment: .top)
                         .background(menuBackground)
-                        .cornerRadius(0, antialiased: true)
-                        .offset(y: effectiveY)
-                        .frame(width: screenWidth, height: clippingHeight, alignment: .top)
+                        .offset(y: effectiveY - fullOffsetY)
+                        .frame(height: drawerHeight, alignment: .top)
                         .clipped()
+                        .frame(height: clippingHeight, alignment: .bottom)
 
                     // 2.2 The bottom bar
                     bottomBarView(bottomSafeArea: bottomSafe)
@@ -134,7 +137,7 @@ struct DraggableMenuView<
             RoundedRectangle(cornerRadius: 3)
                 .fill(Color.gray.opacity(0.6))
                 .frame(width: 60, height: 6)
-                .padding(.vertical, (handleHeight - 6) / 2)
+                .frame(maxWidth: .infinity, minHeight: handleHeight, maxHeight: handleHeight)
                 .contentShape(Rectangle())
                 .gesture(
                     dragGesture(fullOffset: fullOffsetY,
@@ -146,8 +149,10 @@ struct DraggableMenuView<
                 horizontalScrollContent
                     .frame(maxWidth: .infinity)
                 verticalScrollContent
-                    .padding(.bottom, fullOffsetY + 12)
+                    .padding(.bottom, 12)
             }
+            .allowsHitTesting(menuState == .full && dragGestureTranslationY == 0)
+            .accessibilityHidden(menuState != .full)
         }
     }
 

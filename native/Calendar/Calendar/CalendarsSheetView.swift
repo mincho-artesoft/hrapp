@@ -681,19 +681,7 @@ struct CalendarsSheetView: View {
         Section {
             Button(action: {
                 if subscriptionManager.subscriptionStatus == .base  || subscriptionManager.subscriptionStatus == .advance {
-                    let payload: [String: Any] = ["subscriptionStatusRaw": "Premium"]
-                    NotificationCenter.default.post(
-                        name: .notificationDraggableMenuViewSub,
-                        object: nil,
-                        userInfo: payload
-                    )
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                        NotificationCenter.default.post(
-                            name: .notificationDraggableMenuViewSub,
-                            object: nil,
-                            userInfo: payload
-                        )
-                    }
+                    SubscriptionCategory.premium.requestAccess()
                 } else {
                     viewModel.signInWithMicrosoft()
                 }

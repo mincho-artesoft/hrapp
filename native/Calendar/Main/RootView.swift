@@ -161,19 +161,6 @@ struct RootView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity) // Make sure the VStack fills the GeometryReader
                     .overlay(alignment: .bottom) {
-                        if menuState == .full && showsDraggableMenu {
-                             Color.black.opacity(0.001)
-                                 .ignoresSafeArea()
-                                 .contentShape(Rectangle())
-                                 .onTapGesture {
-                                     withAnimation(.spring()) { // Keep spring for user-initiated tap
-                                         menuState = .collapsed
-                                     }
-                                 }
-                                 .transition(.opacity) // Animate the overlay itself
-                                 .zIndex(0)
-                         }
-                        
                         // Keep the drawer's identity alive during size changes.
                         // Removing it also destroys the account/calendar sheet
                         // presenting an external Google sign-in controller.
@@ -184,8 +171,7 @@ struct RootView: View {
                                 backgroundOverride: weatherDraggableMenuBackground,
                                 backgroundDimmingOpacity: selectedTab == 6 ? 0.35 : 0,
                                 bottomBar: {
-                                    HStack{ // Content for bottomBar
-                                        Spacer()
+                                    HStack(spacing: 0) {
                                         bottomBarButton(title: "Today", image: "calendar.badge.checkmark", action: {
                                             let today = Calendar.current.startOfDay(for: Self.calendarReferenceDate)
                                             pinnedFromDateSingle = today
@@ -195,7 +181,6 @@ struct RootView: View {
                                             UserDefaults.standard.set(selectedTab, forKey: "selectedTabRoot")
                                             menuState = .collapsed
                                         })
-                                        Spacer()
                                         bottomBarButton(title: "Add", image: "calendar.badge.plus", action: {
                                             menuState = .collapsed
                                             if selectedTab == CalendarHeaderMode.bookings.rawValue, bookingTimelineID != nil {
@@ -205,7 +190,6 @@ struct RootView: View {
                                                 ReviewManager.eventCreated()
                                             }
                                         })
-                                        Spacer()
                                         if liveActivityManager.isSupported {
                                             bottomBarButton(
                                                 title: liveActivityManager.isRunning ? "Stop" : "Live",
@@ -215,7 +199,6 @@ struct RootView: View {
                                                     menuState = .collapsed
                                                 }
                                             )
-                                            Spacer()
                                         }
                                         bottomBarButton(title: "Weather", image: "cloud.sun.fill", action: {
                                             oldSelectedTab = selectedTab
@@ -223,9 +206,7 @@ struct RootView: View {
                                             UserDefaults.standard.set(selectedTab, forKey: "selectedTabRoot")
                                             menuState = .collapsed
                                         })
-                                        Spacer()
                                     }
-                                    .padding(.top, -20) // Original padding
                                 },
                                 horizontalContent: {
                                     DraggableMenuSectionPicker(
@@ -350,13 +331,10 @@ struct RootView: View {
             }
         }
         #endif
-        .onReceive(NotificationCenter.default.publisher(
-            for: .notificationDraggableMenuViewSub)) { notification in
-                if notification.userInfo != nil{
-                        menuState = .full
-                        selectedTabDraggableMenuView = 2
-                }
-            }
+        .modifier(SubscriptionRequirement {
+            menuState = .full
+            selectedTabDraggableMenuView = 2
+        })
         .onReceive(NotificationCenter.default.publisher(
             for: .openEventNotificationDay)) { notification in
                 openDayFromEventNotification(notification)
@@ -636,8 +614,10 @@ struct RootView: View {
                     .adaptiveSingleLine(minimumScale: 0.75)
                     .frame(maxWidth: .infinity)
             }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity)
+        .buttonStyle(.plain)
     }
 
     /// Brightness ceiling for the drawer tint over the weather scene, applied

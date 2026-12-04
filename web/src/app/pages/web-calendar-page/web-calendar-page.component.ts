@@ -300,14 +300,20 @@ export class WebCalendarPageComponent
   readonly bookingPanel = viewChild(BookingsComponent);
   readonly bookingStore = inject(BookingWorkspace);
   readonly calendarMenu = viewChild(CalendarMenuComponent);
-  createBookingCalendar() {
-    if (this.bookingStore.demo || this.bookingStore.data().canHostBookings !== false) {
-      this.bookingPanel()?.edit(null);
-      return;
-    }
+  readonly canHost = computed(() => this.bookingStore.demo ||
+    (this.bookingStore.loaded() && this.bookingStore.data().canHostBookings === true));
+
+  private openBookingPlans() {
+    this.modePicker.set(false);
+    this.calendarMenu()?.category.set("Advanced");
     this.calendarMenu()?.selectSection("Subscriptions");
     try { localStorage.setItem("cc.mac.menuSection", "Subscriptions"); } catch {}
     this.setView("menu");
+  }
+
+  createBookingCalendar() {
+    if (this.canHost()) this.bookingPanel()?.edit(null);
+    else this.openBookingPlans();
   }
   readonly recurringMove = signal<((future: boolean) => Promise<void>) | null>(null);
   readonly bookingCancellation = signal<{request: Appointment; calendar?: BookingCalendar; session: string} | null>(null);
@@ -316,7 +322,8 @@ export class WebCalendarPageComponent
   readonly bookingChanges = this.bookingStore.pendingChanges;
   private readonly queryParams = toSignal(this.route.queryParamMap);
   readonly bookingCalendar = computed(() => {
-    const id = this.bookingsRoute && this.queryParams()?.get('bookingSchedule');
+    const id = this.bookingsRoute && this.bookingMode() === 'availability' && this.canHost() &&
+      this.queryParams()?.get('bookingSchedule');
     return id ? this.bookingStore.data().calendars.find(calendar => calendar.id === id) : undefined;
   });
   private readonly bookingCalendarID = computed(() => this.bookingCalendar()?.id);
@@ -909,6 +916,10 @@ export class WebCalendarPageComponent
   setStartPart(key:'startDate'|'startTime',value:string){const d=this.editorDraft();if(!d)return;const before=new Date(d.startDate+'T'+d.startTime),end=new Date(d.endDate+'T'+d.endTime);const duration=Math.max(0,end.getTime()-before.getTime());d[key]=value;const after=new Date(new Date(d.startDate+'T'+d.startTime).getTime()+duration);d.endDate=this.toInputDate(after);d.endTime=this.toInputTime(after);}
 
   setView(value: string) {
+    if (value === "availability" && this.bookingStore.loaded() && !this.canHost()) {
+      this.openBookingPlans();
+      return;
+    }
     if (isBookingMode(value)) {
       this.modePicker.set(false);
       this.searchOpen.set(false);
@@ -1189,6 +1200,19 @@ export class WebCalendarPageComponent
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       void this.localization.usePageLanguage(this.route.snapshot.data["locale"] ?? DEFAULT_LOCALE, params.get("lang"));
+    });
+    // Direct links, restored views, and an expired plan must use the same gate as the menu.
+    effect(() => {
+      if (!this.isBrowser || !this.bookingsRoute || this.bookingMode() !== 'availability' ||
+          !this.bookingStore.session() || !this.bookingStore.loaded() || this.canHost()) return;
+      untracked(() => {
+        this.selectBookingMode('appointments');
+        if (!this.isDesktop()) {
+          const href = this.activeLocale.calendarHref('/calendar/bookings', this.locale, undefined, 'appointments');
+          void this.router.navigateByUrl(Location.stripTrailingSlash(href), {replaceUrl:true});
+        }
+        this.openBookingPlans();
+      });
     });
     effect(onCleanup => {
       const id = this.bookingCalendarID();

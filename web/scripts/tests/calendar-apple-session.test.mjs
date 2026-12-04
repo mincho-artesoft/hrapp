@@ -366,7 +366,7 @@ test('Available times shows the selected host calendar’s booking history', asy
           return route.fulfill({json:{id:'Upcoming'}});
         }
         if (url.pathname === '/booking-calendars') return route.fulfill({json: {
-          calendars:[first, second], appointments:[booking('Personal history', 'past', '1999-01-01')],
+          canHostBookings:true, calendars:[first, second], appointments:[booking('Personal history', 'past', '1999-01-01')],
         }});
         return route.fulfill({json: {calendars:[], events:[]}});
       });
@@ -428,7 +428,7 @@ test('Booking calendars default to manual confirmation and retain edits to autom
         if (url.origin === origin) return serveSite(route, url);
         if (url.origin !== apiOrigin) return route.abort();
         if (url.pathname === '/me/profile') return route.fulfill({json:{principalId:'host', verifiedEmails:[], identities:[{provider:'apple'}]}});
-        if (url.pathname === '/booking-calendars') return route.fulfill({json:{calendars:calendar ? [calendar] : [], appointments:[]}});
+        if (url.pathname === '/booking-calendars') return route.fulfill({json:{canHostBookings:true, calendars:calendar ? [calendar] : [], appointments:[]}});
         if (url.pathname.startsWith('/booking-calendars/') && route.request().method() === 'PUT') {
           const data = route.request().postDataJSON();
           calendar = {...data, id:url.pathname.split('/').pop(), requests:[], revision:data.revision + 1};
@@ -561,7 +561,7 @@ test('booking email landing offers the app, the matching signed-in request and t
         if (url.origin !== apiOrigin) return route.abort();
         if (url.pathname === '/me/profile') return route.fulfill({json:{principalId:'person',verifiedEmails:[],identities:[{provider:'apple'}]}});
         if (url.pathname === '/booking-calendars') return route.fulfill({json:mode === 'availability'
-          ? {calendars:[{id:calendar,title:'Studio',slots:[],revision:1,requests:[record]}],appointments:[]}
+          ? {canHostBookings:true, calendars:[{id:calendar,title:'Studio',slots:[],revision:1,requests:[record]}],appointments:[]}
           : {calendars:[],appointments:[record]}});
         return route.fulfill({json:{events:[],calendars:[]}});
       });
@@ -887,7 +887,7 @@ test('MultiDay cancels confirmed host and guest bookings only after confirmation
         if (url.pathname==='/me/profile') return route.fulfill({json:{principalId:host?'owner':'guest',verifiedEmails:[],identities:[{provider:'apple'}]}});
         if (url.pathname==='/booking-calendars') {
           const rows = cancelled ? [{...request,status:'declined',cancelledByHost:host,cancelledByGuest:!host}] : [request];
-          return route.fulfill({json:{calendars:host?[{id:calendarId,title:'Studio',revision:7,slots:[],requests:rows}]:[],appointments:host?[]:rows}});
+          return route.fulfill({json:{canHostBookings:host, calendars:host?[{id:calendarId,title:'Studio',revision:7,slots:[],requests:rows}]:[],appointments:host?[]:rows}});
         }
         if (url.pathname.startsWith('/booking-calendars/') && route.request().method()==='PUT') {
           calls.push([url.pathname,route.request().postDataJSON()?.revision]);
@@ -966,7 +966,7 @@ test('Booking notes are available on confirmed requests in both roles and direct
           if (url.pathname==='/booking-calendars') {
             if (workspaceStatus !== 200) return route.fulfill({status:workspaceStatus,json:{message:'Temporary failure'}});
             const rows = [r,{...r,id:'pending',status:'pending'},{...r,id:'cancelled',status:'declined',cancelledByGuest:true}];
-            return route.fulfill({json:{calendars:host?[{id:calendarId,title:r.calendarTitle,revision:7,slots:[],requests:rows}]:[],appointments:host?[]:rows}});
+            return route.fulfill({json:{canHostBookings:host, calendars:host?[{id:calendarId,title:r.calendarTitle,revision:7,slots:[],requests:rows}]:[],appointments:host?[]:rows}});
           }
           if (url.pathname===path && request.method()==='GET') return route.fulfill({status:readStatus,json:readStatus===200?{...participants,notes:stale?[]:notes,unreadNoteCount:r.unreadNoteCount}:{message:'Unavailable'}});
           if (url.pathname===path+'-read' && request.method()==='PUT') {
@@ -1154,7 +1154,7 @@ test('Group bookings show one time, separate decisions per guest and only public
         if(url.pathname==='/me/profile') return route.fulfill({json:{principalId:'host',verifiedEmails:[],identities:[{provider:'apple'}]}});
         if(url.pathname==='/public-bookings') return route.fulfill({json:{calendars:[{id,title:calendar.title,appointmentType:'Personal training',hostName:'Лора Маркова'}],next:null}});
         if(url.pathname==='/public-bookings/'+id) return route.fulfill({json:{slots:[{start:slot.start,end:slot.end,capacity:6,remaining:2}],nextFrom:null}});
-        if(url.pathname==='/booking-calendars') return route.fulfill({json:{calendars:[calendar],appointments:[]}});
+        if(url.pathname==='/booking-calendars') return route.fulfill({json:{canHostBookings:true, calendars:[calendar],appointments:[]}});
         if(req.method()==='GET' && url.pathname.endsWith('/notes')) {
           const member=url.pathname.split('/').at(-2);
           return route.fulfill({json:{notes:[{id:'first',author:'guest',text:'Private '+member,createdAt:slot.start}]}});
@@ -1314,6 +1314,41 @@ test('mobile booking lists scroll clear of the bottom actions and drawer handle'
         assert.ok(list.y + list.height <= drawer.y - 10, 'scroll viewport ends above the handle');
         assert.ok(row.y + row.height <= list.y + list.height + 1, 'last row can scroll fully into view');
       }
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test('Base accounts see Advanced instead of the booking calendar manager, including saved schedule links', async () => {
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? {channel: process.env.CHROME_CHANNEL} : {});
+  try {
+    for (const [lang,width,time,dir] of [['bg',1440,'24','ltr'], ['ar',375,'12','rtl']]) {
+      const page = await browser.newPage({viewport:{width,height:850},hasTouch:width<600});
+      page.setDefaultTimeout(20000);
+      const labels = JSON.parse(await readFile(new URL('calendar-locales/'+lang+'.json',dist),'utf8'));
+      await page.addInitScript(time => {
+        localStorage.setItem('cc_web_session_v1','isolated-test-session');
+        localStorage.setItem('cc.mac.preferences',JSON.stringify({time,date:'yearMonthDayDot',firstWeekday:'1'}));
+        localStorage.setItem('cc.bookings.mode','availability');
+      }, time);
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin === origin) return serveSite(route,url);
+        if (url.origin !== apiOrigin) return route.abort();
+        if (url.pathname === '/me/profile') return route.fulfill({json:{principalId:'base',verifiedEmails:[],identities:[{provider:'apple'}]}});
+        if (url.pathname === '/booking-calendars') return route.fulfill({json:{canHostBookings:false,
+          calendars:[{id:'old',title:'Expired host calendar',slots:[],requests:[],revision:1}],appointments:[]}});
+        return route.fulfill({json:{calendars:[],events:[],tier:'Base',canHostBookings:false}});
+      });
+      await page.goto(origin+'/calendar/bookings/?bookingMode=availability&bookingSchedule=old&lang='+lang);
+      const active = page.locator('.subscription-content .plan-picker button.selected:visible').first();
+      await active.waitFor();
+      assert.equal((await active.innerText()).trim(),labels.Advanced);
+      assert.equal(await active.evaluate(el=>getComputedStyle(el).direction),dir);
+      assert.equal(await page.getByText('Expired host calendar').count(),0);
+      assert.equal(await page.getByRole('button',{name:labels['Create booking calendar']}).count(),0);
+      await page.goto(origin+'/calendar/bookings/?bookingMode=appointments&lang='+lang);
+      await page.getByRole('button',{name:labels['Open booking calendar']}).waitFor();
       await page.close();
     }
   } finally { await browser.close(); }

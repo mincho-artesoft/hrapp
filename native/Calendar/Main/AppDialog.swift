@@ -147,7 +147,7 @@ private struct DialogCard: View {
     }
 }
 
-private struct DialogLayer: View {
+struct DialogLayer: View {
     let dialog: AppDialog
     let select: (DialogAction) -> Void
     @ObservedObject private var preferences = AppPreferences.shared

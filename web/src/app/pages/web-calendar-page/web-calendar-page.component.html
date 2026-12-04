@@ -191,10 +191,10 @@
                     <cc-symbol [pointSize]="17" name="magnifyingglass" />
                     <span>{{ 'Open booking calendar' | nativeText }}</span>
                   </button>
-                } @else {
+                } @else if (canHost()) {
                   <button class="booking-header-row" type="button" (click)="createBookingCalendar()">
                     <cc-symbol [pointSize]="17" name="calendar.badge.plus" />
-                    <span>{{ 'Create booking calendar' | nativeText }} @if (bookingStore.data().canHostBookings === false) { · {{ 'Advanced' | nativeText }} }</span>
+                    <span>{{ 'Create booking calendar' | nativeText }}</span>
                   </button>
                 }
               }
@@ -433,8 +433,13 @@
           </div>
         }
 
-        @if (bookingsRoute) {
+        @if (bookingsRoute && (bookingMode() === 'appointments' || canHost())) {
           <cc-bookings [class.in-timeline]="!!bookingCalendar()" [timelineCalendar]="bookingCalendar() ?? null" (timelineRequested)="openBookingTimeline($event)" [firstWeekday]="firstWeekday()" [desktop]="isDesktop()" [mode]="bookingMode()" [query]="searchOpen() ? searchText() : ''" />
+        } @else if (bookingsRoute && bookingStore.error()) {
+          <div class="workspace-status" role="alert">
+            <span>{{ bookingStore.error() }}</span>
+            <button type="button" class="native-pill" (click)="bookingStore.refresh()">{{ 'Try Again' | nativeText }}</button>
+          </div>
         }
         @if (!searchOpen() || !searchText()) {
           @if (viewMode() === "weather") {

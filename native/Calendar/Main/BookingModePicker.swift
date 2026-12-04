@@ -19,10 +19,15 @@ struct CalendarViewMenuSelection: DynamicProperty {
             ? CalendarHeaderMode.bookingCalendars.rawValue : tab
     }
 
-    func select(_ choice: Int, open: (Int) -> Void) {
+    @MainActor func select(_ choice: Int, open: (Int) -> Void) {
         switch CalendarHeaderMode(rawValue: choice) {
         case .bookings: bookingMode = .appointments
-        case .bookingCalendars: bookingMode = .availability
+        case .bookingCalendars:
+            if BookingHostAccess.allowed == false {
+                BookingHostAccess.showSubscriptions()
+                return
+            }
+            bookingMode = .availability
         default: open(choice); return
         }
         open(CalendarHeaderMode.bookings.rawValue)

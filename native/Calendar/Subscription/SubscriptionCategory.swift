@@ -13,3 +13,10 @@ enum SubscriptionCategory: String, CaseIterable, Identifiable {
         NSLocalizedString(rawValue, comment: "Subscription category title")
     }
 }
+
+extension SubscriptionCategory {
+    func requestAccess() {
+        NotificationCenter.default.post(name: .notificationDraggableMenuViewSub, object: nil,
+                                        userInfo: ["subscriptionStatusRaw": rawValue])
+    }
+}
