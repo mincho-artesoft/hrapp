@@ -81,23 +81,35 @@ function startCalendarSession({apiBase, storageKey}) {
 const calendarSession = JSON.parse(readFileSync(join(ROOT, 'src/app/core/calendar-session.json'), 'utf8'));
 const calendarOpening = `<link rel="preconnect" href="${calendarSession.apiBase}" crossorigin><script id="calendar-opening">(${startCalendarSession.toString()})(${JSON.stringify(calendarSession)})</script>`;
 
+const ADSENSE_SCRIPT_TAG =
+  '<script id="cc-adsense-script" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3759868960530173" crossorigin="anonymous"></script>';
+
 const entries = [];
 for (const file of pages(DIST)) {
   let html = readFileSync(file, 'utf8');
   // Pages also sends these links in HTTP headers, where the HTML base URL does not apply.
   const isCalendar = /\/calendar\/(?:bookings\/)?index\.html$/.test(file);
   const relPath = '/' + relative(DIST, file).replace(/\\/g, '/');
+  const isNoindex = /<meta name="(?:robots|googlebot)" content="noindex/i.test(html);
   const isNoAdsRoute =
     isCalendar ||
-    /<meta name="(?:robots|googlebot)" content="noindex/i.test(html) ||
-    /(^|\/)(calendar|book|bookings|booking|event|admin|app-auth|privacy-policy|terms-of-service|about|contact|404)(\/|$)/i.test(relPath);
-  const documentHtml = isCalendar
+    isNoindex ||
+    /(^|\/)(calendar|catalog|book|bookings|booking|event|admin|app-auth|topics|privacy-policy|terms-of-service|about|contact|404)(\/|$)/i.test(relPath);
+  const isWorkspaceOrHidden =
+    isCalendar ||
+    isNoindex ||
+    /(^|\/)(calendar|catalog|book|bookings|booking|event|admin|app-auth|404)(\/|$)/i.test(relPath);
+  let documentHtml = isCalendar
     ? html.replace('<head>', html.includes('id="calendar-opening"') ? '<head>' : '<head>' + calendarOpening)
       .replace(/<link\b[^>]*\brel="preload"[^>]*\bhref="[^"]*\/single-day-view\.webp"[^>]*>/g, '')
     : html;
-  const normalisedHtml = (isNoAdsRoute
-    ? documentHtml.replace(/\s*<meta name="google-adsense-account"[^>]*>/gi, '')
-    : documentHtml)
+  if (isWorkspaceOrHidden) {
+    documentHtml = documentHtml.replace(/\s*<meta name="google-adsense-account"[^>]*>/gi, '');
+  }
+  if (!isNoAdsRoute && !documentHtml.includes('adsbygoogle.js')) {
+    documentHtml = documentHtml.replace('</head>', `${ADSENSE_SCRIPT_TAG}</head>`);
+  }
+  const normalisedHtml = documentHtml
     .replace(/(<link rel="modulepreload" href=")(chunk-[\w-]+\.js")/g, '$1/$2')
     .replace(
       /href="(https:\/\/apps\.apple\.com\/[^"]+)"/g,

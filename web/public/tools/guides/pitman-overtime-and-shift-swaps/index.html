@@ -1,33 +1,103 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pitman 2-2-3 calendar: record a shift swap and an overtime call-back | Cloud Calendars</title>
-<meta name="description" content="Start with the repeating roster, then change only the affected duty. A worked overnight example keeps the next rotation intact.">
+<meta name="description" content="Step-by-step guide to anchoring a 14-day Pitman 2-2-3 rotating shift calendar, recording overnight shift swaps without breaking the cycle, and logging call-back overtime cleanly in Apple, Google, and Outlook calendars.">
 <link rel="canonical" href="https://www.cloud-calendars.com/tools/guides/pitman-overtime-and-shift-swaps/">
-<link rel="stylesheet" href="/tools/calendar-tools.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pitman 2-2-3 calendar: record a shift swap and an overtime call-back", "description": "Start with the repeating roster, then change only the affected duty. A worked overnight example keeps the next rotation intact.", "mainEntityOfPage": "https://www.cloud-calendars.com/tools/guides/pitman-overtime-and-shift-swaps/", "author": {"@type": "Organization", "name": "Arte Soft"}, "datePublished": "2026-11-18"}</script>
+<meta property="og:type" content="article">
+<meta property="og:title" content="Pitman 2-2-3 calendar: record a shift swap and an overtime call-back">
+<meta property="og:description" content="Anchor a 14-day Pitman 2-2-3 rotating shift calendar, swap overnight duties cleanly, and separate overtime call-backs from your base roster.">
+<meta property="og:url" content="https://www.cloud-calendars.com/tools/guides/pitman-overtime-and-shift-swaps/">
 <meta name="google-adsense-account" content="ca-pub-3759868960530173">
-<script>
-(function(){
-  var loadAds = function() {
-    if (document.getElementById('cc-adsense-script')) return;
-    var s = document.createElement('script');
-    s.id = 'cc-adsense-script';
-    s.async = true;
-    s.crossOrigin = 'anonymous';
-    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3759868960530173';
-    document.head.appendChild(s);
-  };
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(loadAds, { timeout: 2000 });
-  else setTimeout(loadAds, 1200);
-})();
-</script>
-</head><body>
-<header><nav aria-label="Main"><a class="brand" href="/">Cloud Calendars</a><a href="/tools/">Calendar tools</a><a href="/compare/">Compare</a><a href="/articles/">Guides</a><a href="/about/">About</a><a href="/calendar/">Web calendar</a></nav></header>
-<main><article><h1>Pitman 2-2-3 calendar: record a shift swap and an overtime call-back</h1><p class="intro">Start with the repeating roster, then change only the affected duty. A worked overnight example keeps the next rotation intact.</p>
-<section><h2>Anchor the 14-day rotation</h2>
-<p>Use a confirmed first duty date. A common 2-2-3 cycle works days 1, 2, 5, 6, 7, 10 and 11. A crew on the opposite rotation works the complementary days. Your published roster identifies your crew and handover time. Build a baseline in the <a href="/tools/rotating-shift-schedule-ics-generator/">90-day shift generator</a> and check both weeks against it.</p></section><section><h2>Move one overnight shift</h2>
-<p>Suppose the cycle starts Monday 23 November 2026. You are scheduled Tuesday 24 November from 19:00 until Wednesday at 07:00. You agree to work Wednesday 25 November at 19:00 instead. For an imported roster with separate events, move Tuesday’s event and set its end to Thursday 26 November at 07:00. In a repeating calendar series, choose the option for this occurrence only. Your next ordinary duty still starts Friday 27 November.</p></section><section><h2>Record an extra call separately</h2>
-<p>For a call-back on Thursday from 17:30 to 20:00, add a separate timed event labelled “Call-back”. That entry spans 2 hours 30 minutes. Keep the original rotation, the exchange and the additional time distinguishable. A calendar is a personal record. Use your employer’s approved timekeeping process for paid overtime.</p><p>For the underlying two-week pattern, see <a href="/articles/pitman-2-2-3-shift-schedule-calendar-setup/">the worked Pitman roster</a>.</p></section>
-</article></main><footer><p><strong>Cloud Calendars</strong> by <a href="https://arte-soft.com/">Arte Soft EOOD</a> · 100% client-side browser utilities (files never leave your device).</p><p><a href="/">Home</a> · <a href="/tools/">All 12 Tools</a> · <a href="/articles/">Sync Guides</a> · <a href="/compare/">Comparisons</a> · <a href="/about/">About &amp; Editorial Policy</a> · <a href="/contact/">Contact Us</a> · <a href="/privacy-policy/">Privacy Policy</a> · <a href="/terms-of-service/">Terms of Service</a> · <a href="https://apps.apple.com/us/app/cloud-calendars-sync-widget/id6744690319?pt=127093297&amp;ct=cc-calendar-tools&amp;mt=8">App Store</a></p></footer>
-</body></html>
+<link rel="stylesheet" href="/tools/calendar-tools.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Pitman 2-2-3 calendar: record a shift swap and an overtime call-back","description":"Step-by-step guide to anchoring a 14-day Pitman 2-2-3 rotating shift calendar, recording overnight shift swaps without breaking the cycle, and logging call-back overtime cleanly.","mainEntityOfPage":"https://www.cloud-calendars.com/tools/guides/pitman-overtime-and-shift-swaps/","author":{"@type":"Person","name":"Mincho Milev"},"publisher":{"@type":"Organization","name":"Arte Soft EOOD","url":"https://arte-soft.com/"},"datePublished":"2026-11-18","dateModified":"2026-12-07"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why should I avoid editing an entire recurring series when swapping a single Pitman shift?","acceptedAnswer":{"@type":"Answer","text":"Editing all future occurrences shifts every subsequent 2-2-3 duty date off your squad's real rotation. Always choose 'This event only' (which writes an RFC 5545 RECURRENCE-ID exception) or import separate individual VEVENT entries so one swap cannot corrupt the rest of the year."}},{"@type":"Question","name":"How should an overnight 19:00 to 07:00 Pitman shift be entered so it does not look like an all-day event?","acceptedAnswer":{"@type":"Answer","text":"Enter it as a single timed event starting on Day N at 19:00 and ending on Day N+1 at 07:00 in your local station time zone. Avoid all-day events for night shifts because all-day banners hide handover times and make post-shift recovery mornings look free on shared family calendars."}},{"@type":"Question","name":"Should overtime call-backs be merged into the regular shift event or logged separately?","acceptedAnswer":{"@type":"Answer","text":"Log every call-back, holdover, and voluntary trade as its own timed event—ideally on a separate color-coded calendar or prefixed with 'OT ·' or 'Swap ·'—so you can audit total extra hours at the end of a pay period without losing sight of your baseline squad schedule."}}]}</script>
+<script id="cc-adsense-script" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3759868960530173" crossorigin="anonymous"></script>
+</head>
+<body>
+<header><nav aria-label="Main"><a class="brand" href="/">Cloud Calendars</a><a href="/tools/">Calendar tools</a><a href="/compare/">Compare</a><a href="/articles/">Guides</a><a href="/about/">About</a><a href="/calendar/" rel="nofollow">Web calendar</a></nav></header>
+<main>
+<article>
+<h1>Pitman 2-2-3 calendar: record a shift swap and an overtime call-back</h1>
+<p class="byline">By <strong>Mincho Milev</strong> · Arte Soft Editorial Team · Updated December 7, 2026 · <a href="/about/">Editorial Policy</a></p>
+<p class="intro">A 14-day Pitman 2-2-3 roster is predictable on paper—two days on, two days off, three days on, then the mirror image in week two—until real life intervenes with a mutual shift trade, a midnight holdover, or an unscheduled call-back. If you edit the wrong layer of your calendar, a single swapped night shift silently shifts the next six months of duties out of alignment with your squad. This guide shows the exact calendar architecture used by nurses, dispatchers, police officers, and plant operators to keep baseline rotations intact while recording swaps and overtime cleanly.</p>
+
+<section>
+<h2>1. Anchor the 14-day Pitman rotation accurately</h2>
+<p>Before touching a single trade, confirm Day 1 of your squad's 14-day cycle from your official published roster—never guess from memory after a holiday week. On a standard 12-hour Pitman schedule, Squad A works days <strong>1, 2, 5, 6, 7, 10, and 11</strong> (36 hours in one calendar week, 48 hours in the next, averaging 42 hours per week), while Squad B works the exact complementary days (<strong>3, 4, 8, 9, 12, 13, and 14</strong>). Every second Friday–Saturday–Sunday forms a guaranteed three-day weekend off.</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Cycle Day</th><th>Sample Date (Nov–Dec 2026)</th><th>Squad A (Days 07:00–19:00)</th><th>Squad B (Days 07:00–19:00)</th><th>Night Squad C (19:00–07:00+1)</th></tr></thead>
+<tbody>
+<tr><td>Day 1</td><td>Mon 23 Nov</td><td>ON (12h)</td><td>OFF</td><td>ON (ends Tue 07:00)</td></tr>
+<tr><td>Day 2</td><td>Tue 24 Nov</td><td>ON (12h)</td><td>OFF</td><td>ON (ends Wed 07:00)</td></tr>
+<tr><td>Day 3</td><td>Wed 25 Nov</td><td>OFF</td><td>ON (12h)</td><td>OFF (recovery morning until 07:00)</td></tr>
+<tr><td>Day 4</td><td>Thu 26 Nov</td><td>OFF</td><td>ON (12h)</td><td>OFF</td></tr>
+<tr><td>Day 5</td><td>Fri 27 Nov</td><td>ON (12h)</td><td>OFF</td><td>ON (ends Sat 07:00)</td></tr>
+<tr><td>Day 6</td><td>Sat 28 Nov</td><td>ON (12h)</td><td>OFF</td><td>ON (ends Sun 07:00)</td></tr>
+<tr><td>Day 7</td><td>Sun 29 Nov</td><td>ON (12h)</td><td>OFF</td><td>ON (ends Mon 07:00)</td></tr>
+<tr><td>Day 8</td><td>Mon 30 Nov</td><td>OFF</td><td>ON (12h)</td><td>OFF (recovery morning until 07:00)</td></tr>
+<tr><td>Day 9</td><td>Tue 01 Dec</td><td>OFF</td><td>ON (12h)</td><td>OFF</td></tr>
+<tr><td>Day 10</td><td>Wed 02 Dec</td><td>ON (12h)</td><td>OFF</td><td>ON (ends Thu 07:00)</td></tr>
+<tr><td>Day 11</td><td>Thu 03 Dec</td><td>ON (12h)</td><td>OFF</td><td>ON (ends Fri 07:00)</td></tr>
+<tr><td>Day 12</td><td>Fri 04 Dec</td><td>OFF (3-day weekend)</td><td>ON (12h)</td><td>OFF (recovery morning)</td></tr>
+<tr><td>Day 13</td><td>Sat 05 Dec</td><td>OFF (3-day weekend)</td><td>ON (12h)</td><td>OFF</td></tr>
+<tr><td>Day 14</td><td>Sun 06 Dec</td><td>OFF (3-day weekend)</td><td>ON (12h)</td><td>OFF</td></tr>
+</tbody>
+</table>
+</div>
+<p>Generate your baseline 90-day or 365-day roster in the <a href="/tools/rotating-shift-schedule-ics-generator/">rotating shift schedule ICS generator</a> and import it into a <strong>dedicated calendar</strong> (for example, <code>Work · Pitman Roster</code>) rather than mixing duties into your primary personal calendar. A dedicated sub-calendar lets you color-code shifts, share them read-only with a spouse or co-parent, and re-import cleanly if your department rotates you from days to nights.</p>
+</section>
+
+<section>
+<h2>2. Move one overnight shift without breaking the rest of the cycle</h2>
+<p>Overnight 19:00–07:00 swaps are the #1 source of scheduling mistakes because each shift spans two calendar dates. Suppose your Night Squad C cycle starts Monday, November 23, 2026. You are scheduled for Tuesday, November 24 from 19:00 until Wednesday, November 25 at 07:00, and you trade with a colleague to work Wednesday, November 25 at 19:00 instead.</p>
+<ol>
+<li><strong>Check whether your roster uses standalone events or a repeating RRULE series:</strong> Files exported by our shift generator create individual standalone <code>VEVENT</code> blocks with unique <code>UID</code>s. Moving a standalone event never touches any other day in the quarter. If you instead built your Pitman pattern using seven biweekly recurring series, tap the Tuesday event and explicitly choose <strong>Save for this event only</strong> (which writes an RFC 5545 <code>RECURRENCE-ID</code> override while leaving the underlying rule intact).</li>
+<li><strong>Update both the start date and the next-day end timestamp:</strong> Change the start to Wednesday, November 25 at 19:00 and confirm the end advances automatically to Thursday, November 26 at 07:00 (duration: 12 hours).</li>
+<li><strong>Preserve an audit trail in the title or notes:</strong> Rename the moved event to <code>Night Shift · Swap w/ J. Rivera (for Nov 24)</code>. When payroll or your partner reviews the month view two weeks later, you will see at a glance why Wednesday is worked and Tuesday is free.</li>
+<li><strong>Verify your next anchor duty:</strong> Confirm that Friday, November 27 at 19:00—your normal Day 5 duty—remained untouched and did not shift to Saturday.</li>
+</ol>
+<p><strong>Night-shift recovery warning:</strong> Moving Tuesday night to Wednesday night also shifts your daytime sleep window from Wednesday morning (07:00–14:00) to Thursday morning (07:00–14:00). If you share your schedule with family members who book dentist visits or school pickups around your shifts, add a matching <code>Sleep / Recovery</code> block on Thursday morning so the gap does not appear open.</p>
+</section>
+
+<section>
+<h2>3. Record overtime call-backs and holdovers on a separate layer</h2>
+<p>Never stretch your regular shift event from 12 hours to 16 hours to represent a holdover, and never overwrite an off-day with an unlabeled block for an overtime call-back. Keeping extra hours as distinct events gives you clean payroll verification and preserves your true base pattern.</p>
+<ul>
+<li><strong>Unscheduled call-back example:</strong> If you are called in on Thursday, November 26 from 17:30 to 20:00, create a standalone event titled <code>OT Call-back · 2.5h</code> on a secondary calendar (or tagged with an unmistakable prefix). That separates the 2 hours 30 minutes of premium time from your regular 19:00–07:00 rotation.</li>
+<li><strong>End-of-shift holdover example:</strong> If relief arrives late after a 07:00 handover and you stay until 11:00, leave the base event ending at 07:00 and add an adjacent timed event from 07:00 to 11:00 titled <code>OT Holdover · 4h</code>.</li>
+<li><strong>Pay-period reconciliation:</strong> At the close of each biweekly pay period, searching your calendar for <code>OT</code> or toggling your overtime calendar makes it trivial to cross-check hours against your employer's official timekeeping system. Remember that a personal calendar is a planning aid—always submit trades and overtime through your department's approved HR or workforce portal.</li>
+</ul>
+</section>
+
+<section>
+<h2>4. Daylight Saving Time (DST) transitions on 12-hour night shifts</h2>
+<p>Twice a year, night-shift workers experience either an 11-hour shift (spring forward, when 02:00 jumps to 03:00) or a 13-hour shift (fall back, when 01:00–02:00 repeats). When importing an <code>.ics</code> file into Apple Calendar, Google Calendar, or Microsoft Outlook, always ensure events carry an explicit IANA time zone (such as <code>TZID=America/New_York</code> or <code>TZID=Europe/London</code>) rather than floating times or fixed UTC offsets. With a named IANA zone, a 19:00–07:00 overnight shift stays anchored to local handover wall-clock times before and after the clock change, while displaying the true 11-hour or 13-hour elapsed duration automatically.</p>
+</section>
+
+<section class="ref-doc">
+<h2>Frequently Asked Questions</h2>
+<dl>
+<dt>Why should I avoid editing an entire recurring series when swapping a single Pitman shift?</dt>
+<dd>Editing all future occurrences shifts every subsequent 2-2-3 duty date off your squad's real rotation. Always choose "This event only" (which writes an RFC 5545 <code>RECURRENCE-ID</code> exception) or import separate individual <code>VEVENT</code> entries so one swap cannot corrupt the rest of the year.</dd>
+<dt>How should an overnight 19:00 to 07:00 Pitman shift be entered so it does not look like an all-day event?</dt>
+<dd>Enter it as a single timed event starting on Day N at 19:00 and ending on Day N+1 at 07:00 in your local station time zone. Timed events preserve exact handover hours and prevent post-shift recovery mornings from looking free on shared calendars.</dd>
+<dt>Should overtime call-backs be merged into the regular shift event or logged separately?</dt>
+<dd>Log every call-back, holdover, and voluntary trade as its own timed event prefixed with <code>OT ·</code> or <code>Swap ·</code> so you can audit extra hours at pay-period close without altering your baseline squad schedule.</dd>
+</dl>
+<h2>Related Shift Tools &amp; Guides</h2>
+<ul>
+<li><a href="/tools/rotating-shift-schedule-ics-generator/">Generate a 90-day Pitman 2-2-3, DuPont, or 24/48 shift .ics file</a></li>
+<li><a href="/articles/pitman-2-2-3-shift-schedule-calendar-setup/">Full guide: Pitman 2-2-3 shift schedule calendar setup on iPhone &amp; iPad</a></li>
+<li><a href="/tools/ics-file-viewer-and-validator/">Inspect and validate your shift .ics file before importing</a></li>
+<li><a href="/articles/icalendar-exdate-recurrence-id-moved-instance/">Technical deep dive: RFC 5545 EXDATE and RECURRENCE-ID for moved events</a></li>
+</ul>
+</section>
+</article>
+</main>
+<footer><p><strong>Cloud Calendars</strong> by <a href="https://arte-soft.com/">Arte Soft EOOD</a> · 100% client-side browser utilities (files never leave your device).</p><p><a href="/">Home</a> · <a href="/tools/">All 12 Tools</a> · <a href="/articles/">Sync Guides</a> · <a href="/compare/">Comparisons</a> · <a href="/about/">About &amp; Editorial Policy</a> · <a href="/contact/">Contact Us</a> · <a href="/privacy-policy/">Privacy Policy</a> · <a href="/terms-of-service/">Terms of Service</a> · <a href="https://apps.apple.com/us/app/cloud-calendars-sync-widget/id6744690319?pt=127093297&amp;ct=cc-calendar-tools&amp;mt=8">App Store</a></p></footer>
+</body>
+</html>

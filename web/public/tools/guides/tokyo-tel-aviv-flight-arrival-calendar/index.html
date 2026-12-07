@@ -1,33 +1,82 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tokyo to Tel Aviv: calculate a flight arrival and save both local dates | Cloud Calendars</title>
-<meta name="description" content="Enter departure in Asia/Tokyo and arrival in Asia/Jerusalem. A summer and a winter example show why saving one fixed time difference can put arrival an hour off.">
+<meta name="description" content="How to calculate Tokyo (Asia/Tokyo) to Tel Aviv (Asia/Jerusalem) flight arrival times across summer and winter DST rules, enter split-timezone flights on iPhone and Google Calendar, and schedule arrival buffers without off-by-one-hour errors.">
 <link rel="canonical" href="https://www.cloud-calendars.com/tools/guides/tokyo-tel-aviv-flight-arrival-calendar/">
-<link rel="stylesheet" href="/tools/calendar-tools.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Tokyo to Tel Aviv: calculate a flight arrival and save both local dates", "description": "Enter departure in Asia/Tokyo and arrival in Asia/Jerusalem. A summer and a winter example show why saving one fixed time difference can put arrival an hour off.", "mainEntityOfPage": "https://www.cloud-calendars.com/tools/guides/tokyo-tel-aviv-flight-arrival-calendar/", "author": {"@type": "Organization", "name": "Arte Soft"}, "datePublished": "2026-11-18"}</script>
+<meta property="og:type" content="article">
+<meta property="og:title" content="Tokyo to Tel Aviv: calculate a flight arrival and save both local dates">
+<meta property="og:description" content="Worked June and November examples for Tokyo to Tel Aviv flights showing why fixed hour offsets fail across Israel Daylight Time transitions—and how to save flights accurately in Apple, Google, and Outlook calendars.">
+<meta property="og:url" content="https://www.cloud-calendars.com/tools/guides/tokyo-tel-aviv-flight-arrival-calendar/">
 <meta name="google-adsense-account" content="ca-pub-3759868960530173">
-<script>
-(function(){
-  var loadAds = function() {
-    if (document.getElementById('cc-adsense-script')) return;
-    var s = document.createElement('script');
-    s.id = 'cc-adsense-script';
-    s.async = true;
-    s.crossOrigin = 'anonymous';
-    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3759868960530173';
-    document.head.appendChild(s);
-  };
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(loadAds, { timeout: 2000 });
-  else setTimeout(loadAds, 1200);
-})();
-</script>
-</head><body>
-<header><nav aria-label="Main"><a class="brand" href="/">Cloud Calendars</a><a href="/tools/">Calendar tools</a><a href="/compare/">Compare</a><a href="/articles/">Guides</a><a href="/about/">About</a><a href="/calendar/">Web calendar</a></nav></header>
-<main><article><h1>Tokyo to Tel Aviv: calculate a flight arrival and save both local dates</h1><p class="intro">Enter departure in Asia/Tokyo and arrival in Asia/Jerusalem. A summer and a winter example show why saving one fixed time difference can put arrival an hour off.</p>
-<section><h2>Convert the departure once, then add elapsed time</h2>
-<p>These examples use an illustrative journey lasting 12 hours 15 minutes. Use the times and connections on your own booking. Tokyo is UTC+9 on both dates. Tel Aviv is UTC+3 in the June example and UTC+2 in November.</p><table><thead><tr><th>Departure in Tokyo</th><th>Arrival in UTC</th><th>Arrival in Tel Aviv</th></tr></thead><tbody><tr><td>15 June 2026, 22:30</td><td>16 June, 01:45</td><td>16 June, 04:45</td></tr><tr><td>23 November 2026, 22:30</td><td>24 November, 01:45</td><td>24 November, 03:45</td></tr></tbody></table></section><section><h2>Enter the itinerary on iPhone</h2>
-<p>Create an event for the flight. Select Tokyo for the start and Jerusalem for the arrival zone where the editor offers separate zones. If it uses a single zone for both fields, enter both times in UTC or make two events, one for each airport in its local zone. Check that arrival falls on the following date before sharing it. A device display override changes how you read an event.</p></section><section><h2>Plan the next appointment from the arrival time</h2>
-<p>For a layover, give each leg its own start and end. Add a separate arrival buffer in the destination zone if you want space before a meeting. In the November example, a 09:00 commitment is 5 hours 15 minutes after the illustrated arrival. Check the date-specific time in the <a href="/tools/multi-timezone-meeting-overlap-planner/">time-zone planner</a>.</p><p><a href="https://support.apple.com/guide/iphone/iph69525c028/ios">Apple’s event time-zone instructions</a> · <a href="https://www.iana.org/time-zones">IANA time-zone data</a></p></section>
-</article></main><footer><p><strong>Cloud Calendars</strong> by <a href="https://arte-soft.com/">Arte Soft EOOD</a> · 100% client-side browser utilities (files never leave your device).</p><p><a href="/">Home</a> · <a href="/tools/">All 12 Tools</a> · <a href="/articles/">Sync Guides</a> · <a href="/compare/">Comparisons</a> · <a href="/about/">About &amp; Editorial Policy</a> · <a href="/contact/">Contact Us</a> · <a href="/privacy-policy/">Privacy Policy</a> · <a href="/terms-of-service/">Terms of Service</a> · <a href="https://apps.apple.com/us/app/cloud-calendars-sync-widget/id6744690319?pt=127093297&amp;ct=cc-calendar-tools&amp;mt=8">App Store</a></p></footer>
-</body></html>
+<link rel="stylesheet" href="/tools/calendar-tools.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Tokyo to Tel Aviv: calculate a flight arrival and save both local dates","description":"How to calculate Tokyo to Tel Aviv flight arrival times across summer and winter DST rules and enter split-timezone flights accurately on iPhone, Google Calendar, and Outlook.","mainEntityOfPage":"https://www.cloud-calendars.com/tools/guides/tokyo-tel-aviv-flight-arrival-calendar/","author":{"@type":"Person","name":"Mincho Milev"},"publisher":{"@type":"Organization","name":"Arte Soft EOOD","url":"https://arte-soft.com/"},"datePublished":"2026-11-18","dateModified":"2026-12-07"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why does the time difference between Tokyo and Tel Aviv change during the year?","acceptedAnswer":{"@type":"Answer","text":"Japan (Asia/Tokyo) remains on UTC+9 year-round with no Daylight Saving Time, while Israel (Asia/Jerusalem) switches between UTC+2 (Israel Standard Time in winter) and UTC+3 (Israel Daylight Time in summer). As a result, Tokyo is 6 hours ahead of Tel Aviv in summer and 7 hours ahead in winter."}},{"@type":"Question","name":"What if my calendar app only allows one time zone per event instead of separate start and end time zones?","acceptedAnswer":{"@type":"Answer","text":"Convert both departure and arrival to UTC and save the flight in UTC, or create two short airport events—one for departure in Asia/Tokyo and one for arrival in Asia/Jerusalem—so neither time shifts when your iPhone crosses time zones."}},{"@type":"Question","name":"Why did my flight appear at the wrong hour after I landed in Tel Aviv?","acceptedAnswer":{"@type":"Answer","text":"Either the event was entered as a floating time without a time zone, or Time Zone Override is turned on in iPhone Calendar settings, locking the entire calendar display to your home city instead of updating to local airport time."}}]}</script>
+<script id="cc-adsense-script" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3759868960530173" crossorigin="anonymous"></script>
+</head>
+<body>
+<header><nav aria-label="Main"><a class="brand" href="/">Cloud Calendars</a><a href="/tools/">Calendar tools</a><a href="/compare/">Compare</a><a href="/articles/">Guides</a><a href="/about/">About</a><a href="/calendar/" rel="nofollow">Web calendar</a></nav></header>
+<main>
+<article>
+<h1>Tokyo to Tel Aviv: calculate a flight arrival and save both local dates</h1>
+<p class="byline">By <strong>Mincho Milev</strong> · Arte Soft Editorial Team · Updated December 7, 2026 · <a href="/about/">Editorial Policy</a></p>
+<p class="intro">Long-haul westbound flights between East Asia and the Middle East trip up calendars in two ways at once: the aircraft crosses midnight in UTC while moving backward across six or seven clock hours, and one end of the route observes Daylight Saving Time while the other does not. Memorizing a single "6-hour difference" between Tokyo and Tel Aviv causes missed airport pickups and broken hotel check-ins every winter. This guide walks through the exact UTC conversion method, worked summer and winter schedules, and how to enter split-timezone flights cleanly on iPhone, Google Calendar, and Outlook.</p>
+
+<section>
+<h2>1. Convert departure to UTC first, then add elapsed flight duration</h2>
+<p>The only calculation that never breaks across Daylight Saving Time transitions is a three-step UTC conversion: convert departure from its named IANA zone (<code>Asia/Tokyo</code>) to UTC, add the exact block duration listed on your airline itinerary, and convert the resulting UTC timestamp into the destination IANA zone (<code>Asia/Jerusalem</code>).</p>
+<p>Japan stays fixed at <strong>UTC+9</strong> all year. Israel observes <strong>UTC+3</strong> during Israel Daylight Time (spring through late October) and <strong>UTC+2</strong> during Israel Standard Time (late October through late March). Using an illustrative nonstop journey of <strong>12 hours 15 minutes</strong> departing Tokyo at 22:30 local time, notice how the exact same departure clock time and flight duration land an hour apart in Tel Aviv depending on the season:</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Season</th><th>Departure (Asia/Tokyo)</th><th>Departure (UTC)</th><th>Arrival (UTC)</th><th>Arrival (Asia/Jerusalem)</th><th>Offset Gap</th></tr></thead>
+<tbody>
+<tr><td>Summer (IDT)</td><td>15 June 2026, 22:30 (UTC+9)</td><td>15 June, 13:30 UTC</td><td>16 June, 01:45 UTC</td><td>16 June 2026, 04:45 (UTC+3)</td><td>Tokyo +6h</td></tr>
+<tr><td>Winter (IST)</td><td>23 Nov 2026, 22:30 (UTC+9)</td><td>23 Nov, 13:30 UTC</td><td>24 Nov, 01:45 UTC</td><td>24 Nov 2026, 03:45 (UTC+2)</td><td>Tokyo +7h</td></tr>
+</tbody>
+</table>
+</div>
+<p>Notice the subtle trap: even though you fly west, a late-evening 22:30 departure from Narita or Haneda still lands on the <strong>following calendar date</strong> in Tel Aviv (16 June or 24 November), because the 12h 15m flight duration exceeds the 6h or 7h time-zone gain. Always double-check the arrival calendar date on your boarding confirmation before booking an airport transfer or early-morning hotel room.</p>
+</section>
+
+<section>
+<h2>2. How to enter a split-timezone flight on iPhone, Google Calendar, and Outlook</h2>
+<p>Most calendar mistakes happen because travelers type the airline's local departure and local arrival times into an editor that assumes both fields share the same time zone—producing an artificially short 5-hour or 6-hour calendar block instead of the real 12h 15m flight.</p>
+<ul>
+<li><strong>Google Calendar (Web &amp; Mobile):</strong> Google Calendar supports separate start and end time zones natively. Open the event editor, tap <em>Time zone</em>, enable <strong>Use separate start and end time zones</strong>, set Start to <code>Tokyo (GMT+9)</code> and End to <code>Jerusalem (GMT+2 / GMT+3)</code>, and verify the resulting duration shows 12h 15m.</li>
+<li><strong>Apple Calendar on iPhone / iPad (single time-zone editor):</strong> Apple's iOS event editor offers one time zone selector per event. You have two clean, distortion-free options: (a) select <strong>UTC</strong> as the event time zone and enter both departure (13:30) and arrival (01:45 next day) in UTC so Apple renders the true 12h 15m block in whatever city you are currently in, or (b) enter the flight in <code>Asia/Tokyo</code> using the departure time + 12h 15m (ending 16 June 10:45 Tokyo time) and note <code>Lands 04:45 TLV</code> in the title.</li>
+<li><strong>RFC 5545 .ICS imports (multi-app consistency):</strong> In iCalendar format, a single <code>VEVENT</code> can explicitly assign <code>DTSTART;TZID=Asia/Tokyo:20260615T223000</code> and <code>DTEND;TZID=Asia/Jerusalem:20260616T044500</code>. Before sharing an itinerary <code>.ics</code> file with colleagues or family, test it in our <a href="/tools/ics-file-viewer-and-validator/">ICS file viewer and validator</a> to confirm both timestamps resolve to the exact flight length.</li>
+<li><strong>Check Time Zone Override on iOS:</strong> In iPhone <em>Settings → Apps → Calendar → Time Zone Override</em>, turning Override ON freezes your entire calendar grid in one home city even after you land. Leave it OFF if you want arrival times and local Tel Aviv meetings to display automatically in local wall-clock time as soon as you switch off Airplane Mode.</li>
+</ul>
+</section>
+
+<section>
+<h2>3. Connecting itineraries, layovers, and scheduling your first arrival-day meeting</h2>
+<p>If your Tokyo–Tel Aviv itinerary connects through a hub such as Dubai (<code>Asia/Dubai</code>, UTC+4 year-round), Doha (<code>Asia/Qatar</code>, UTC+3), or Istanbul (<code>Europe/Istanbul</code>, UTC+3 year-round), never lump both flights and the airport layover into one giant block. Enter each flight leg as its own timed event with explicit departure/arrival airports in the title (for example, <code>NH847 · HND → DXB</code> and <code>EK931 · DXB → TLV</code>) so the visual gap on your day grid accurately represents your real connection window.</p>
+<p>Once your arrival timestamp is verified, add a separate <strong>Arrival &amp; Immigration Buffer</strong> event in <code>Asia/Jerusalem</code> (typically 90–120 minutes after scheduled touchdown for passport control, baggage claim, and transit into central Tel Aviv). In the November example above, landing at 03:45 IST leaves 5 hours 15 minutes before a 09:00 local meeting—enough for transit and rest, whereas a June landing at 04:45 IDT trims that buffer to 4 hours 15 minutes. If you are coordinating a follow-up call involving colleagues still in Tokyo and Europe, use our <a href="/tools/multi-timezone-meeting-overlap-planner/">three-city meeting overlap planner</a> with the exact travel date selected so seasonal DST offsets are calculated automatically.</p>
+</section>
+
+<section class="ref-doc">
+<h2>Frequently Asked Questions</h2>
+<dl>
+<dt>Why does the time difference between Tokyo and Tel Aviv change during the year?</dt>
+<dd>Japan (<code>Asia/Tokyo</code>) stays on UTC+9 year-round without Daylight Saving Time, while Israel (<code>Asia/Jerusalem</code>) moves between UTC+2 in winter and UTC+3 in summer. Tokyo is 6 hours ahead of Tel Aviv in summer and 7 hours ahead in winter.</dd>
+<dt>What if my calendar app only allows one time zone per event?</dt>
+<dd>Enter both start and end timestamps in UTC, or enter the flight in departure time + exact flight duration and add the local landing time in the title so the block length remains accurate across time zones.</dd>
+<dt>Why did my flight appear at the wrong hour after landing in Tel Aviv?</dt>
+<dd>Either the event was saved without an explicit time zone (floating time), or iOS Time Zone Override is enabled, locking the calendar display to your departure city.</dd>
+</dl>
+<h2>References &amp; Related Time-Zone Tools</h2>
+<ul>
+<li><a href="https://support.apple.com/guide/iphone/iph69525c028/ios" rel="noopener" target="_blank">Apple Support — Change time zone settings in Calendar on iPhone</a></li>
+<li><a href="https://www.iana.org/time-zones" rel="noopener" target="_blank">IANA Time Zone Database (tzdb)</a></li>
+<li><a href="/tools/multi-timezone-meeting-overlap-planner/">Three-city meeting time overlap planner (DST-aware)</a></li>
+<li><a href="/tools/plain-text-availability-slot-formatter/">Format dual-timezone meeting slots for email</a></li>
+</ul>
+</section>
+</article>
+</main>
+<footer><p><strong>Cloud Calendars</strong> by <a href="https://arte-soft.com/">Arte Soft EOOD</a> · 100% client-side browser utilities (files never leave your device).</p><p><a href="/">Home</a> · <a href="/tools/">All 12 Tools</a> · <a href="/articles/">Sync Guides</a> · <a href="/compare/">Comparisons</a> · <a href="/about/">About &amp; Editorial Policy</a> · <a href="/contact/">Contact Us</a> · <a href="/privacy-policy/">Privacy Policy</a> · <a href="/terms-of-service/">Terms of Service</a> · <a href="https://apps.apple.com/us/app/cloud-calendars-sync-widget/id6744690319?pt=127093297&amp;ct=cc-calendar-tools&amp;mt=8">App Store</a></p></footer>
+</body>
+</html>

@@ -502,8 +502,8 @@ export class ArticlesPageComponent {
       description: this.chrome.hubDescription,
       path,
       locale: this.locale,
-      robots: 'index,follow',
-      googlebot: googleIndexable ? undefined : 'noindex,follow',
+      robots: this.isTopic ? 'noindex,follow' : 'index,follow',
+      googlebot: this.isTopic || !googleIndexable ? 'noindex,follow' : undefined,
       // Only approved, indexable article hubs belong to the search alternate set.
       alternates: this.isTopic || !googleIndexable ? [] : LIVE_LOCALES.filter(isArticleLocaleIndexable).map((other) => ({
         hreflang: other.hreflang,

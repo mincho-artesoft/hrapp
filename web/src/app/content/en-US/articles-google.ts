@@ -12,29 +12,46 @@ import { LocalisedArticle } from '../types';
  */
 export const GOOGLE_EN_US: Readonly<Record<string, LocalisedArticle>> = {
   'why-a-shared-calendar-does-not-appear': {
-    "updated": "2026-10-21",
+    "updated": "2026-12-07",
     "title": "A calendar was shared with you and it is not there",
     "short": "Shared calendar not appearing",
-    "description": "Find a missing shared Google calendar: check the invited account, group access, calendar visibility and the type of link you received.",
-    "lede": "This guide is written by Arte Soft, the developer of Cloud Calendars. Start by separating an access problem from a calendar that is simply hidden.",
-    "commonBelief": "That accepting a shared calendar puts it on your phone.",
+    "description": "Find a missing shared Google calendar on iPhone, iPad, Android, or desktop: diagnose account mismatches, Google Group permissions, hidden visibility, Apple iOS syncselect toggles, and ICS feed delays.",
+    "lede": "When someone shares a Google Calendar with you and it never shows up on your phone, the cause is almost always one of five concrete layers: the wrong recipient account, an unaccepted invitation, a hidden visibility toggle, Google's separate Apple-device syncselect filter, or a Workspace policy restriction. Start by isolating which layer failed before deleting or re-adding accounts.",
+    "commonBelief": "That accepting a shared calendar invitation automatically displays it inside Apple Calendar and every mobile app.",
     "sections": [
       {
-        "heading": "Check the account and the group",
+        "heading": "1. Verify the invited email address and Google Group membership",
         "body": [
-          "Compare the invitation’s recipient with the Google account signed in on your phone and in your browser. Open the calendar link in the invitation with the intended account. Google supports sharing with people and Google Groups. If access comes through a group, ask its manager to confirm your membership and ask the calendar owner to check that the correct group has access. A forwarded email alone does not establish that permission."
+          "Compare the exact recipient address on the sharing invitation email with the Google account signed in on your phone and desktop browser. People who maintain both a personal @gmail.com address and a work Google Workspace address routinely open a sharing link while signed into the wrong Chrome or Safari profile, triggering a silent 'No access' state.",
+          "Google Calendar supports sharing both with individual accounts and with Google Groups. If access is granted through a team or family Google Group, confirm with the group manager that your exact email address is an active member, and ask the calendar owner to confirm that the group itself appears under Settings and sharing → Share with specific people or groups. Forwarding a sharing email to another colleague never transfers permission."
         ]
       },
       {
-        "heading": "Hidden, missing or restricted?",
+        "heading": "2. Separate hidden calendars from missing permissions on desktop web",
         "body": [
-          "In Google Calendar on iPhone or iPad, open the menu and look for the calendar. If it is listed but unchecked, select it. If it is absent, ask the owner to verify access; requesting access is not the same as receiving it. Work or school policies may restrict sharing. Compare the same account in Google Calendar on the web. If it works there but not in another app, check that app’s connected account and calendar selection. Read-only access does not allow editing."
+          "Always test in Google Calendar on a desktop browser (calendar.google.com) first—desktop web is the authoritative source of truth. Look under 'Other calendars' in the left sidebar. If the shared calendar is listed there with an unchecked box, it is already connected and simply hidden; check the box to display its events immediately.",
+          "If the calendar does not appear under 'Other calendars' at all, open the original invitation email and click 'Add this calendar' while signed into the invited Google account. Note that clicking 'Request access' only sends an email to the owner—it does not grant visibility until the owner approves the request. Inside Google Workspace organizations (work or school accounts), domain administrators may also restrict external sharing to Free/Busy only or block external shared calendars entirely."
         ]
       },
       {
-        "heading": "Identify the link before waiting",
+        "heading": "3. Fix the Apple Calendar iOS/macOS secondary-calendar syncselect trap",
         "body": [
-          "An emailed sharing invitation also contains a link, so a link is not automatically an ICS subscription. Ask the sender whether it grants access to a Google calendar or publishes a read-only feed. Google says a new calendar subscription requires a computer browser; opening a calendar already shared by email is a separate action. A feed’s updates depend on the receiving service’s refresh behavior. There is no universal arrival time; confirm urgent changes with the organiser."
+          "The most common reason a shared Google Calendar appears on calendar.google.com and inside Google's own app—yet stays completely invisible inside Apple Calendar on iPhone or iPad—is Google's legacy sync-selection page. By default, Google only pushes your primary calendar over CalDAV to Apple devices and withholds secondary, shared, and subscribed calendars until you opt them in.",
+          "Open calendar.google.com/calendar/syncselect in a browser while signed into the Google account you added to iOS, check the boxes next to every shared calendar you want delivered to Apple Calendar, and click Save. Then open Apple Calendar on your iPhone, tap Calendars at the bottom, pull down to refresh, and confirm the newly synced calendar is checked. Apps that connect directly via Google Calendar OAuth rather than Apple's CalDAV bridge read your full Google calendar list directly without needing the syncselect workaround."
+        ]
+      },
+      {
+        "heading": "4. Distinguish a live Google share from a read-only ICS subscription link",
+        "body": [
+          "Not every emailed calendar URL works the same way. A native Google Calendar share binds directly to your Google account with role-based permissions ('See only free/busy', 'See all event details', 'Make changes to events', or 'Make changes and manage sharing'). An ICS / iCal URL (ending in .ics or Google's 'Secret address in iCal format') is strictly a one-way, read-only subscription feed.",
+          "Google requires adding a new 'From URL' subscription from a desktop browser rather than the mobile app. Once subscribed, Google Calendar refreshes external ICS feeds on its own polling interval—often every 12 to 24 hours—so newly edited events in a third-party system will not appear instantaneously. Never confuse a read-only feed delay with a broken sharing permission, and always confirm urgent schedule changes directly with the organizer."
+        ]
+      },
+      {
+        "heading": "5. Check mobile app sync toggles and read-only role limits",
+        "body": [
+          "In the Google Calendar app on iPhone, iPad, or Android, open the side menu, scroll to the relevant account, and verify the calendar is ticked. On Android, also open Settings → [calendar name] and verify that the Sync switch for that individual secondary calendar is turned ON (Android lets you pause sync per calendar to save battery).",
+          "Finally, if you can see the shared calendar but cannot add or move events on it, inspect your assigned permission level. Only 'Make changes to events' and 'Make changes and manage sharing' permit edits; 'See all event details' is strictly read-only."
         ]
       }
     ],
@@ -42,30 +59,39 @@ export const GOOGLE_EN_US: Readonly<Record<string, LocalisedArticle>> = {
     "faq": [
       {
         "q": "Can a Google Group receive calendar access?",
-        "a": "Yes. Check the group selected by the owner, your membership and any organisation restrictions. Do not assume a forwarded group email grants access."
+        "a": "Yes. Confirm that the owner granted access to the exact group address, that your signed-in account is an active member of that group, and that no Workspace external-sharing restriction blocks visibility. A forwarded email alone never grants access."
       },
       {
-        "q": "Should I delete and reconnect the account?",
-        "a": "First check identity, permissions and visibility, then compare the web calendar. Reconnecting cannot grant missing permission and should not be the first diagnostic step."
+        "q": "Why does a shared Google Calendar show on the web but not in Apple Calendar on my iPhone?",
+        "a": "Google withholds secondary and shared calendars from Apple's CalDAV sync by default. Visit calendar.google.com/calendar/syncselect while signed into that Google account, enable the shared calendars, click Save, and refresh Calendars on your iPhone."
+      },
+      {
+        "q": "Should I delete and reconnect my Google account first?",
+        "a": "No. First verify the invited account, desktop web visibility, syncselect checkboxes, and link type (live share vs. ICS feed). Removing and re-adding an account cannot grant missing permissions or turn on unchecked syncselect calendars."
+      },
+      {
+        "q": "How long do changes take to appear on a subscribed ICS URL in Google Calendar?",
+        "a": "Live Google-to-Google shared calendars update within seconds to minutes, whereas external ICS URL subscriptions are refreshed by Google on a periodic schedule that can take up to 24 hours."
       }
     ],
     "practical": [
-      "Confirm the invited account and any group membership.",
-      "Select the calendar if it is listed but hidden.",
-      "Ask the owner to verify access before changing connections."
+      "Confirm the invited email address (and Google Group membership) matches the signed-in account.",
+      "Verify the calendar is listed and checked under 'Other calendars' at calendar.google.com on desktop.",
+      "For Apple Calendar on iPhone/iPad, enable the shared calendar at calendar.google.com/calendar/syncselect and click Save.",
+      "Check whether the sender shared a live Google Calendar or a read-only .ics URL, and confirm your permission tier before trying to edit."
     ],
     "sourcesHeading": "Sources and further reading",
     "sources": [
       {
-        "label": "Google: Check the account and the group",
+        "label": "Google: Share your calendar with someone",
         "url": "https://support.google.com/calendar/answer/37082?hl=en&co=GENIE.Platform%3DiOS"
       },
       {
-        "label": "Google: Hidden, missing or restricted?",
+        "label": "Google: Fix sync problems with the Google Calendar app",
         "url": "https://support.google.com/calendar/answer/37100?hl=en&co=GENIE.Platform%3DiOS"
       },
       {
-        "label": "Google: Identify the link before waiting",
+        "label": "Google: Subscribe to someone's Google Calendar (From URL / ICS)",
         "url": "https://support.google.com/calendar/answer/37648?hl=en"
       }
     ],

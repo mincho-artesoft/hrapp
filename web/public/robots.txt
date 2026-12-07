@@ -7,6 +7,8 @@ User-agent: Mediapartners-Google
 Allow: /
 Disallow: /calendar/
 Disallow: /*/calendar/
+Disallow: /catalog/
+Disallow: /*/catalog/
 Disallow: /event/
 Disallow: /*/event/
 Disallow: /admin/
@@ -70,6 +72,8 @@ Allow: /media/panel/
 Disallow: /media/
 Disallow: /calendar/
 Disallow: /*/calendar/
+Disallow: /catalog/
+Disallow: /*/catalog/
 Disallow: /event/
 Disallow: /*/event/
 Disallow: /admin/

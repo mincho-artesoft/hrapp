@@ -1557,8 +1557,8 @@ export const ARTICLE_LOCALE: ArticleLocale = {
     "why-a-shared-calendar-does-not-appear": {
       "title": "A calendar was shared with you and it is not there",
       "short": "Shared calendar not appearing",
-      "description": "Find a missing shared Google calendar: check the invited account, group access, calendar visibility and the type of link you received.",
-      "updated": "2026-10-21",
+      "description": "Find a missing shared Google calendar on iPhone, iPad, Android, or desktop: diagnose account mismatches, Google Group permissions, hidden visibility, Apple iOS syncselect toggles, and ICS feed delays.",
+      "updated": "2026-12-07",
       "lede": "",
       "sections": [],
       "practical": [],

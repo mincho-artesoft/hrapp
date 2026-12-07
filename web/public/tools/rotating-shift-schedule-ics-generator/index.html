@@ -4,21 +4,7 @@
 <meta property="og:title" content="Rotating shift calendar generator"><meta property="og:description" content="Build a 90-day Pitman 2-2-3, four-on/four-off or 24/48 firefighter calendar. Preview your duty dates and download an ICS file for Apple Calendar, Google Calendar or Outlook."><meta property="og:url" content="https://www.cloud-calendars.com/tools/rotating-shift-schedule-ics-generator/">
 <meta name="google-adsense-account" content="ca-pub-3759868960530173">
 <link rel="stylesheet" href="/tools/calendar-tools.css"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Rotating shift calendar generator", "url": "https://www.cloud-calendars.com/tools/rotating-shift-schedule-ics-generator/", "description": "Build a 90-day Pitman 2-2-3, four-on/four-off or 24/48 firefighter calendar. Preview your duty dates and download an ICS file for Apple Calendar, Google Calendar or Outlook.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web"}</script>
-<script>
-(function(){
-  var loadAds = function() {
-    if (document.getElementById('cc-adsense-script')) return;
-    var s = document.createElement('script');
-    s.id = 'cc-adsense-script';
-    s.async = true;
-    s.crossOrigin = 'anonymous';
-    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3759868960530173';
-    document.head.appendChild(s);
-  };
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(loadAds, { timeout: 2000 });
-  else setTimeout(loadAds, 1200);
-})();
-</script>
+<script id="cc-adsense-script" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3759868960530173" crossorigin="anonymous"></script>
 </head><body><header><nav aria-label="Main"><a class="brand" href="/">Cloud Calendars</a><a href="/tools/">Calendar tools</a><a href="/compare/">Compare</a><a href="/articles/">Guides</a><a href="/about/">About</a><a href="/calendar/">Web calendar</a></nav></header>
 <main><h1>Rotating shift calendar generator</h1><p class="intro">Build a 90-day Pitman 2-2-3, four-on/four-off or 24/48 firefighter calendar. Preview your duty dates and download an ICS file for Apple Calendar, Google Calendar or Outlook.</p><div class="tool" style="display:grid;gap:12px;"><label>Shift times <select id="shType"><option value="all">Mark duty start days only</option><option value="timed">Include local handover times</option></select></label><div hidden="" id="shHours"><label>Start time <input id="shFrom" type="time" value="07:00"/></label><label>End time <input id="shTo" type="time" value="07:00"/></label><small>An end time at or before the start time falls on the next day.</small></div><div aria-live="polite" id="shPreview"></div>
 <label>Cycle Start Date:<input id="shStart" type="date"/></label>

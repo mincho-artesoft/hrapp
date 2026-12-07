@@ -28,6 +28,7 @@ interface NavItem {
   href: string;
   key: string;
   isRoute?: boolean;
+  nofollow?: boolean;
 }
 
 @Component({
@@ -122,12 +123,12 @@ export class HeaderComponent {
     const articlesHref = linkPath(locale, '/articles');
     const calendarHref = this.active.calendarHref('/calendar');
     const items: NavItem[] = [
-      { label: this.localization.text('Web Calendar'), href: calendarHref, key: 'calendar', isRoute: true },
-      { label: this.localization.text('Bookings'), href: this.active.calendarHref('/catalog'), key: 'catalog', isRoute: true },
+      { label: this.localization.text('Web Calendar'), href: calendarHref, key: 'calendar', isRoute: true, nofollow: true },
+      { label: this.localization.text('Bookings'), href: this.active.calendarHref('/catalog'), key: 'catalog', isRoute: true, nofollow: true },
       { label: this.active.calendarSection() ? this.localization.text('My bookings') : n.myBookings,
-        href: this.active.calendarHref('/calendar/bookings', locale, undefined, 'appointments'), key: 'appointments', isRoute: true },
+        href: this.active.calendarHref('/calendar/bookings', locale, undefined, 'appointments'), key: 'appointments', isRoute: true, nofollow: true },
       { label: this.active.calendarSection() ? this.localization.text('Booking calendars') : n.bookingCalendars,
-        href: this.active.calendarHref('/calendar/bookings', locale, undefined, 'availability'), key: 'availability', isRoute: true },
+        href: this.active.calendarHref('/calendar/bookings', locale, undefined, 'availability'), key: 'availability', isRoute: true, nofollow: true },
       { label: n.widgets, href: `${base}#widgets`, key: 'widgets' },
       { label: n.features, href: `${base}#features`, key: 'features' },
       { label: n.pricing, href: `${base}#pricing`, key: 'pricing' },

@@ -6,14 +6,15 @@
       </p>
       <h1>{{ article.title }}</h1>
       <p class="article__lede">{{ article.lede }}</p>
-      <div class="art__top-cta">
-        <a class="btn btn--primary" [href]="store()" target="_blank" rel="noopener">
-          {{ storeLabel }}
-        </a>
-        <a class="btn btn--ghost" [href]="localised('/calendar')">
-          {{ webCalendarLabel }}
-        </a>
-      </div>
+      <p class="article__byline">
+        <span>By <strong>Mincho Milev</strong> &middot; Arte Soft Editorial Team</span>
+        @if (updated) {
+          <span aria-hidden="true">&middot;</span>
+          <span>{{ chrome.updated }}: {{ updated }}</span>
+        }
+        <span aria-hidden="true">&middot;</span>
+        <a href="/about/">Editorial Policy</a>
+      </p>
     </header>
 
     @if (article.galleryCaption && !article.galleryAfterContent) {

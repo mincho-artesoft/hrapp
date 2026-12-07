@@ -1892,7 +1892,7 @@ export class WebCalendarPageComponent
       description: calDesc,
       path: calPath,
       locale: this.locale,
-      robots: this.bookingsRoute ? "noindex,follow" : "index,follow",
+      robots: "noindex,follow",
       alternates: LOCALES.map((l) => ({
         hreflang: l.hreflang,
         path: localePath(l, sectionPath),
