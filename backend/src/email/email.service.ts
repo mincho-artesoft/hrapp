@@ -163,8 +163,15 @@ export class EmailService {
         <div style="margin-top:10px;font-weight:700;font-size:15px;color:rgba(255,255,255,0.85);letter-spacing:.01em;">Cloud Calendars</div>
       </td></tr>
       <tr><td style="color:#eaf0fb;">${bodyHtml}</td></tr>
-      <tr><td align="center" style="padding-top:22px;font-size:12px;color:rgba(255,255,255,0.42);">
-        <a href="${this.SITE_URL}" style="color:rgba(255,255,255,0.42);text-decoration:none;">cloud-calendars.com</a>
+      <tr><td align="center" style="padding-top:22px;border-top:1px solid rgba(255,255,255,0.10);">
+        <div style="font-size:12.5px;color:rgba(255,255,255,0.70);line-height:1.6;">
+          Scheduling powered by <strong style="color:#ffffff;">Cloud Calendars</strong>
+        </div>
+        <div style="margin-top:6px;font-size:12.5px;line-height:1.6;">
+          <a href="${this.SITE_URL}/calendar/?tab=availability&amp;utm_source=booking_email&amp;utm_medium=viral" style="color:#7dd3fc;text-decoration:underline;font-weight:600;">Create your free booking link &rarr;</a>
+          <span style="color:rgba(255,255,255,0.35);">&nbsp;&middot;&nbsp;</span>
+          <a href="https://apps.apple.com/us/app/cloud-calendars-sync-widget/id6744690319?pt=127093297&amp;ct=booking_email&amp;mt=8" style="color:#7dd3fc;text-decoration:underline;">iPhone, iPad &amp; Mac App</a>
+        </div>
       </td></tr>
     </table>
   </div></body></html>`;

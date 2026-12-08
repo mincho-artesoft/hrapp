@@ -76,7 +76,15 @@
       } @else if (isOwner()) {
         <p class="notice" role="status">{{ 'Your booking calendar' | nativeText }}</p>
       }
-      @if (notice()) { <p role="status" class="notice receipt">{{ notice() | nativeText }}</p> }
+      @if (notice()) {
+        <p role="status" class="notice receipt">{{ notice() | nativeText }}</p>
+        <p class="notice" style="margin-top:8px;font-size:13px;opacity:.92;">
+          Want your own free booking calendar?
+          <a href="/calendar/?utm_source=booking_confirmed&utm_medium=viral" style="color:inherit;text-decoration:underline;font-weight:600;">Create a free booking link →</a>
+          ·
+          <a href="https://apps.apple.com/us/app/cloud-calendars-sync-widget/id6744690319?pt=127093297&ct=booking_confirmed&mt=8" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">iPhone, iPad &amp; Mac App ↗</a>
+        </p>
+      }
       @if (mode()==='grid' && !fetching() && !timeError()) {
         <cc-guest-booking-grid [offer]="calendar" [publicSlots]="publicSlots" [revision]="revision()" [saving]="saving() || checking() || checkFailed()"
           (publicSelection)="choose($event.slot, $event.trigger)" [firstWeekday]="firstWeekday()" />
@@ -126,4 +134,11 @@
       }
     }
   </cc-dialog>
+  <footer style="margin:24px auto 8px;text-align:center;font-size:13px;opacity:.78;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+    <span>Scheduling powered by <strong>Cloud Calendars</strong></span>
+    <span>·</span>
+    <a href="/calendar/?utm_source=booking_catalog&utm_medium=viral" style="color:inherit;text-decoration:underline;font-weight:600;">Create your free booking calendar →</a>
+    <span>·</span>
+    <a href="https://apps.apple.com/us/app/cloud-calendars-sync-widget/id6744690319?pt=127093297&ct=booking_catalog&mt=8" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">iPhone, iPad &amp; Mac App ↗</a>
+  </footer>
 </section>

@@ -63,6 +63,14 @@
             </div>
             <a class="btn btn--primary btn--lg ev__submit" [href]="webcal">{{ copy.addToCalendar }}</a>
           }
+          <div class="card ev__card" style="margin-top:16px;text-align:left;">
+            <strong style="display:block;font-size:15px;">Want your own free booking link &amp; event page?</strong>
+            <p class="ev__desc" style="margin:6px 0 12px;">Sync Google, Outlook &amp; Apple iCloud and publish free scheduling pages in 60 seconds — 0% commission.</p>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+              <a class="btn btn--primary" href="/calendar/?utm_source=event_confirmed&utm_medium=viral">Create Free Booking Link →</a>
+              <a class="ev__back" style="margin:0;" href="https://apps.apple.com/us/app/cloud-calendars-sync-widget/id6744690319?pt=127093297&ct=event_confirmed&mt=8" target="_blank" rel="noopener noreferrer">iPhone, iPad &amp; Mac App ↗</a>
+            </div>
+          </div>
           <a class="ev__back" [href]="homeHref">{{ copy.backHome }}</a>
         </div>
       }
@@ -81,5 +89,12 @@
         </div>
       }
     }
+    <footer style="margin-top:24px;text-align:center;font-size:13px;opacity:.76;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+      <span>Scheduling powered by <strong>Cloud Calendars</strong></span>
+      <span>·</span>
+      <a href="/calendar/?utm_source=event_page&utm_medium=viral" style="color:inherit;text-decoration:underline;font-weight:600;">Create your free booking link →</a>
+      <span>·</span>
+      <a href="https://apps.apple.com/us/app/cloud-calendars-sync-widget/id6744690319?pt=127093297&ct=event_page&mt=8" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">iPhone, iPad &amp; Mac App ↗</a>
+    </footer>
   </div>
 </section>
